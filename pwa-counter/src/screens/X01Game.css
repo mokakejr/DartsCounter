@@ -1,0 +1,59 @@
+/* 301 / 501 — compléments au squelette .f51 (FiftyOneGame.css). */
+
+.x01__rule {
+  display: block;
+  font-family: inherit;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* ── Tableau des restes ─────────────────────────────── */
+.x01__scores {
+  display: flex; flex-direction: column; gap: var(--sp-2);
+  margin-bottom: var(--sp-3);
+}
+.x01__row {
+  display: grid; grid-template-columns: 1fr auto;
+  grid-template-areas: "name left" "meta left";
+  align-items: center; column-gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.x01__row--active { border-color: var(--primary); }
+.x01__row-name { grid-area: name; font-size: 15px; font-weight: 700; }
+.x01__row-meta {
+  grid-area: meta;
+  display: flex; align-items: center; gap: var(--sp-2);
+  font-size: 12px; color: var(--muted);
+}
+.x01__row-left {
+  grid-area: left;
+  font-family: var(--font-display); font-size: 34px; line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.x01__row--active .x01__row-left { color: var(--primary); }
+.x01__last { font-style: normal; font-weight: 700; color: var(--text); }
+.x01__last--bust { color: var(--danger); }
+
+/* Bust : couleur d'alerte plutôt que l'accent crème du 51. */
+.x01 .f51__display--bust { border-color: var(--danger); }
+.x01 .f51__display--bust .f51__display-hint { color: var(--danger); }
+
+/* ── Suggestion de checkout ─────────────────────────── */
+.x01__checkout {
+  margin-top: var(--sp-1);
+  padding: var(--sp-1) var(--sp-3);
+  border-radius: 999px;
+  border: 1px solid var(--win);
+  color: var(--win);
+  font-size: 13px; font-weight: 800; letter-spacing: 0.04em;
+}
+
+/* ── Podium ─────────────────────────────────────────── */
+.x01__podium-avg {
+  display: block;
+  font-size: 12px; font-weight: 500; color: var(--muted);
+}

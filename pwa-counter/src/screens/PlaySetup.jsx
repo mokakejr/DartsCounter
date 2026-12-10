@@ -39,6 +39,7 @@ function mergeNames(...lists) {
 }
 
 const CRICKET_FAMILY = new Set(['cricket', 'superCricket']);
+const X01_FAMILY = new Set(['x301', 'x501']);
 // Solo/training modes: 1 player, always casual — no reorder list, no
 // casual/competitive toggle (they never touch Elo regardless).
 const SOLO_MODES = new Set(['bob27', 'roundTheClock']);
@@ -58,6 +59,10 @@ const KILLER_VARIANTS = [
   { id: 'any', label: 'ANY HIT' },
   { id: 'double', label: 'DOUBLE ONLY' },
 ];
+const X01_VARIANTS = [
+  { id: 'double', label: 'DOUBLE OUT' },
+  { id: 'single', label: 'SIMPLE OUT' },
+];
 const HALVEIT_VARIANTS = [
   { id: 'standard', label: 'STANDARD · 9' },
   { id: 'short', label: 'COURT · 6' },
@@ -72,6 +77,7 @@ export default function PlaySetup() {
   const isSolo = SOLO_MODES.has(mode);
   const isKiller = mode === 'killer';
   const isHalveIt = mode === 'halveIt';
+  const isX01 = X01_FAMILY.has(mode);
   // Decided upstream on the category screen (ranked/casual/solo) — no
   // toggle here, just carried through to the game screen's postGame() call.
   const isCasual = ALWAYS_CASUAL_MODES.has(mode) ? true : !!state?.isCasual;
@@ -85,6 +91,7 @@ export default function PlaySetup() {
     if (isShanghaiFamily) return SHANGHAI_VARIANT_IDS.has(state?.variant) ? state.variant : 'classic';
     if (isKiller) return state?.variant === 'double' ? 'double' : 'any';
     if (isHalveIt) return state?.variant === 'short' ? 'short' : 'standard';
+    if (isX01) return state?.variant === 'single' ? 'single' : 'double';
     return state?.variant === 'cutthroat' ? 'cutthroat' : 'normal';
   });
   const [lives, setLives] = useState(() => (Number.isInteger(state?.lives) ? state.lives : 3));
@@ -287,6 +294,24 @@ export default function PlaySetup() {
           <p className="play-setup__variant-label">VARIANTE</p>
           <div className="play-setup__variant-row">
             {HALVEIT_VARIANTS.map(v => (
+              <button
+                key={v.id}
+                className={`play-setup__variant-btn${variant === v.id ? ' play-setup__variant-btn--on' : ''}`}
+                onClick={() => setVariant(v.id)}
+              >
+                {v.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Variant — 301 / 501 : règle de sortie */}
+      {isX01 && (
+        <div className="play-setup__variant">
+          <p className="play-setup__variant-label">SORTIE</p>
+          <div className="play-setup__variant-row">
+            {X01_VARIANTS.map(v => (
               <button
                 key={v.id}
                 className={`play-setup__variant-btn${variant === v.id ? ' play-setup__variant-btn--on' : ''}`}

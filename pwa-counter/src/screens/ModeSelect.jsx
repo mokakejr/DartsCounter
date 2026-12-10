@@ -10,6 +10,8 @@ const MULTIPLAYER_MODES = [
   { id: 'cricket', label: 'Cricket', desc: '15-20 + bull', icon: '⚔️', grad: 'green', family: 'Cricket', tags: ['🧠 Stratégique'] },
   { id: 'superCricket', label: 'Super Cricket', desc: 'Cricket étendu', icon: '🗡️', grad: 'purple', family: 'SuperCricket', tags: ['🧠 Stratégique'] },
   { id: 'fiftyOne', label: '51', desc: 'Exactement 51', icon: '5️⃣', grad: 'blue', family: 'FiftyOne' },
+  { id: 'x301', label: '301', desc: 'Descendre de 301 à 0', icon: '🔻', grad: 'orange', family: '301' },
+  { id: 'x501', label: '501', desc: 'Descendre de 501 à 0', icon: '🏁', grad: 'red', family: '501' },
 ];
 
 const SOLO_MODES = [

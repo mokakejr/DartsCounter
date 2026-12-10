@@ -7,6 +7,7 @@ import * as shanghaiVariants from './shanghaiVariants.js';
 import * as f51 from './fiftyOne.js';
 import * as killer from './killer.js';
 import * as halveIt from './halveIt.js';
+import * as x01 from './x01.js';
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log('  ✓', name); };
@@ -240,6 +241,77 @@ test('roundLabel', () => {
   assert.equal(halveIt.roundLabel('doubles'), 'DOUBLES');
   assert.equal(halveIt.roundLabel('triples'), 'TRIPLES');
   assert.equal(halveIt.roundLabel('bull'), 'BULL');
+});
+
+console.log('301 / 501');
+const S = v => ({ value: v, ring: 'S' });
+const D = v => ({ value: v, ring: 'D' });
+const T = v => ({ value: v, ring: 'T' });
+const DBULL = { value: 25, ring: 'DBULL' };
+test('départ à 301 ou 501 pour chaque joueur', () => {
+  assert.deepEqual(x01.initialX01State(['A', 'B'], 301).remaining, [301, 301]);
+  assert.deepEqual(x01.initialX01State(['A'], 501).remaining, [501]);
+});
+test('tour normal : le reste descend', () => {
+  const r = x01.resolveDarts(501, [T(20), T(20), T(20)]);
+  assert.equal(r.status, 'open');
+  assert.equal(r.remaining, 321);
+  assert.equal(r.scored, 180);
+});
+test('bust sous zéro : le score revient au début du tour', () => {
+  let s = x01.initialX01State(['A', 'B'], 301);
+  s = { ...s, remaining: [40, 301] };
+  const r = x01.resolveDarts(40, [S(20), T(20)]);
+  assert.equal(r.status, 'bust');
+  assert.equal(r.dartsUsed, 2);
+  s = x01.applyTurn(s, 0, r);
+  assert.equal(s.remaining[0], 40);
+  assert.equal(s.lastTurn[0], 'BUST');
+  assert.equal(s.darts[0], 2);
+  assert.equal(s.winner, null);
+});
+test('double out : finir sur un simple = bust, laisser 1 = bust', () => {
+  assert.equal(x01.resolveDarts(40, [S(20), S(20)]).status, 'bust');
+  assert.equal(x01.resolveDarts(41, [D(20)]).status, 'bust');
+});
+test('double out : checkout sur double ou bull', () => {
+  const r = x01.resolveDarts(100, [T(20), D(20)]);
+  assert.equal(r.status, 'checkout');
+  assert.equal(r.dartsUsed, 2);
+  assert.equal(x01.resolveDarts(50, [DBULL]).status, 'checkout');
+});
+test('simple out : n\'importe quelle fléchette finit, 1 est jouable', () => {
+  assert.equal(x01.resolveDarts(40, [S(20), S(20)], 'single').status, 'checkout');
+  assert.equal(x01.resolveDarts(41, [D(20)], 'single').status, 'open');
+});
+test('saisie clavier : bust, checkout faisable, checkout impossible', () => {
+  assert.equal(x01.resolveTotal(60, 61).status, 'bust');
+  assert.equal(x01.resolveTotal(60, 59).status, 'bust'); // laisse 1
+  assert.equal(x01.resolveTotal(170, 170).status, 'checkout');
+  assert.equal(x01.resolveTotal(169, 169).status, 'bust'); // pas de finition en 169
+  assert.equal(x01.resolveTotal(169, 169, 'single').status, 'bust');
+  assert.equal(x01.resolveTotal(180, 180, 'single').status, 'checkout');
+});
+test('victoire + points marqués envoyés au backend', () => {
+  let s = x01.initialX01State(['A', 'B'], 301);
+  s = { ...s, remaining: [32, 120] };
+  s = x01.applyTurn(s, 0, x01.resolveDarts(32, [D(16)]));
+  assert.equal(s.winner, 0);
+  assert.deepEqual(x01.pointsScored(s), [301, 181]);
+});
+test('moyenne aux 3 fléchettes', () => {
+  let s = x01.initialX01State(['A'], 501);
+  s = x01.applyTurn(s, 0, { ...x01.resolveDarts(501, [T(20), S(20), S(20)]), dartsUsed: 3 });
+  assert.equal(x01.threeDartAverage(s, 0), 100);
+});
+test('suggestions de checkout', () => {
+  assert.deepEqual(x01.suggestCheckout(170), ['T20', 'T20', 'BULL']);
+  assert.deepEqual(x01.suggestCheckout(100), ['T20', 'D20']);
+  assert.deepEqual(x01.suggestCheckout(32), ['D16']);
+  assert.equal(x01.suggestCheckout(169), null);
+  assert.equal(x01.suggestCheckout(171), null);
+  assert.equal(x01.suggestCheckout(1), null);
+  assert.equal(x01.suggestCheckout(100, 1), null); // 1 fléchette ne suffit pas
 });
 
 console.log(`\n${passed} tests OK ✅`);

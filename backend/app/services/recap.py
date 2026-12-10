@@ -20,6 +20,8 @@ MODE_LABELS = {
     "RoundTheClock": "Round the Clock",
     "Killer": "Killer",
     "HalveIt": "Halve It",
+    "301": "301",
+    "501": "501",
 }
 RANK_EMOJI = ["🥇", "🥈", "🥉", "🏅"]
 FR_WEEKDAYS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]

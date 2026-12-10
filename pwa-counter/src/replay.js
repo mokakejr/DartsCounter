@@ -46,5 +46,12 @@ export function replayTarget(g) {
   if (g.mode === 'FiftyOne') {
     return { route: '/51', label: '51', state: { ...base, mode: 'fiftyOne' } };
   }
+  if (g.mode === '301' || g.mode === '501') {
+    return {
+      route: `/${g.mode}`,
+      label: g.mode,
+      state: { ...base, mode: `x${g.mode}`, variant: g.variant === 'Straight Out' ? 'single' : 'double' },
+    };
+  }
   return null; // solo / party modes: pas de revanche express
 }

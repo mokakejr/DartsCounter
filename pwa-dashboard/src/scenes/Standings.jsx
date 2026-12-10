@@ -10,7 +10,9 @@ import { fetchLeaderboard } from '../api/stats.js';
 import { fetchEloSettings } from '../api/elo.js';
 import './Standings.css';
 
-const FILTERS = ['Global', ...ALL_MODES];
+// 301/501 sont classés (Elo par mode) mais hors ALL_MODES, qui pilote aussi
+// les trophées « tous les modes » — on les ajoute ici sans toucher aux trophées.
+const FILTERS = ['Global', ...ALL_MODES, '301', '501'];
 // Backend default (see EloSettings.min_ranked_games) — overwritten once
 // /elo/settings loads, so a player can tune it without a redeploy.
 const DEFAULT_MIN_RANKED_GAMES = 5;

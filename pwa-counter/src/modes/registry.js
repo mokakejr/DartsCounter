@@ -11,6 +11,8 @@ export const MODE_ROUTE = {
   roundTheClock: '/round-the-clock',
   killer: '/killer',
   halveIt: '/halve-it',
+  x301: '/301',
+  x501: '/501',
 };
 
 export const MODE_LABEL = {
@@ -22,4 +24,6 @@ export const MODE_LABEL = {
   roundTheClock: 'Round the Clock',
   killer: 'Killer',
   halveIt: 'Halve It',
+  x301: '301',
+  x501: '501',
 };

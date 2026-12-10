@@ -28,6 +28,8 @@ export const MODE_LABEL = {
   RoundTheClock: 'Round the Clock',
   Killer: 'Killer',
   HalveIt: 'Halve It',
+  301: '301',
+  501: '501',
 };
 
 export function relDate(d) {

@@ -184,7 +184,7 @@ async def test_season_for_date_picks_containing_window():
 async def test_created_game_carries_active_season(client):
     """Une partie créée pendant une saison ouverte porte son season_id — la
     colonne n'était jamais écrite jusqu'ici."""
-    from datetime import date, timedelta
+    from datetime import UTC, date, datetime, timedelta
 
     from sqlalchemy import select
 
@@ -202,8 +202,11 @@ async def test_created_game_carries_active_season(client):
         await session.commit()
         season_id = season.id
 
-    resp = await client.post("/games", json=BASE_GAME | {"date": "2026-08-16T10:00:00Z"})
     # BASE_GAME est daté 2026-01-01 : on force une date dans la fenêtre ouverte.
+    # Relative à aujourd'hui, comme la saison — une date en dur sortait de la
+    # fenêtre (aujourd'hui − 10 j) dès que le calendrier avançait.
+    played_at = (datetime.now(UTC) - timedelta(days=1)).isoformat()
+    resp = await client.post("/games", json=BASE_GAME | {"date": played_at})
     assert resp.status_code == 201
     game_id = resp.json()["id"]
 

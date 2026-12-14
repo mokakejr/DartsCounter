@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import SvgBoard from '../components/SvgBoard.jsx';
+import useTargetSpin from '../components/useTargetSpin.js';
 import { connectLive } from '../live.js';
 import { censorName } from '../censor.js';
 import './WatchGame.css';
@@ -207,6 +208,11 @@ export default function WatchGame() {
     setChatOpen(false); // referme le clavier, la vue revient au match (14.2)
   }
 
+  // Mexicain : les gradins voient aussi la roulette du tirage à chaque
+  // manche, puis le chiffre allumé (le detail porte la cible et la manche).
+  const mexDetail = match?.detail?.kind === 'mexicain' ? match.detail : null;
+  const mexSpin = useTargetSpin(mexDetail?.target ?? null, mexDetail?.round ?? -1);
+
   if (!name) {
     return (
       <div className="watch watch--empty">
@@ -264,7 +270,13 @@ export default function WatchGame() {
       </div>
 
       <div className={boardShake ? 'watch__board watch__board--shake' : 'watch__board'}>
-        <SvgBoard interactive={false} darts={turnDarts} highlightTarget={flashTarget} />
+        <SvgBoard
+          interactive={false}
+          darts={turnDarts}
+          highlightTarget={mexDetail ? mexSpin.value : flashTarget}
+          spinning={!!mexDetail && mexSpin.spinning}
+          landed={!!mexDetail && mexSpin.landed}
+        />
       </div>
 
       {/* Cricket : l'avancée cible par cible, pas juste les points. */}

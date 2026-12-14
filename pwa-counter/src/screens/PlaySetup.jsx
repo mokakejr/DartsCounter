@@ -6,6 +6,7 @@ import { createLiveMatch } from '../live.js';
 import { MODE_ROUTE, MODE_LABEL } from '../modes/registry.js';
 import { assignNumbers } from '../modes/killer.js';
 import { TARGET_GENERATOR } from '../modes/shanghaiVariants.js';
+import { drawTargets } from '../modes/mexicain.js';
 import { censorName } from '../censor.js';
 import './PlaySetup.css';
 
@@ -163,6 +164,8 @@ export default function PlaySetup() {
       const options = { mode, variant, isCasual, lives };
       if (isShanghaiFamily) options.targets = TARGET_GENERATOR[variant]();
       if (isKiller) options.numbers = assignNumbers(selected.length);
+      // Mexicain : les chiffres des manches, tirés une fois pour les deux écrans.
+      if (mode === 'mexicain') options.targets = drawTargets();
       const live = await createLiveMatch({
         mode: MODE_LABEL[mode] ?? mode,
         players: selected,

@@ -12,7 +12,7 @@ import { clearResume } from './resume.js';
  * persisted — including for games that synced later from the offline queue.
  *
  * @param {object} opts
- * @param {string}   opts.mode      – 'Shanghai' | 'Cricket' | 'SuperCricket' | 'FiftyOne' | '301' | '501'
+ * @param {string}   opts.mode      – 'Shanghai' | 'Cricket' | 'SuperCricket' | 'FiftyOne' | '301' | '501' | 'Mexicain'
  * @param {string}   opts.variant   – 'Normal' | 'Shanghai Kill' | 'CutThroat' | 'Double Out' | 'Straight Out'
  * @param {string[]} opts.players   – player names in original order
  * @param {number[]} opts.scores    – parallel to players

@@ -1,0 +1,59 @@
+# Poste une annonce (nouveau jeu, nouveauté de l'appli) sur tous les webhooks
+# de la prod : canaux globaux + webhook de chaque ligue, dédoublonnés par URL.
+# Lancement manuel uniquement (onglet Actions → Annonce → Run workflow).
+# Mêmes secrets que deploy-main.yml : VPS_HOST, VPS_USER, VPS_SSH_KEY, VPS_PORT.
+
+name: Annonce
+
+on:
+  workflow_dispatch:
+    inputs:
+      title:
+        description: "Titre de la carte"
+        required: true
+      subtitle:
+        description: "Sous-titre (facultatif)"
+        required: false
+        default: ""
+      text:
+        description: "Texte (\\n pour un retour à la ligne)"
+        required: true
+      button_text:
+        description: "Texte du bouton vers l'appli (vide = « OUVRIR L'APPLI 🎯 »)"
+        required: false
+        default: ""
+      dry_run:
+        description: "Dry-run : lister les canaux sans rien envoyer"
+        type: boolean
+        default: false
+
+jobs:
+  announce:
+    runs-on: ubuntu-latest
+    steps:
+      # Le texte libre est encodé en base64 ici, côté runner : il traverse SSH
+      # et docker sans aucun échappement, et ne peut rien injecter.
+      - name: Encode payload
+        id: payload
+        env:
+          TITLE: ${{ inputs.title }}
+          SUBTITLE: ${{ inputs.subtitle }}
+          TEXT: ${{ inputs.text }}
+          BUTTON_TEXT: ${{ inputs.button_text }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          b64=$(jq -cn '{title: env.TITLE, subtitle: env.SUBTITLE, text: env.TEXT,
+                         button_text: env.BUTTON_TEXT, dry_run: (env.DRY_RUN == "true")}' | base64 -w0)
+          echo "b64=$b64" >> "$GITHUB_OUTPUT"
+
+      - name: Send from the prod backend
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT }}
+          script: |
+            set -e
+            cd /opt/dartscounter
+            docker compose --env-file .env.main exec -T backend python -m app.scripts.announce --b64 '${{ steps.payload.outputs.b64 }}'

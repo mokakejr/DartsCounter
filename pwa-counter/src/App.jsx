@@ -10,6 +10,7 @@ import RoundTheClockGame from './screens/RoundTheClockGame.jsx';
 import KillerGame from './screens/KillerGame.jsx';
 import HalveItGame from './screens/HalveItGame.jsx';
 import X01Game from './screens/X01Game.jsx';
+import MexicainGame from './screens/MexicainGame.jsx';
 import WatchGame from './screens/WatchGame.jsx';
 import RemoteLobby from './screens/RemoteLobby.jsx';
 import TournamentAttempt from './screens/TournamentAttempt.jsx';
@@ -30,6 +31,7 @@ export default function App() {
       <Route path="/halve-it" element={<HalveItGame />} />
       <Route path="/301" element={<X01Game />} />
       <Route path="/501" element={<X01Game />} />
+      <Route path="/mexicain" element={<MexicainGame />} />
       <Route path="/watch/:matchId" element={<WatchGame />} />
       <Route path="/lobby/:matchId" element={<RemoteLobby />} />
       <Route path="/essai/:tournamentId" element={<TournamentAttempt />} />

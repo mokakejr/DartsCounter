@@ -46,6 +46,9 @@ export function replayTarget(g) {
   if (g.mode === 'FiftyOne') {
     return { route: '/51', label: '51', state: { ...base, mode: 'fiftyOne' } };
   }
+  if (g.mode === 'Mexicain') {
+    return { route: '/mexicain', label: 'Mexicain', state: { ...base, mode: 'mexicain' } };
+  }
   if (g.mode === '301' || g.mode === '501') {
     return {
       route: `/${g.mode}`,

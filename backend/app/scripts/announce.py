@@ -1,0 +1,102 @@
+"""Poste une annonce (nouveau jeu, nouveauté de l'appli) sur tous les
+webhooks : canaux globaux + webhook de chaque ligue, dédoublonnés par URL.
+
+Usage :
+    python -m app.scripts.announce --title "..." --text "..." [--subtitle "..."]
+        [--button-text "..."] [--button-url "..."] [--no-button] [--dry-run]
+    python -m app.scripts.announce --b64 <JSON encodé en base64> [--dry-run]
+
+Le workflow « Annonce » (.github/workflows/announce.yml) le lance sur le VPS
+via `--b64` : le texte libre (accents, apostrophes, emojis, retours à la
+ligne) traverse ainsi SSH et docker sans aucun souci d'échappement.
+Dans --text, un « \\n » littéral vaut un retour à la ligne.
+"""
+
+import argparse
+import asyncio
+import base64
+import json
+import logging
+import sys
+
+from app.core.config import get_settings
+from app.core.db import async_session, engine
+from app.services import notifications
+from app.services.targets.base import GameEvent
+
+logger = logging.getLogger("announce")
+
+
+def build_event(payload: dict) -> GameEvent:
+    title = (payload.get("title") or "").strip()
+    text = (payload.get("text") or "").replace("\\n", "\n").strip()
+    if not title or not text:
+        raise ValueError("title et text sont obligatoires")
+    data: dict = {"title": title, "text": text}
+    if payload.get("subtitle"):
+        data["subtitle"] = payload["subtitle"].strip()
+    if payload.get("button", True):
+        data["button"] = {
+            "text": payload.get("button_text") or "OUVRIR L'APPLI 🎯",
+            "url": payload.get("button_url") or get_settings().counter_url,
+        }
+    return GameEvent(type="announcement", data=data)
+
+
+def _parse(argv: list[str]) -> tuple[dict, bool]:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--b64", help="payload JSON encodé en base64")
+    parser.add_argument("--title")
+    parser.add_argument("--subtitle")
+    parser.add_argument("--text")
+    parser.add_argument("--button-text")
+    parser.add_argument("--button-url")
+    parser.add_argument("--no-button", action="store_true")
+    parser.add_argument("--dry-run", action="store_true", help="liste les canaux sans rien envoyer")
+    args = parser.parse_args(argv)
+    if args.b64:
+        payload = json.loads(base64.b64decode(args.b64).decode("utf-8"))
+    else:
+        payload = {
+            "title": args.title,
+            "subtitle": args.subtitle,
+            "text": args.text,
+            "button_text": args.button_text,
+            "button_url": args.button_url,
+            "button": not args.no_button,
+        }
+    dry_run = args.dry_run or bool(payload.get("dry_run"))
+    return payload, dry_run
+
+
+async def _amain(payload: dict, dry_run: bool) -> int:
+    event = build_event(payload)
+    try:
+        async with async_session() as session:
+            results = await notifications.announce(session, event, dry_run=dry_run)
+    finally:
+        await engine.dispose()
+
+    if not results:
+        logger.error("Aucun webhook configuré : annonce envoyée nulle part.")
+        return 1
+    if dry_run:
+        print(f"::notice title=Annonce (dry-run)::Partirait sur : {', '.join(results)}")
+        return 0
+    sent = [name for name, ok in results.items() if ok]
+    failed = [name for name, ok in results.items() if not ok]
+    # Annotation GitHub Actions : le résultat se lit sans ouvrir les logs.
+    print(f"::notice title=Annonce::Envoyée sur : {', '.join(sent) or 'aucun canal'}")
+    if failed:
+        print(f"::warning title=Annonce::Échec sur : {', '.join(failed)}")
+    return 0 if sent else 1
+
+
+def main(argv: list[str] | None = None) -> None:
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    payload, dry_run = _parse(sys.argv[1:] if argv is None else argv)
+    sys.exit(asyncio.run(_amain(payload, dry_run)))
+
+
+if __name__ == "__main__":
+    main()

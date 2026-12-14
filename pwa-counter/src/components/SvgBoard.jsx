@@ -27,8 +27,15 @@ function polar(angleDeg, r) {
  *  - interactive          : false = cible purement visuelle
  *  - darts                : [{value, ring}] fléchettes du tour, plantées en
  *                           marqueurs visuels
+ *  - spinning             : roulette du tirage en cours (Mexicain) — pas de
+ *                           transition, cible non cliquable
+ *  - landed               : la roulette vient de se poser — « pop » du
+ *                           secteur tiré + onde de choc
  */
-export default function SvgBoard({ onHit, highlightTarget = null, interactive = true, darts = [] }) {
+export default function SvgBoard({
+  onHit, highlightTarget = null, interactive = true, darts = [], spinning = false, landed = false,
+}) {
+  const canTap = interactive && !spinning;
   const wrapRef = useRef(null);
   // { sector, x, y } — x/y en % du conteneur pour positionner l'overlay.
   const [picking, setPicking] = useState(null);
@@ -43,13 +50,13 @@ export default function SvgBoard({ onHit, highlightTarget = null, interactive = 
   }
 
   function tapSector(e, value) {
-    if (!interactive) return;
+    if (!canTap) return;
     vibrate(5);
     setPicking({ sector: value, ...tapPoint(e) });
   }
 
   function tapMiss() {
-    if (!interactive) return;
+    if (!canTap) return;
     setPicking(null);
     smallHit();
     onHit?.({ value: 0, ring: 'MISS' });
@@ -68,7 +75,10 @@ export default function SvgBoard({ onHit, highlightTarget = null, interactive = 
   const dimmed = (value) => highlightTarget !== null && value !== highlightTarget;
 
   return (
-    <div className="svgboard" ref={wrapRef}>
+    <div
+      className={`svgboard${spinning ? ' svgboard--spinning' : ''}${landed ? ' svgboard--landed' : ''}`}
+      ref={wrapRef}
+    >
       <svg viewBox="-110 -110 220 220" className="svgboard__svg">
         {/* Couronne MISS */}
         <circle
@@ -116,6 +126,9 @@ export default function SvgBoard({ onHit, highlightTarget = null, interactive = 
           <circle r={RADII.outerBull} fill={GREEN} />
           <circle r={RADII.innerBull} fill={RED} />
         </g>
+
+        {/* Onde de choc à l'arrivée de la roulette (remontée à chaque tirage) */}
+        {landed && <circle className="svgboard__shock" r={RADII.outerBull} />}
 
         {/* Fléchettes plantées ce tour */}
         {darts.map((d, i) => d.ring !== 'MISS' && (

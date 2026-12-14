@@ -56,6 +56,25 @@ export function plop() {
   } catch { /* no-op */ }
 }
 
+// « Tic » de roulette — très court et discret : il sonne à chaque cran du
+// tirage du Mexicain, donc une trentaine de fois d'affilée.
+export function tick() {
+  if (reduced()) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const ctx = audioCtx;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(1400, ctx.currentTime);
+    gain.gain.setValueAtTime(0.07, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.03);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.035);
+  } catch { /* no-op */ }
+}
+
 // Screen-shake: pose une classe 150ms sur <html>, le CSS fait le reste.
 export function shake() {
   if (reduced()) return;

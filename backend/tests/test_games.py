@@ -79,6 +79,29 @@ async def test_casual_game_recorded_but_excluded_from_elo(client):
     assert (await client.get("/players/Alice/ratings")).json() == []
 
 
+async def test_ranked_mexicain_rates_its_own_scope_and_ties_draw(client):
+    # Mexicain : le score est le rang d'élimination (vainqueur = nombre de
+    # joueurs) et les éliminés d'une même manche ont le même score — l'Elo
+    # du mode les traite comme un match nul entre eux.
+    payload = {
+        **BASE_GAME,
+        "mode": "Mexicain",
+        "players": ["Alice", "Bob", "Carol"],
+        "scores": [3, 1, 1],
+        "winner": "Alice",
+    }
+    resp = await client.post("/games", json=payload)
+    assert resp.status_code == 201
+
+    ratings = {}
+    for name in ("Alice", "Bob", "Carol"):
+        rows = (await client.get(f"/players/{name}/ratings")).json()
+        ratings[name] = {r["scope"]: r["rating"] for r in rows}
+    assert all("Mexicain" in r and "global" in r for r in ratings.values())
+    assert ratings["Alice"]["Mexicain"] > ratings["Bob"]["Mexicain"]
+    assert ratings["Bob"]["Mexicain"] == ratings["Carol"]["Mexicain"]
+
+
 async def test_competitive_game_defaults_is_casual_false(client):
     resp = await client.post("/games", json=BASE_GAME)
     assert resp.json()["is_casual"] is False

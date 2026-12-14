@@ -129,6 +129,46 @@ async def notify(session: AsyncSession, event: GameEvent) -> None:
             logger.exception("Notification target %s failed for event %r", name, event.type)
 
 
+async def announcement_targets(session: AsyncSession) -> dict[str, NotificationTarget]:
+    """Tous les canaux de l'appli, pour une annonce qui concerne tout le
+    monde (nouveau jeu...) : les cibles globales puis le webhook de chaque
+    ligue, dédoublonnés par URL (une ligue qui partage l'espace Chat global
+    ne reçoit pas l'annonce deux fois). Clé = nom lisible, pour les logs."""
+    targets: dict[str, NotificationTarget] = {}
+    seen_urls: set[str] = set()
+    for name, target in (await load_targets(session)).items():
+        seen_urls.add(target.url)
+        targets[name] = target
+    leagues = (
+        await session.execute(
+            select(League).where(League.webhook_url.is_not(None)).order_by(League.name)
+        )
+    ).scalars().all()
+    for league in leagues:
+        if league.webhook_url in seen_urls:
+            continue
+        seen_urls.add(league.webhook_url)
+        targets[f"ligue {league.name}"] = target_for_url(league.webhook_url)
+    return targets
+
+
+async def announce(session: AsyncSession, event: GameEvent, dry_run: bool = False) -> dict[str, bool]:
+    """Envoie une annonce sur tous les canaux. Comme notify, un canal en
+    échec n'empêche pas les autres. Renvoie {canal: envoyé ?}."""
+    results: dict[str, bool] = {}
+    for name, target in (await announcement_targets(session)).items():
+        if dry_run:
+            results[name] = False
+            continue
+        try:
+            await target.send(event)
+            results[name] = True
+        except Exception:
+            logger.exception("Announcement to %s failed", name)
+            results[name] = False
+    return results
+
+
 async def league_targets_for_players(
     session: AsyncSession, player_names: list[str]
 ) -> dict[str, NotificationTarget]:

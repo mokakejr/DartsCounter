@@ -8,6 +8,7 @@ import * as f51 from './fiftyOne.js';
 import * as killer from './killer.js';
 import * as halveIt from './halveIt.js';
 import * as x01 from './x01.js';
+import * as mex from './mexicain.js';
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log('  ✓', name); };
@@ -312,6 +313,83 @@ test('suggestions de checkout', () => {
   assert.equal(x01.suggestCheckout(171), null);
   assert.equal(x01.suggestCheckout(1), null);
   assert.equal(x01.suggestCheckout(100, 1), null); // 1 fléchette ne suffit pas
+});
+
+console.log('Mexicain');
+// Joue une manche complète : `pts` dans l'ordre de passage de la manche.
+const playRound = (s, ptsByName) => {
+  let st = s;
+  for (const i of [...s.order]) st = mex.scoreTurn(st, ptsByName[st.players[i].name]);
+  return st;
+};
+test('tirage : 21 cibles par sac, jamais deux fois de suite', () => {
+  for (let k = 0; k < 50; k++) {
+    const t = mex.drawTargets(105);
+    assert.equal(t.length, 105);
+    assert.deepEqual([...t.slice(0, 21)].sort((a, b) => a - b), mex.TARGET_POOL);
+    for (let i = 1; i < t.length; i++) assert.notEqual(t[i], t[i - 1]);
+  }
+});
+test('points : seul le chiffre tiré compte, bull 25/50', () => {
+  assert.equal(mex.turnPoints(20, [3, 0, 1]), 80);
+  assert.equal(mex.turnPoints(mex.BULL, [1, 2, 0]), 75);
+});
+test('le plus petit score perd une vie', () => {
+  let s = mex.initialMexicainState(['A', 'B', 'C'], [20, 19, 18]);
+  s = playRound(s, { A: 60, B: 20, C: 40 });
+  assert.deepEqual(s.players.map(p => p.lives), [3, 2, 3]);
+  assert.deepEqual(s.lastRound.losers, ['B']);
+  assert.equal(mex.currentTarget(s), 19);
+});
+test('ex aequo tout en bas : tous perdent une vie', () => {
+  let s = mex.initialMexicainState(['A', 'B', 'C'], [20, 19]);
+  s = playRound(s, { A: 0, B: 0, C: 40 });
+  assert.deepEqual(s.players.map(p => p.lives), [2, 2, 3]);
+});
+test('égalité générale sans élimination : tout le monde perd une vie', () => {
+  let s = mex.initialMexicainState(['A', 'B'], [20, 19]);
+  s = playRound(s, { A: 20, B: 20 });
+  assert.deepEqual(s.players.map(p => p.lives), [2, 2]);
+  assert.equal(s.lastRound.replay, false);
+});
+test('manche rejouée si elle éliminerait tout le monde', () => {
+  let s = mex.initialMexicainState(['A', 'B'], [20, 19, 18], 1);
+  s = playRound(s, { A: 0, B: 0 });
+  assert.equal(s.lastRound.replay, true);
+  assert.deepEqual(s.players.map(p => p.lives), [1, 1]);
+  assert.equal(s.finished, false);
+  assert.equal(mex.currentTarget(s), 19); // nouveau chiffre
+});
+test('le premier joueur tourne, les éliminés sont sautés', () => {
+  let s = mex.initialMexicainState(['A', 'B', 'C'], [20, 19, 18, 17], 1);
+  assert.deepEqual(s.order, [0, 1, 2]);
+  s = playRound(s, { A: 60, B: 0, C: 40 }); // B éliminé
+  assert.deepEqual(s.order, [2, 0]); // B aurait commencé : on passe à C
+});
+test('élimination groupée, fin de partie, scores et podium', () => {
+  let s = mex.initialMexicainState(['A', 'B', 'C', 'D'], [20, 19, 18], 1);
+  s = playRound(s, { A: 0, B: 20, C: 40, D: 60 }); // A out
+  s = playRound(s, { B: 0, C: 0, D: 19 }); // B et C out ensemble
+  assert.equal(s.finished, true);
+  assert.equal(s.winner, 'D');
+  assert.deepEqual(s.eliminationOrder, [['A'], ['B', 'C']]);
+  assert.deepEqual(mex.eliminationScores(s), [1, 2, 2, 4]);
+  assert.deepEqual(mex.podium(s), [
+    { names: ['D'], rank: 1 },
+    { names: ['B', 'C'], rank: 2 },
+    { names: ['A'], rank: 4 },
+  ]);
+});
+test('roulette : finit sur la cible, ralentit, ~1,5 à 3 s', () => {
+  for (const target of mex.TARGET_POOL) {
+    const seq = mex.spinSequence(target);
+    assert.equal(seq[seq.length - 1], target);
+    assert.ok(seq.length >= 20);
+    const delays = mex.spinDelays(seq.length);
+    const total = delays.reduce((a, b) => a + b, 0);
+    assert.ok(total > 1200 && total < 3200, `durée ${total} ms pour ${target}`);
+    assert.ok(delays[delays.length - 1] > delays[0]);
+  }
 });
 
 console.log(`\n${passed} tests OK ✅`);

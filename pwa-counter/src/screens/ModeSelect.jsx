@@ -12,6 +12,7 @@ const MULTIPLAYER_MODES = [
   { id: 'fiftyOne', label: '51', desc: 'Exactement 51', icon: '5️⃣', grad: 'blue', family: 'FiftyOne' },
   { id: 'x301', label: '301', desc: 'Descendre de 301 à 0', icon: '🔻', grad: 'orange', family: '301' },
   { id: 'x501', label: '501', desc: 'Descendre de 501 à 0', icon: '🏁', grad: 'red', family: '501' },
+  { id: 'mexicain', label: 'Mexicain', desc: 'Le pire score perd une vie', icon: '🌵', grad: 'green', family: 'Mexicain' },
 ];
 
 const SOLO_MODES = [

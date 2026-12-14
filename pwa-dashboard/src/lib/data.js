@@ -30,6 +30,7 @@ export const MODE_LABEL = {
   HalveIt: 'Halve It',
   301: '301',
   501: '501',
+  Mexicain: 'Mexicain',
 };
 
 export function relDate(d) {

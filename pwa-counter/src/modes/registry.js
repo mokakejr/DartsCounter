@@ -13,6 +13,7 @@ export const MODE_ROUTE = {
   halveIt: '/halve-it',
   x301: '/301',
   x501: '/501',
+  mexicain: '/mexicain',
 };
 
 export const MODE_LABEL = {
@@ -26,4 +27,5 @@ export const MODE_LABEL = {
   halveIt: 'Halve It',
   x301: '301',
   x501: '501',
+  mexicain: 'Mexicain',
 };

@@ -22,6 +22,7 @@ MODE_LABELS = {
     "HalveIt": "Halve It",
     "301": "301",
     "501": "501",
+    "Mexicain": "Mexicain",
 }
 RANK_EMOJI = ["🥇", "🥈", "🥉", "🏅"]
 FR_WEEKDAYS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]

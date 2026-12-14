@@ -657,3 +657,19 @@ def test_announce_script_requires_title_and_text():
 
     with pytest.raises(ValueError):
         build_event({"title": "Titre", "text": "  "})
+
+
+def test_announce_script_never_logs_webhook_urls(monkeypatch):
+    """L'URL d'un webhook est un secret, et les logs du workflow Annonce sont
+    publics : le logger de httpx (qui logue l'URL complète en INFO) est coupé."""
+    import logging
+
+    from app.scripts import announce
+
+    async def fake_amain(payload, dry_run):
+        return 0
+
+    monkeypatch.setattr(announce, "_amain", fake_amain)
+    with pytest.raises(SystemExit):
+        announce.main(["--title", "T", "--text", "x", "--dry-run"])
+    assert not logging.getLogger("httpx").isEnabledFor(logging.INFO)

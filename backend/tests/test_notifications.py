@@ -567,3 +567,93 @@ async def test_rank_change_shown_on_the_result_card(client, fake_httpx):
     })
     score_lines = body["cardsV2"][0]["card"]["sections"][0]["widgets"][0]["textParagraph"]["text"]
     assert "⬆️" in score_lines and "Diamant I" in score_lines
+
+
+# ─── Annonces (nouveau jeu...) : tous les canaux, une fois chacun ────────────
+
+
+def _announcement(**extra):
+    from app.scripts.announce import build_event
+
+    return build_event({"title": "🌵 Nouveau jeu : le Mexicain", "text": "Ligne 1\\nLigne 2", **extra})
+
+
+async def test_announcement_reaches_global_and_every_league_once(client, fake_httpx):
+    from app.core.db import async_session
+    from app.services import notifications
+
+    await client.post("/webhooks", json={"target": "google_chat", "url": "https://chat.example/global"})
+    alice = await _auth(client, "Alice")
+    for name, url in (
+        ("Ligue A", "https://chat.example/global"),  # même espace que le global
+        ("Ligue B", "https://chat.example/b"),
+        ("Ligue C", "https://discord.com/api/webhooks/c"),
+    ):
+        league = (await client.post("/leagues", json={"name": name}, headers=alice)).json()
+        await client.patch(f"/leagues/{league['id']}/webhook", json={"webhook_url": url}, headers=alice)
+
+    async with async_session() as session:
+        results = await notifications.announce(session, _announcement())
+
+    assert results == {"google_chat": True, "ligue Ligue B": True, "ligue Ligue C": True}
+    assert [u for u, _ in fake_httpx.calls] == [
+        "https://chat.example/global",
+        "https://chat.example/b",
+        "https://discord.com/api/webhooks/c",
+    ]
+
+
+async def test_announcement_dry_run_sends_nothing(client, fake_httpx):
+    from app.core.db import async_session
+    from app.services import notifications
+
+    await client.post("/webhooks", json={"target": "discord", "url": "https://discord.example/x"})
+    async with async_session() as session:
+        results = await notifications.announce(session, _announcement(), dry_run=True)
+
+    assert results == {"discord": False}
+    assert fake_httpx.calls == []
+
+
+async def test_announcement_cards(fake_httpx):
+    from app.services.targets.discord import DiscordTarget
+    from app.services.targets.google_chat import GoogleChatTarget
+
+    event = _announcement(subtitle="Classé + amical", button_url="https://counter.example")
+    await GoogleChatTarget("https://chat.example/x").send(event)
+    await DiscordTarget("https://discord.example/x").send(event)
+
+    (_, chat), (_, discord) = fake_httpx.calls
+    card = chat["cardsV2"][0]["card"]
+    assert card["header"]["title"] == "🌵 Nouveau jeu : le Mexicain"
+    assert card["header"]["subtitle"] == "Classé + amical"
+    widgets = card["sections"][0]["widgets"]
+    assert widgets[0]["textParagraph"]["text"] == "Ligne 1<br>Ligne 2"
+    assert widgets[2]["buttonList"]["buttons"][0]["onClick"]["openLink"]["url"] == "https://counter.example"
+    embed = discord["embeds"][0]
+    assert embed["title"] == "🌵 Nouveau jeu : le Mexicain"
+    assert "Ligne 1\nLigne 2" in embed["description"]
+    assert "(https://counter.example)" in embed["description"]
+
+
+def test_announce_script_decodes_the_workflow_payload():
+    import base64
+    import json
+
+    from app.scripts.announce import _parse, build_event
+
+    raw = {"title": "Titre", "subtitle": "", "text": "L'été\nà « Paris » 🎯", "button_text": "", "dry_run": True}
+    payload, dry_run = _parse(["--b64", base64.b64encode(json.dumps(raw).encode()).decode()])
+    event = build_event(payload)
+
+    assert dry_run is True
+    assert event.data["text"] == "L'été\nà « Paris » 🎯"
+    assert "subtitle" not in event.data
+    assert event.data["button"]["text"] == "OUVRIR L'APPLI 🎯"
+
+
+def test_announce_script_requires_title_and_text():
+    from app.scripts.announce import build_event
+
+    with pytest.raises(ValueError):
+        build_event({"title": "Titre", "text": "  "})

@@ -21,6 +21,8 @@ class DiscordTarget:
             body = _player_ping_body(event.data)
         elif event.type == "provocation":
             body = _provocation_body(event.data)
+        elif event.type == "announcement":
+            body = _announcement_body(event.data)
         else:
             return
         async with httpx.AsyncClient(timeout=10) as client:
@@ -80,6 +82,16 @@ def _player_ping_body(data: dict) -> dict:
 def _provocation_body(data: dict) -> dict:
     target = f" **{data['target']}**" if data.get("target") else ""
     return {"content": f"⚔️ **{data['by']}** provoque{target} : « {data['story']} »"}
+
+
+def _announcement_body(data: dict) -> dict:
+    description = data["text"]
+    if data.get("subtitle"):
+        description = f"*{data['subtitle']}*\n\n{description}"
+    button = data.get("button")
+    if button:
+        description += f"\n\n👉 [{button['text']}]({button['url']})"
+    return {"embeds": [{"title": data["title"], "description": description, "color": COLOR_TROPHY}]}
 
 
 def _weekly_recap_body(data: dict) -> dict:

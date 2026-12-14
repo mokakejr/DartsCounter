@@ -8,6 +8,7 @@ EventType = Literal[
     "weekly_recap",
     "player_ping",
     "provocation",
+    "announcement",
 ]
 
 

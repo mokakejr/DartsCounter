@@ -12,6 +12,7 @@ from app.services.targets.base import GameEvent
 
 TROPHY_IMG = "https://fonts.gstatic.com/s/i/short-term/release/googlesymbols/emoji_events/default/48px.svg"
 LIVE_IMG = "https://fonts.gstatic.com/s/i/short-term/release/googlesymbols/sports_esports/default/48px.svg"
+NEWS_IMG = "https://fonts.gstatic.com/s/i/short-term/release/googlesymbols/celebration/default/48px.svg"
 
 # Poster avec une threadKey inconnue crée le fil ; la réutiliser y répond.
 # C'est ce qui permet de ne jamais avoir à stocker le thread.name renvoyé par
@@ -46,6 +47,8 @@ class GoogleChatTarget:
             body = _player_ping_body(event.data)
         elif event.type == "provocation":
             body = _provocation_body(event.data)
+        elif event.type == "announcement":
+            body = _announcement_body(event.data)
         else:
             return
 
@@ -249,6 +252,31 @@ def _player_ping_body(data: dict) -> dict:
 def _provocation_body(data: dict) -> dict:
     target = f" *{data['target']}*" if data.get("target") else ""
     return {"text": f"⚔️ *{data['by']}* provoque{target} : « {data['story']} »"}
+
+
+def _announcement_body(data: dict) -> dict:
+    """Annonce libre (nouveau jeu, nouveauté de l'appli) : un titre, un texte,
+    et un bouton facultatif vers l'appli."""
+    text = "<br>".join(data["text"].splitlines())
+    widgets: list[dict] = [{"textParagraph": {"text": text}}]
+    button = data.get("button")
+    if button:
+        widgets += [
+            {"divider": {}},
+            {"buttonList": {"buttons": [{
+                "text": button["text"],
+                "onClick": {"openLink": {"url": button["url"]}},
+            }]}},
+        ]
+    header = {"title": data["title"], "imageUrl": NEWS_IMG, "imageType": "CIRCLE"}
+    if data.get("subtitle"):
+        header["subtitle"] = data["subtitle"]
+    return {
+        "cardsV2": [{
+            "cardId": "announcement",
+            "card": {"header": header, "sections": [{"widgets": widgets}]},
+        }],
+    }
 
 
 def _weekly_recap_body(data: dict) -> dict:

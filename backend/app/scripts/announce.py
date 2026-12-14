@@ -94,6 +94,10 @@ async def _amain(payload: dict, dry_run: bool) -> int:
 
 def main(argv: list[str] | None = None) -> None:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    # httpx logue chaque requête avec l'URL complète, et l'URL d'un webhook
+    # (key + token) est un secret : ce script tourne depuis GitHub Actions,
+    # dont les logs sont publics sur ce dépôt. On ne garde que ses erreurs.
+    logging.getLogger("httpx").setLevel(logging.WARNING)
     payload, dry_run = _parse(sys.argv[1:] if argv is None else argv)
     sys.exit(asyncio.run(_amain(payload, dry_run)))
 

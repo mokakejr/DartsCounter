@@ -49,7 +49,7 @@ function cricketMatchPoint(match, formatName) {
   return {
     player: p,
     zone: Number.isFinite(value) ? value : null, // DBL/TRP/BED : pas une case
-    label: `🔥 BALLE DE MATCH — ${formatName(p)} peut fermer ${labelText} !`,
+    label: `Balle de match : ${formatName(p)} peut fermer ${labelText} !`,
   };
 }
 
@@ -62,7 +62,7 @@ function fiftyOneMatchPoint(match, formatName) {
   return {
     player: p,
     zone: null,
-    label: `🔥 BALLE DE MATCH — ${formatName(p)} à ${remaining * 5} points du 51 !`,
+    label: `Balle de match : ${formatName(p)} à ${remaining * 5} points du 51 !`,
   };
 }
 
@@ -75,7 +75,7 @@ function shanghaiLastRound(match) {
   if (match.variant === 'bull') zone = 25;
   else if (match.variant === 'classic') zone = round <= 7 ? round : null;
   else zone = match.options?.targets?.[total - 1] ?? null; // remote only
-  return { player: null, zone, label: '🔥 DERNIÈRE VOLÉE — tout peut basculer !' };
+  return { player: null, zone, label: 'Dernière volée : tout peut basculer !' };
 }
 
 // Killer : duel final, le tireur est killer et sa victime n'a qu'une vie.
@@ -89,7 +89,7 @@ function killerMatchPoint(match, formatName) {
   return {
     player: me.name,
     zone: victim.number ?? null,
-    label: `🔥 BALLE DE MATCH — ${formatName(me.name)} peut éliminer ${formatName(victim.name)} !`,
+    label: `Balle de match : ${formatName(me.name)} peut éliminer ${formatName(victim.name)} !`,
   };
 }
 
@@ -97,5 +97,5 @@ function killerMatchPoint(match, formatName) {
 function halveItLastRound(match) {
   const seq = HALVEIT_SEQUENCES[match.variant === 'short' ? 'short' : 'standard'];
   if ((match.round ?? 1) < seq.length) return null;
-  return { player: null, zone: 25, label: '🔥 DERNIÈRE MANCHE — tout peut basculer !' };
+  return { player: null, zone: 25, label: 'Dernière manche : tout peut basculer !' };
 }

@@ -9,7 +9,7 @@ memory.
 
 import time
 import uuid
-from collections import deque
+from collections import Counter, deque
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -91,8 +91,8 @@ class LiveMatch:
     _last_emote: dict[str, float] = field(default_factory=dict)
     _emote_times: deque = field(default_factory=lambda: deque(maxlen=200))
     _last_hype: float = 0.0
-    # Ceux qui ont déjà parié sur le tour en cours (un pari par tour).
-    _bettors: set[str] = field(default_factory=set)
+    # Paris reçus depuis le dernier changement de tour, par spectateur.
+    _bets: Counter = field(default_factory=Counter)
     # name -> socket for players; set of sockets for spectators
     player_sockets: dict[str, WebSocket] = field(default_factory=dict)
     spectator_sockets: set = field(default_factory=set)
@@ -260,10 +260,12 @@ def seat_fan(match: LiveMatch, name: str) -> dict | None:
 
 
 def place_bet(match: LiveMatch, name: str) -> bool:
-    """Un seul pari par spectateur et par tour, tant que la partie est en cours."""
-    if not match.started or match.finished or name in match._bettors:
+    """Deux paris au plus par spectateur entre deux changements de tour : un sur
+    le tour qui commence, un sur le suivant. Les clients rejouent le journal et
+    tranchent eux-mêmes lequel compte."""
+    if not match.started or match.finished or match._bets[name] >= 2:
         return False
-    match._bettors.add(name)
+    match._bets[name] += 1
     return True
 
 
@@ -289,7 +291,7 @@ def apply_player_event(match: LiveMatch, sender: str, event: dict) -> bool:
         match.turn_player = event.get("player") or match.turn_player
         match.dart_index = 0
         match.round = int(event.get("round", match.round))
-        match._bettors.clear()
+        match._bets.clear()
     elif etype == "SCORE_UPDATED":
         scores = event.get("scores") or {}
         match.scores.update({str(k): int(v) for k, v in scores.items()})

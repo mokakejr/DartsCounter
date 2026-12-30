@@ -1,0 +1,77 @@
+.panel-empty { padding: var(--sp-5) var(--sp-3); text-align: center; color: var(--ck-soft); }
+/* Personne n'y touche : les lignes peuvent se serrer plus qu'en jeu. */
+.panel-cricket { --row-min: 20px; height: 100%; }
+@media (max-width: 767px) {
+  .ckb.panel-cricket { --gap: 2px; }
+}
+
+/* La forme : un trait par tour. */
+.form { display: inline-flex; align-items: flex-end; gap: 3px; height: 20px; }
+.form__bar { width: 5px; height: 4px; border-radius: 2px; background: var(--ck-off); }
+.form__bar--1 { height: 11px; background: var(--ck-4); }
+.form__bar--2 { height: 20px; background: var(--ck-accent); }
+
+/* ── Score des autres jeux ── */
+.scores { display: flex; flex-direction: column; gap: 6px; }
+.scores__row {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto minmax(52px, auto);
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 52px;
+  padding: 0 var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--card);
+}
+.scores__row--active .scores__name, .scores__row--active .scores__score { color: var(--ck-accent); }
+.scores__row--out { opacity: 0.4; }
+.scores__rank { color: var(--ck-soft); }
+.scores__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-lg); font-weight: 600; }
+.scores__score { font-family: var(--font-display); font-size: 28px; font-weight: 400; text-align: right; }
+
+/* ── Le fil ── */
+.feed { display: flex; flex-direction: column; }
+.feed__turn { padding: 10px 0; border-bottom: 1px solid var(--raised); }
+.feed__head { display: flex; justify-content: space-between; gap: var(--sp-2); font-size: var(--fs-md); }
+.feed__head span { font-weight: 600; color: var(--ck-soft); }
+.feed__turn--1 .feed__head span { color: var(--ck-4); }
+.feed__turn--2 .feed__head span { color: var(--ck-accent); }
+.feed__line { font-size: var(--fs-md); line-height: 1.35; }
+.feed__fact { font-size: var(--fs-sm); line-height: 1.4; color: var(--ck-soft); }
+
+/* ── Les joueurs ── */
+.cards { display: flex; flex-direction: column; gap: var(--sp-3); }
+.card { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); border-radius: var(--r-lg); background: var(--card); }
+.card__head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-2); }
+.card__name { font-family: var(--font-display); font-size: var(--fs-xl); font-weight: 400; color: var(--side); }
+.card__score { font-weight: 600; }
+.card__title { font-size: var(--fs-sm); color: var(--ck-soft); }
+.card__facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: var(--sp-2) var(--sp-3); }
+.card__facts dt { font-size: var(--fs-sm); color: var(--ck-soft); }
+.card__facts dd { font-size: var(--fs-md); font-weight: 600; }
+.card__duels { font-size: var(--fs-sm); line-height: 1.4; }
+.card__foot { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); }
+.card__crew { display: flex; align-items: center; font-size: var(--fs-sm); color: var(--ck-soft); }
+.card__crew .mascot { width: 32px; }
+.card__side { min-height: var(--tap-min); padding: 0 var(--sp-4); border: 2px solid var(--side); border-radius: var(--r-md); background: none; font-weight: 700; font-size: var(--fs-sm); }
+.card__side:disabled { background: var(--side); color: var(--ck-ink); }
+
+/* ── Les gradins ── */
+.crowd { display: flex; flex-direction: column; gap: var(--sp-3); }
+.crowd__face { display: block; flex: 0 0 44px; }
+.crowd__name small { font-size: var(--fs-sm); font-weight: 400; color: var(--ck-soft); }
+.crowd__row { display: flex; align-items: center; gap: var(--sp-3); padding: 6px 0; }
+.crowd__row--gone { opacity: 0.5; }
+.crowd__row--me .crowd__name, .crowd__row--me .crowd__jetons { color: var(--ck-accent); }
+.crowd__rank { width: 18px; color: var(--ck-soft); text-align: center; }
+.crowd__name { flex: 1; display: flex; flex-direction: column; min-width: 0; font-size: var(--fs-md); font-weight: 600; }
+.crowd__jetons { font-family: var(--font-display); font-size: var(--fs-xl); font-weight: 400; }
+.crowd__actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.crowd__actions button { flex: 1 1 150px; min-height: var(--tap-min); border: none; border-radius: var(--r-md); background: var(--raised); font-size: var(--fs-sm); font-weight: 700; }
+
+@media (min-width: 768px) and (min-height: 600px) {
+  .scores { gap: var(--sp-2); }
+  .scores__row { min-height: 72px; padding: 0 var(--sp-4); }
+  .scores__name { font-size: var(--fs-xl); }
+  .scores__score { font-size: 40px; line-height: 1.3; }
+}

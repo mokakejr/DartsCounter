@@ -1,7 +1,7 @@
 // L'histoire du match vue des gradins. Lancer : node src/watch/story.test.mjs
 import assert from 'node:assert/strict';
 import {
-  applyEvent, betsOpen, createStory, crowdAwards, crowdTable, formOf, leaderOf, ranking, readTurn, roundOf, PAYOUT, BET_LOSS,
+  applyEvent, betTarget, createStory, crowdAwards, crowdTable, formOf, leaderOf, ranking, readTurn, roundOf, PAYOUT, BET_LOSS,
 } from './story.js';
 import { MEX_LIVES } from '../modes/mexicain.js';
 import { comment, taunts } from './commentary.js';
@@ -116,12 +116,28 @@ test('Mexicain : vie perdue, puis élimination', () => {
 });
 
 console.log('Gradins');
-test('les paris ferment à la première fléchette, un seul par tour', () => {
+test('un pari par tour ; après la première fléchette, on parie sur le suivant', () => {
   let s = play(cricket(), bet('Zoé', '2'), bet('Zoé', '0'), bet('Max', '9'));
   assert.deepEqual(s.turn.bets, { Zoé: 2 });
   s = play(s, moment('miss', 'Ana'));
-  assert.equal(betsOpen(s), false);
-  assert.deepEqual(play(s, bet('Max', '0')).turn.bets, { Zoé: 2 });
+  assert.deepEqual([betTarget(s).now, betTarget(s).player], [false, 'Bob']);
+  s = play(s, bet('Max', '0'), bet('Max', '1'));
+  assert.deepEqual([s.turn.bets, betTarget(s).bets], [{ Zoé: 2 }, { Max: 0 }]);
+  s = play(s, turnTo('Bob'));
+  assert.deepEqual([s.turn.player, s.turn.bets, s.nextBets], ['Bob', { Max: 0 }, null]);
+  // Annuler rend le pari à prendre sur le tour suivant, tel quel.
+  assert.deepEqual(betTarget(play(s, { ...moment('undo', 'Ana'), hits: 1 })).bets, { Max: 0 });
+});
+test('tableau : celui qui rate tout a quand même son tour, et ses paris', () => {
+  const none = () => [0, 0, 0].map(() => Array(7).fill(0));
+  const hit = (player, i, t, base) => board(m(i, t, 1, base), { Ana: 0, Bob: 0, Cyd: 0 }, { player, label: LABELS[t], n: 1 });
+  const three = { players: ['Ana', 'Bob', 'Cyd'], scores: { Ana: 0, Bob: 0, Cyd: 0 } };
+  let s = play(cricket([], three), hit('Ana', 0, 0, none()), bet('Zoé', '0'), hit('Cyd', 2, 1, m(0, 0, 1, none())), turnTo('Cyd'));
+  assert.deepEqual(s.turns.map(t => t.player), ['Ana', 'Bob']);
+  assert.equal(readTurn(s, s.turns[1]).level, 0);
+  assert.equal(crowdTable(s)[0].jetons, PAYOUT[0]);
+  s = play(s, { ...moment('undo', 'Ana'), hits: 1 });
+  assert.deepEqual([s.turns.length, s.turn.player, s.nextBets.player], [0, 'Ana', 'Bob']);
 });
 test('jetons : gain, perte, série, et annulation du tour', () => {
   let s = play(cricket(), bet('Zoé', '2'), bet('Max', '0'), ...opening);

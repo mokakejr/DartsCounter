@@ -30,7 +30,7 @@ test('une zone restante + avance aux points = balle de match sur la zone', () =>
   const mp = computeMatchPoint(cricketMatch());
   assert.equal(mp.player, 'A');
   assert.equal(mp.zone, 25);
-  assert.match(mp.label, /BALLE DE MATCH/);
+  assert.match(mp.label, /Balle de match/);
 });
 test('pas d\'avance aux points -> null', () => {
   assert.equal(computeMatchPoint(cricketMatch({ scores: { A: 10, B: 20 } })), null);
@@ -87,7 +87,7 @@ test('classic manche 7 -> tension globale sur la cible 7', () => {
   const mp = computeMatchPoint(shanghai());
   assert.equal(mp.player, null);
   assert.equal(mp.zone, 7);
-  assert.match(mp.label, /DERNIÈRE VOLÉE/);
+  assert.match(mp.label, /Dernière volée/);
 });
 test('classic manche 6 -> null', () => {
   assert.equal(computeMatchPoint(shanghai({ round: 6 })), null);

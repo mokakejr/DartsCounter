@@ -85,6 +85,8 @@ async def live_room(
 ) -> None:
     match = live.get_match(match_id)
     if match is None:
+        # Accept first: a refused handshake reaches the browser as a bare 1006.
+        await websocket.accept()
         await websocket.close(code=4404)
         return
     if role not in (live.ROLE_PLAYER, live.ROLE_SPECTATOR):

@@ -40,6 +40,7 @@ function kindOf(match) {
 function newTurn(id, player, story) {
   return {
     id, player,
+    salt: story.salt,
     hits: [], // { label, n } — n = 0 : raté
     moments: [], // 'mexicaine' | 'gaufre'
     bets: {}, // spectateur -> 0 | 1 | 2
@@ -61,6 +62,7 @@ export function createStory(match) {
   const start = startingScore(match, kind);
   let story = {
     kind,
+    salt: [...(match.id ?? '')].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 997, 0),
     mode: match.mode,
     variant: match.variant,
     players: match.players,
@@ -69,6 +71,7 @@ export function createStory(match) {
     round: null, // seuls certains jeux l'envoient, sinon il se déduit
     turns: [], // tours terminés
     turn: null, // tour en cours
+    nextBets: null, // { player, bets } : paris pris d'avance sur le prochain tour
     sides: {}, // spectateur -> { side, turn }
     flips: {}, // spectateur -> nombre d'écharpes retournées
     finished: false,
@@ -102,7 +105,7 @@ function dartLabel({ multiplier = 0, zone = 0 } = {}) {
 }
 
 // Ancien compteur (sans `hit`) : la touche se lit dans le tableau.
-function hitFromMarks(before, after) {
+export function hitFromMarks(before, after) {
   for (let p = 0; p < after.marks.length; p++) {
     for (let t = 0; t < after.marks[p].length; t++) {
       const n = after.marks[p][t] - (before?.marks?.[p]?.[t] ?? 0);
@@ -128,7 +131,7 @@ export function applyEvent(story, e) {
       if (!hit) return next;
       // Tableau de Cricket : toucher la case d'un autre joueur lui donne la
       // main, et cette touche ouvre son tour (TURN_CHANGED n'arrive qu'après).
-      if (hit.player && hit.player !== turn.player) next = openTurn(story, next, hit.player);
+      if (hit.player && hit.player !== turn.player) next = handOver(story, next, hit.player);
       return withTurn(next, { hits: [...next.turn.hits, hit] });
     }
 
@@ -137,9 +140,19 @@ export function applyEvent(story, e) {
       if (e.kind !== 'undo') return withTurn(story, { moments: [...turn.moments, e.kind] });
       // Annulation : soit la dernière touche du tour, soit on revient au tour
       // d'avant (le compteur nomme toujours le joueur à qui on rend la main).
-      const last = story.turns.at(-1);
-      if (e.player !== turn.player && last?.player === e.player) {
-        return { ...story, turns: story.turns.slice(0, -1), turn: { ...last, to: null, hits: last.hits.slice(0, e.hits) } };
+      if (e.player !== turn.player) {
+        let i = story.turns.length - 1;
+        while (story.turns[i]?.blank && story.turns[i].player !== e.player) i--;
+        const last = story.turns[i];
+        if (last?.player === e.player) {
+          const undone = story.turns[i + 1] ?? turn;
+          return {
+            ...story,
+            turns: story.turns.slice(0, i),
+            turn: { ...last, to: null, hits: last.hits.slice(0, e.hits) },
+            nextBets: { player: undone.player, bets: undone.bets },
+          };
+        }
       }
       return withTurn(story, { hits: turn.hits.slice(0, e.hits ?? -1) });
     }
@@ -155,9 +168,11 @@ export function applyEvent(story, e) {
 
     case 'BET': {
       const choice = Number(e.choice);
-      // Trop tard une fois la première fléchette lancée ; un seul pari par tour.
-      if (!betsOpen(story) || e.sender_id in turn.bets || ![0, 1, 2].includes(choice)) return story;
-      return withTurn(story, { bets: { ...turn.bets, [e.sender_id]: choice } });
+      const target = betTarget(story);
+      // Un seul pari par tour, et on ne revient pas dessus.
+      if (!target || e.sender_id in target.bets || ![0, 1, 2].includes(choice)) return story;
+      const bets = { ...target.bets, [e.sender_id]: choice };
+      return target.now ? withTurn(story, { bets }) : { ...story, nextBets: { player: target.player, bets } };
     }
 
     case 'SIDE': {
@@ -178,16 +193,44 @@ export function applyEvent(story, e) {
 // Clôt le tour en cours sur l'état `before` et ouvre celui de `player`.
 function openTurn(before, next, player) {
   const closed = { ...before.turn, to: { scores: before.scores, detail: before.detail } };
-  return { ...next, turns: [...before.turns, closed], turn: newTurn(before.turn.id + 1, player, before) };
+  const turn = newTurn(before.turn.id + 1, player, before);
+  if (before.nextBets?.player === player) turn.bets = before.nextBets.bets;
+  return { ...next, turns: [...before.turns, closed], turn, nextBets: null };
+}
+
+// Au tableau de Cricket, un joueur qui rate tout ne touche aucune case : s'il
+// manque quelqu'un entre les deux, c'est qu'il a fait un tour blanc.
+function handOver(before, next, player) {
+  let from = before;
+  for (let n = 1; n < before.players.length; n++) {
+    const skipped = nextPlayer(from);
+    if (skipped === player) break;
+    from = openTurn(from, from, skipped);
+    from.turn.blank = true;
+  }
+  return openTurn(from, { ...next, turns: from.turns }, player);
+}
+
+/** Le prochain à lancer (les éliminés ne jouent plus). */
+export function nextPlayer(story) {
+  const { players, turn } = story;
+  const i = players.indexOf(turn.player);
+  const order = [...players.slice(i + 1), ...players.slice(0, i + 1)];
+  return order.find(p => !LIVES.has(story.kind) || !(story.scores[p] <= 0)) ?? turn.player;
 }
 
 // Une partie close pour inactivité repart dès qu'on rejoue (même règle que le
 // serveur) ; une vraie fin de partie reste finie.
 const revive = story => (story.finished && story.aborted ? { ...story, finished: false, aborted: false } : story);
 
-export function betsOpen(story) {
-  const { turn, finished } = story;
-  return !finished && turn.hits.length === 0 && story.scores === turn.from.scores;
+/** Sur qui on parie : le tour en cours tant que rien n'est lancé, sinon le
+ *  suivant. Il y a donc toujours un pari à prendre. null si la partie est finie. */
+export function betTarget(story) {
+  const { turn, finished, nextBets } = story;
+  if (finished) return null;
+  if (turn.hits.length === 0 && story.scores === turn.from.scores) return { now: true, player: turn.player, bets: turn.bets };
+  const player = nextPlayer(story);
+  return { now: false, player, bets: nextBets?.player === player ? nextBets.bets : {} };
 }
 
 // ── Lecture d'un tour ────────────────────────────────────────────────────────
@@ -232,24 +275,26 @@ export function readTurn(story, turn) {
   return { value, level, points: delta, facts };
 }
 
-/** Classement à un instant donné : [{ name, score }], le premier mène. */
+/** Classement à un instant donné : [{ name, score, place }], le premier mène
+ *  (place 0). Les ex æquo partagent leur place. */
 export function ranking(story, at = story) {
   const marks = name => sum(at.detail?.marks?.[story.players.indexOf(name)] ?? []);
   const lowWins = story.kind === 'x01' || (story.kind === 'cricket' && story.variant === 'cutthroat');
-  return story.players
+  const won = name => story.finished && at === story && name === story.winner;
+  const order = story.players
     .map(name => ({ name, score: at.scores[name] }))
     .sort((a, b) =>
-      (story.finished && at === story ? (b.name === story.winner) - (a.name === story.winner) : 0)
+      won(b.name) - won(a.name)
       || (lowWins ? 1 : -1) * ((a.score ?? 0) - (b.score ?? 0))
       || marks(b.name) - marks(a.name));
+  const level = (a, b) => a.score === b.score && marks(a.name) === marks(b.name) && !won(a.name);
+  return order.map(row => ({ ...row, place: order.findIndex(other => other === row || level(other, row)) }));
 }
 
 /** Celui qui mène seul, sinon null (égalité, début de partie). */
 export function leaderOf(story, at = story) {
   const [first, second] = ranking(story, at);
-  if (!second) return first?.name ?? null;
-  const marks = name => sum(at.detail?.marks?.[story.players.indexOf(name)] ?? []);
-  return first.score === second.score && marks(first.name) === marks(second.name) ? null : first.name;
+  return second?.place === 0 ? null : first?.name ?? null;
 }
 
 /** Tours joués, le dernier compris si la partie est finie. */

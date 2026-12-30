@@ -3,7 +3,7 @@
 .ckb {
   --gap: 4px;
   /* Les lignes se calent sur la hauteur disponible (cqh). En dessous de
-     28 px elles ne rétrécissent plus et le tableau défile : sur une fenêtre
+     --row-min (28 px) elles ne rétrécissent plus et le tableau défile : sur une fenêtre
      courte, BULL/DOUBLE/TRIPLE/BED doivent rester atteignables. */
   container-type: size;
   overflow-y: auto;
@@ -11,7 +11,7 @@
 }
 .ckb__table {
   /* 44 px : les noms et le filet du Super Cricket. +1 ligne : les points. */
-  --row: max(28px, calc((100cqh - 44px - var(--gap) * (var(--rows) + 4)) / (var(--rows) + 1)));
+  --row: max(var(--row-min, 28px), calc((100cqh - 44px - var(--gap) * (var(--rows) + 4)) / (var(--rows) + 1)));
   --mark: min(calc(var(--row) * 0.66), calc(48cqw / var(--players)), 60px);
   width: 100%;
   height: 100%;
@@ -59,13 +59,13 @@
   text-align: center;
   vertical-align: middle;
   white-space: nowrap;
-  font-size: min(calc(var(--row) * 0.5), 38px);
+  font-size: clamp(14px, calc(var(--row) * 0.5), 38px);
   font-weight: 400;
   color: var(--ck-text);
   background: var(--ck-row);
   border-radius: 14px 0 0 14px;
 }
-.ckb__label--word { font-size: min(calc(var(--row) * 0.38), 4.2cqw, 26px); }
+.ckb__label--word { font-size: max(12px, min(calc(var(--row) * 0.38), 4.2cqw, 26px)); }
 .ckb__cell {
   --mark-on: var(--row-color);
   --mark-off: var(--ck-off);

@@ -1,0 +1,106 @@
+/* La foule, assise derrière sa barrière. --fan : largeur d'une mascotte. */
+.stands {
+  grid-area: stands;
+  position: relative;
+  margin: 0 calc(-1 * var(--sp-3));
+  z-index: 1;
+}
+.stands__row {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  padding: 0 calc(var(--fan, 58px) / 4);
+  min-height: calc(var(--fan, 58px) * 0.95);
+}
+.stands__fan {
+  position: relative;
+  flex: 0 1 calc(var(--fan, 58px) + var(--sp-2));
+  min-width: 0;
+  /* La barrière cache leurs pieds. */
+  margin-bottom: calc(var(--fan, 58px) * -0.12);
+}
+/* Quand c'est plein, les places rétrécissent, pas les mascottes : elles se
+   chevauchent comme un vrai public. */
+.stands__fan .mascot { width: var(--fan, 58px); margin-left: calc(50% - var(--fan, 58px) / 2); }
+.stands__fan--ola { animation: stands-ola 0.5s calc(var(--i) * 90ms) ease-in-out 4 alternate both; }
+@keyframes stands-ola { from { transform: translateY(0); } to { transform: translateY(-26px); } }
+[data-reduce-animations] .stands__fan--ola { animation: none; }
+
+.stands__name {
+  position: absolute;
+  bottom: calc(var(--fan, 58px) * 0.12 - 22px);
+  left: 50%;
+  z-index: 2;
+  translate: -50% 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--ck-text);
+}
+
+/* La barrière : elle se remplit de citron vert quand la foule s'agite. */
+.stands__fence {
+  position: relative;
+  height: 28px;
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--ck-accent) 46%, #0b5c66) calc(var(--hype) * 100%), transparent 0) no-repeat,
+    color-mix(in srgb, var(--ck-text) 14%, var(--ck-ink));
+  transition: background var(--dur-slow);
+}
+
+/* Bulle de BD : courte, au-dessus de celui qui parle. */
+.stands__bubble {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  z-index: 3;
+  width: max-content;
+  max-width: min(58vw, 260px);
+  padding: 8px 12px;
+  border-radius: 16px 16px 16px 4px;
+  background: var(--fan-paper);
+  color: var(--fan-ink);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  line-height: 1.25;
+  transform-origin: 12px 100%;
+  animation: stands-pop 0.28s var(--ease-out) both;
+}
+.stands__bubble--left { left: auto; right: 0; border-radius: 16px 16px 4px 16px; transform-origin: calc(100% - 12px) 100%; }
+/* Deux voisins qui parlent en même temps ne se couvrent pas. */
+.stands__bubble--high { bottom: calc(100% + 58px); z-index: 2; }
+.stands__bubble--high::after { content: ''; position: absolute; top: 100%; left: 12px; width: 3px; height: 52px; background: var(--fan-paper); }
+.stands__bubble--high.stands__bubble--left::after { left: auto; right: 12px; }
+@keyframes stands-pop { from { transform: scale(0.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+.projectile {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: var(--z-modal);
+  font-size: 34px;
+  line-height: 1;
+  pointer-events: none;
+  will-change: transform;
+}
+.projectile__splat { display: none; width: 64px; height: 64px; fill: var(--fan-red); }
+.projectile--splat .projectile__glyph { display: none; }
+.projectile--splat .projectile__splat { display: block; }
+
+@media (min-width: 768px) and (min-height: 600px) {
+  .stands { margin: 0 calc(-1 * var(--sp-5)); }
+  .stands__fan { flex-basis: calc(var(--fan) + var(--sp-5)); }
+  .stands__name { font-size: var(--fs-sm); bottom: calc(var(--fan) * 0.12 - 26px); }
+  .stands__fence { height: 34px; }
+  .stands__bubble { font-size: var(--fs-lg); }
+  .stands__bubble--high { bottom: calc(100% + 66px); }
+  .stands__bubble--high::after { height: 60px; }
+  .projectile { font-size: 52px; }
+}
+@media (max-width: 767px) and (max-height: 760px) {
+  .stands__fence { height: 22px; }
+  .stands__name { bottom: calc(var(--fan) * 0.12 - 18px); }
+}

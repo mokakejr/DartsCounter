@@ -1,240 +1,219 @@
+/* Les gradins. L'écran ne défile jamais : la scène en haut, la foule et le jeu
+   en bas, et entre les deux un panneau qui défile s'il le faut. */
 .watch {
-  min-height: 100svh;
+  --card: var(--ck-row);
+  --raised: rgba(255, 255, 255, 0.1);
+  height: 100svh;
+  display: grid;
+  grid-template: auto auto minmax(0, 1fr) auto auto / minmax(0, 1fr);
+  grid-template-areas: 'header' 'now' 'side' 'stands' 'play';
+  padding: 0 var(--sp-3) env(safe-area-inset-bottom);
+  overflow: hidden;
+  background: var(--ck-bg);
+  color: var(--ck-text);
+}
+/* :where() ne pèse rien : chaque composant garde le dernier mot. */
+:where(.watch) :where(button) { font-family: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+:where(.watch) :where(p, ol, ul, dl, dd, h2, h3) { margin: 0; padding: 0; }
+:where(.watch) :where(li) { list-style: none; }
+
+.watch--empty {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 14px 14px 90px;
-  background: #0d0d10;
-  color: #fff;
-}
-.watch--empty {
   align-items: center;
   justify-content: center;
-  gap: 16px;
-  color: #9a9aa3;
+  gap: var(--sp-4);
+  font-size: var(--fs-lg);
 }
+.watch__btn {
+  min-height: var(--tap-min);
+  padding: 0 var(--sp-5);
+  border: none;
+  border-radius: var(--r-md);
+  background: var(--ck-accent);
+  font-weight: 700;
+  color: var(--ck-ink);
+}
+.watch__btn--quiet { background: none; color: var(--ck-soft); }
 
+/* ── En-tête ── */
 .watch__header {
+  grid-area: header;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--sp-2);
+  min-height: 52px;
 }
-.watch__leave {
+.watch__icon {
+  width: var(--tap-min);
+  height: var(--tap-min);
+  margin: 0 -8px;
   background: none;
   border: none;
-  color: #9a9aa3;
-  font-size: 20px;
-  cursor: pointer;
+  font-size: var(--fs-lg);
 }
-.watch__live {
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  font-size: 14px;
-  animation: watch-blink 1.6s ease-in-out infinite;
+.watch__title {
+  white-space: nowrap;
+  flex: 1;
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  font-family: var(--font-display);
+  font-size: var(--fs-lg);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
-@keyframes watch-blink { 50% { opacity: 0.55; } }
-[data-reduce-animations] .watch__live { animation: none; }
+.watch__title span { font-family: var(--font-body); font-size: var(--fs-sm); text-transform: none; letter-spacing: 0; color: var(--ck-soft); }
+.watch__count {
+  min-height: var(--tap-min);
+  padding: 0 var(--sp-1);
+  background: none;
+  border: none;
+  font-size: var(--fs-sm);
+  color: var(--ck-soft);
+}
 
-.watch__status {
-  text-align: center;
-  color: #9a9aa3;
-  font-size: 14px;
-  min-height: 20px;
-}
-
-.watch__scores {
+/* ── Panneau à onglets ── */
+.watch__side {
+  grid-area: side;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  max-width: 420px;
-  width: 100%;
-  margin: 0 auto;
+  min-height: 0;
 }
-.watch__score-row {
-  display: flex;
-  justify-content: space-between;
-  padding: 10px 14px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  font-size: 15px;
+.watch__tabs { display: flex; flex-shrink: 0; }
+.watch__tab {
+  flex: 1;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--ck-soft);
 }
-.watch__score-row--active {
-  border-color: #e61e2a;
-  box-shadow: 0 0 10px rgba(230, 30, 42, 0.35);
+.watch__tab--on { color: var(--ck-text); border-bottom-color: var(--ck-accent); }
+.watch__panel {
+  flex: 1;
+  min-height: 0;
+  padding: var(--sp-2) 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
-.watch__score-row b { font-size: 17px; }
+.watch__score { grid-area: score; min-height: 0; overflow-y: auto; }
 
-/* ── Chat éphémère (14.2): texte + text-shadow, jamais de fond ── */
-.watch__chat {
+/* ── Le jeu : paris et projectiles ── */
+.watch__play { grid-area: play; position: relative; z-index: 1; padding-bottom: var(--sp-2); }
+.watch__bar { display: flex; gap: var(--sp-1); }
+.watch__throw {
+  flex: 1;
+  min-height: 52px;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: var(--r-md);
+  font-size: 26px;
+  line-height: 1;
+  transition: transform var(--dur-fast);
+}
+.watch__throw:active { transform: scale(1.3); }
+.watch__say {
+  flex: 1.7;
+  min-height: 52px;
+  border: none;
+  border-radius: var(--r-md);
+  background: var(--raised);
+  font-family: var(--font-display);
+  font-size: var(--fs-md);
+  letter-spacing: 0.05em;
+}
+
+/* ── Ce qui se crie ── */
+.watch__shout {
   position: fixed;
-  left: 16px;
-  right: 16px;
-  bottom: 92px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  inset: 0;
+  z-index: var(--z-toast);
+  display: grid;
+  place-items: center;
   pointer-events: none;
 }
-.watch__chat-msg {
-  margin: 0;
-  font-size: 14px;
-  color: #fff;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9), 0 0 12px rgba(0, 0, 0, 0.7);
-  animation: watch-chat-fade 5s ease forwards;
+.watch__shout span {
+  padding: var(--sp-3) var(--sp-5);
+  max-width: 94vw;
+  background: var(--ck-accent);
+  color: var(--ck-ink);
+  font-family: var(--font-display);
+  font-size: clamp(40px, 13vw, 96px);
+  line-height: 1.05;
+  text-align: center;
+  text-transform: uppercase;
+  rotate: -4deg;
+  animation: watch-shout 2s var(--ease-out) both;
 }
-.watch__chat-msg b { color: #ffd23c; margin-right: 4px; }
-@keyframes watch-chat-fade {
-  0% { opacity: 0; transform: translateY(6px); }
-  6%, 80% { opacity: 1; transform: translateY(0); }
-  100% { opacity: 0; }
+@keyframes watch-shout {
+  0% { transform: scale(2.2); opacity: 0; }
+  12%, 82% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(0.94); opacity: 0; }
 }
+[data-reduce-animations] .watch__shout span { animation: none; }
 
-/* ── Barre d'emotes (12.2) ── */
-.watch__bar {
+.watch__note {
   position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  display: flex;
-  justify-content: center;
-  gap: 10px;
-  padding: 14px 12px calc(14px + env(safe-area-inset-bottom));
-  background: linear-gradient(transparent, rgba(0, 0, 0, 0.8) 40%);
+  top: 60px;
+  left: 50%;
+  z-index: var(--z-toast);
+  translate: -50% 0;
+  max-width: 90vw;
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-md);
+  background: var(--ck-text);
+  color: var(--ck-ink);
+  font-size: var(--fs-md);
+  overflow-wrap: anywhere;
 }
-.watch__emote {
-  min-width: 54px;
-  min-height: 54px;
-  font-size: 24px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.08);
-  cursor: pointer;
-}
-.watch__emote:active { transform: scale(1.15); }
-.watch__emote:disabled { opacity: 0.4; }
+.watch__note button { min-height: 32px; background: none; border: none; color: var(--ck-ink); font-weight: 800; text-decoration: underline; }
 
-.watch__input-row {
-  position: fixed;
-  left: 12px;
-  right: 12px;
-  bottom: 86px;
-  display: flex;
-  gap: 8px;
-  z-index: 10;
-}
-.watch__input {
-  flex: 1;
-  padding: 12px 14px;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  background: rgba(10, 10, 14, 0.95);
-  color: #fff;
-  font-size: 15px;
-}
-.watch__send {
-  min-width: 48px;
-  border-radius: 12px;
-  border: none;
-  background: #e61e2a;
-  color: #fff;
-  font-size: 17px;
-  cursor: pointer;
+/* ── Téléphone dans le navigateur (ses barres mangent la hauteur) : tout se
+   serre pour que le tableau tienne entier. ── */
+@media (max-width: 767px) and (max-height: 760px) {
+  .watch { --fan: 44px; }
+  .watch__header { min-height: 48px; }
+  .watch__panel { padding: var(--sp-1) 0; }
+  .watch__throw, .watch__say { min-height: 48px; }
+  .watch__play { padding-bottom: var(--sp-1); }
 }
 
-/* ── Cricket : le tableau des joueurs, en lecture seule ── */
-.watch--cricket { background: var(--ck-bg); }
-/* Le tableau se cale sur la hauteur qu'on lui donne ici. */
-.watch__cricket {
-  flex-shrink: 0;
-  width: 100%;
-  max-width: 480px;
-  height: calc(44px + 42px * (var(--rows) + 1));
-  margin: 0 auto;
-}
-
-/* ── Identité avant d'entrer aux gradins ───────────────── */
-.watch__identity {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  width: min(88vw, 340px);
-}
-.watch__identity-title {
-  font-size: 20px;
-  font-weight: 900;
-  color: #fff;
-  margin: 0;
-}
-.watch__identity-sub { color: #9a9aa3; font-size: 13px; margin: 0; }
-.watch__identity .watch__input { position: static; }
-.watch__identity-go {
-  min-height: 48px;
-  border: none;
-  border-radius: 12px;
-  background: #e61e2a;
-  color: #fff;
-  font-size: 15px;
-  font-weight: 800;
-  cursor: pointer;
-}
-.watch__identity-go:disabled { opacity: 0.5; }
-.watch__identity-anon {
-  background: none;
-  border: none;
-  color: #9a9aa3;
-  font-size: 13px;
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-/* ── L'Ame de la Cible : shake d'impact ────────────────── */
-.watch__board--shake {
-  animation: boardShake 0.15s cubic-bezier(.36,.07,.19,.97) both;
-}
-@keyframes boardShake {
-  25% { transform: translate(2px, 1px) rotate(0.5deg); }
-  50% { transform: translate(-1px, -2px) rotate(-0.5deg); }
-  75% { transform: translate(-3px, 0) rotate(0.5deg); }
-}
-[data-reduce-animations] .watch__board--shake { animation: none; }
-
-/* ── Vue tablette ───────────────────────────────────────── */
-/* min-height : un téléphone couché est large mais trop bas, il garde
-   l'affichage normal. */
+/* ── Tablette ── */
 @media (min-width: 768px) and (min-height: 600px) {
-  .watch__live { font-size: var(--fs-xl); }
-  .watch__status { font-size: var(--fs-xl); min-height: 30px; }
-  /* Les pétales et la neige dépassent de la cible. */
-  .watch__board { padding-top: var(--sp-4); }
-  .watch__board .svgboard { width: min(84vw, 52svh); }
-  .watch--cricket .svgboard { width: min(84vw, 36svh); }
-  /* La hauteur qui reste sous la cible, au-dessus des emotes. */
-  .watch__cricket { max-width: 720px; height: max(calc(64svh - 230px), calc(44px + 38px * (var(--rows) + 1))); }
-  .watch__scores { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); align-content: start; max-width: 680px; }
-  .watch__score-row { align-items: center; padding: var(--sp-3) var(--sp-4); font-size: var(--fs-xl); }
-  .watch__score-row b { font-family: var(--font-display); font-weight: 400; font-size: 34px; line-height: 1; }
-  .watch__chat-msg { font-size: var(--fs-lg); }
-  .watch__emote { min-width: 64px; min-height: 64px; font-size: 30px; }
+  .watch {
+    --fan: 84px;
+    grid-template: auto auto minmax(0, 1fr) auto auto / minmax(0, 1.15fr) minmax(0, 1fr);
+    grid-template-areas:
+      'header header'
+      'now now'
+      'score side'
+      'stands stands'
+      'play play';
+    column-gap: var(--sp-5);
+    padding: 0 var(--sp-5) env(safe-area-inset-bottom);
+  }
+  .watch__header { min-height: 60px; }
+  .watch__title { font-size: var(--fs-xl); }
+  .watch__title span, .watch__count { font-size: var(--fs-md); }
+  .watch__score { padding: var(--sp-2) 0; }
+  .watch__play { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: end; gap: var(--sp-5); padding-bottom: var(--sp-3); }
+  .watch__throw { font-size: 34px; min-height: 64px; }
+  .watch__say { min-height: 64px; }
 }
 
+/* ── Tablette couchée : trois colonnes ── */
 @media (min-width: 1024px) and (min-height: 600px) and (orientation: landscape) {
-  .watch:not(.watch--empty) {
-    display: grid;
-    align-content: start;
-    column-gap: var(--sp-5);
-    grid-template-columns: min(60vw, calc(100svh - 140px)) minmax(0, 1fr);
+  .watch {
+    grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 0.95fr) minmax(0, 1.25fr) minmax(0, 1fr);
     grid-template-areas:
-      "board header"
-      "board status"
-      "board scores";
-    grid-template-rows: auto auto 1fr;
+      'header header header'
+      'now score side'
+      'stands stands stands'
+      'play play play';
   }
-  .watch__header { grid-area: header; }
-  .watch__status { grid-area: status; text-align: left; }
-  .watch__board { grid-area: board; }
-  .watch__board .svgboard { width: 100%; }
-  .watch__scores, .watch__cricket { grid-area: scores; }
-  /* Toute la colonne de droite. */
-  .watch__cricket { max-width: none; height: auto; min-height: calc(44px + 34px * (var(--rows) + 1)); }
 }

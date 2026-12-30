@@ -1,308 +1,250 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import CricketBoard from '../components/CricketBoard.jsx';
-import SvgBoard from '../components/SvgBoard.jsx';
-import useTargetSpin from '../components/useTargetSpin.js';
-import { connectLive } from '../live.js';
+import confetti from 'canvas-confetti';
 import { censorName } from '../censor.js';
+import { playSample, plop, reduced } from '../juice.js';
+import { speak } from '../speech.js';
+import BetStrip from '../watch/BetStrip.jsx';
+import ChatSheet from '../watch/ChatSheet.jsx';
+import Entrance from '../watch/Entrance.jsx';
+import NowPlaying from '../watch/NowPlaying.jsx';
+import { CrowdPanel, Feed, PlayerCards, ScorePanel } from '../watch/Panels.jsx';
+import Stands, { Projectile } from '../watch/Stands.jsx';
+import { comment } from '../watch/commentary.js';
+import { computeMatchPoint } from '../watch/matchPoint.js';
+import { nextPlayer, readTurn, roundOf } from '../watch/story.js';
+import useFresh from '../watch/useFresh.js';
+import { plural } from '../watch/labels.js';
+import useStands from '../watch/useStands.js';
 import './WatchGame.css';
 
-// Barre d'interaction des gradins (Epic 12.2).
-const EMOTES = ['👏', '🍺', '💨', '🍅'];
-const EMOTE_THROTTLE_MS = 1000;
-const CHAT_COOLDOWN_MS = 3000; // double du backend (14.4)
-const CHAT_MAX_LEN = 60;
-const CHAT_FADE_MS = 5000;
+const NAME_KEY = 'dartsSpectatorName';
+const AVATAR_KEY = 'dartsSpectatorAvatar';
+const SOUND_KEY = 'dartsStandsSound';
+const THROWS = [['👏', 'Applaudir'], ['🌹', 'Lancer une rose'], ['🍺', 'Payer sa bière'], ['🍅', 'Lancer une tomate'], ['💨', 'Souffler un vent']];
+const TABS = [['score', 'Score'], ['fil', 'Le fil'], ['joueurs', 'Joueurs'], ['gradins', 'Gradins']];
+const WIDE = '(min-width: 768px) and (min-height: 600px)';
 
-const SPECTATOR_NAME_KEY = 'dartsSpectatorName';
-
-function anonymousName() {
-  return `Spectateur-${Math.floor(100 + Math.random() * 900)}`;
+function useWide() {
+  const [wide, setWide] = useState(() => window.matchMedia(WIDE).matches);
+  useEffect(() => {
+    const query = window.matchMedia(WIDE);
+    const update = () => setWide(query.matches);
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
+  return wide;
 }
 
-// score_hit {multiplier, zone} -> marqueur SvgBoard {value, ring}
-function hitFromDelta(scoreHit) {
-  const { multiplier = 0, zone = 0 } = scoreHit ?? {};
-  if (multiplier === 0) return { value: 0, ring: 'MISS' };
-  if (zone === 25) return { value: 25, ring: multiplier >= 2 ? 'DBULL' : 'BULL' };
-  return { value: zone, ring: multiplier === 3 ? 'T' : multiplier === 2 ? 'D' : 'S' };
+/** Ce qui mérite d'être crié : { key, text }, ou null. */
+function shoutOf(story, live, matchPoint) {
+  const { id } = story.turn;
+  if (story.finished) return story.winner ? { key: 'fin', text: `${censorName(story.winner)} gagne !` } : null;
+  if (matchPoint) return matchPoint.player ? { key: `point-${id}`, text: 'Balle de match' } : { key: 'derniere', text: 'Dernière manche' };
+  const out = live.facts.find(f => f.type === 'out');
+  if (out) return { key: `out-${out.name}`, text: `${censorName(out.name)} est mort` };
+  const moment = story.turn.moments.at(-1);
+  if (moment) return { key: `${moment}-${id}-${story.turn.moments.length}`, text: `${moment} !` };
+  return null;
 }
 
-/**
- * Les Gradins (Epics 12 + 14.2): clone read-only du match — même cible que
- * les joueurs, illumination des impacts en < 200 ms (le delta arrive par
- * WS), emotes et chat éphémère sans jamais pouvoir toucher au score.
- */
+function Shout({ shout }) {
+  const fresh = useFresh(shout?.key ?? null, 2000);
+  return fresh ? <p key={shout.key} className="watch__shout" aria-live="polite"><span>{shout.text}</span></p> : null;
+}
+
+/** Les gradins : tout savoir du match, et le vivre à plusieurs. */
 export default function WatchGame() {
   const { matchId } = useParams();
   const navigate = useNavigate();
-  const [match, setMatch] = useState(null); // snapshot STATE, mis à jour par deltas
-  const [gone, setGone] = useState(false);
-  const [turnDarts, setTurnDarts] = useState([]); // marqueurs du tour en cours
-  const [messages, setMessages] = useState([]); // chat éphémère
+  const [me, setMe] = useState(() => localStorage.getItem(NAME_KEY));
+  const [avatar, setAvatar] = useState(() => localStorage.getItem(AVATAR_KEY));
+  const seated = me && avatar;
+  const stands = useStands(matchId, seated ? me : null, avatar);
+
+  if (!seated) {
+    return (
+      <Entrance
+        initial={{ name: me, avatar }}
+        onLeave={() => navigate('/')}
+        onEnter={(name, mascot) => {
+          const chosen = censorName(name.slice(0, 20));
+          localStorage.setItem(NAME_KEY, chosen);
+          localStorage.setItem(AVATAR_KEY, mascot);
+          setMe(chosen);
+          setAvatar(mascot);
+        }}
+      />
+    );
+  }
+  if (!stands.story) {
+    return (
+      <div className="watch watch--empty">
+        <p>{{ gone: 'Ce match est terminé ou introuvable.', lost: 'Impossible de joindre le match.' }[stands.status] ?? 'On te cherche une place…'}</p>
+        {stands.status === 'lost' && <button className="watch__btn" onClick={stands.retry}>RÉESSAYER</button>}
+        <button className="watch__btn watch__btn--quiet" onClick={() => navigate('/')}>Retour à l’accueil</button>
+      </div>
+    );
+  }
+  return <Match key={matchId} stands={stands} me={me} onLeave={() => navigate('/')} onChangeFace={() => setAvatar(null)} />;
+}
+
+function Match({ stands, me, onLeave, onChangeFace }) {
+  const { story, meta, fans, chat, throws, landed, gauge, ola, flash, darts, status, send, throwEmote, retry } = stands;
+  const wide = useWide();
+  const [tab, setTab] = useState('score');
   const [chatOpen, setChatOpen] = useState(false);
-  const [draft, setDraft] = useState('');
-  const connRef = useRef(null);
-  const lastEmote = useRef(0);
-  const lastChat = useRef(0);
-  // Cricket : la cible s'anime en diffant le tableau des marques — chaque
-  // SCORE_UPDATED correspond a un coup. On n'infère PAS l'anneau (S/D/T) :
-  // les marques capent à 3, un T17 sur cible entamée ressort comme +1 mark
-  // et donnerait un « simple » mensonger. On flashe toute la zone touchée.
-  const prevMarks = useRef(null);
-  const flashTimer = useRef(null);
-  const [flashTarget, setFlashTarget] = useState(null);
+  const [sound, setSound] = useState(() => localStorage.getItem(SOUND_KEY) === 'on');
+  const [note, setNote] = useState(null);
+  const board = useRef(null);
+  const shown = wide && tab === 'score' ? 'fil' : tab;
 
-  function cricketZoneFromDiff(detail) {
-    const prev = prevMarks.current;
-    prevMarks.current = detail.marks;
-    if (!prev) return null;
-    for (let i = 0; i < detail.marks.length; i++) {
-      for (let t = 0; t < (detail.marks[i]?.length ?? 0); t++) {
-        if ((detail.marks[i][t] ?? 0) > (prev[i]?.[t] ?? 0)) {
-          const label = detail.labels?.[t];
-          const value = label === 'BULL' ? 25 : parseInt(label, 10);
-          return Number.isFinite(value) ? value : null; // DOUBLE/TRIPLE/BED : pas une case de la cible
-        }
-      }
-    }
-    return null;
+  const side = fans[me]?.side ?? null;
+  const colorOf = useCallback(
+    name => (story.players.includes(name) ? `var(--cat-${(story.players.indexOf(name) % 8) + 1})` : null),
+    [story.players],
+  );
+
+  const live = useMemo(() => readTurn(story, story.turn), [story]);
+  const last = story.turns.at(-1);
+  const lastRead = useMemo(() => last && readTurn(story, last), [story, last]);
+
+  const matchPoint = useMemo(() => {
+    const snapshot = player => ({ ...meta, ...story, round: roundOf(story), turn_player: player });
+    // Au Cricket, le tour d'un joueur n'apparaît qu'à sa première touche :
+    // on prévient dès que le suivant peut conclure.
+    return computeMatchPoint(snapshot(story.turn.player), censorName)
+      ?? (story.kind === 'cricket' ? computeMatchPoint(snapshot(nextPlayer(story)), censorName) : null);
+  }, [story, meta]);
+
+  // La foule réagit au tour énorme dès qu'il se dessine, au tour raté quand il
+  // est fini.
+  const reaction = live.level === 2 ? { id: story.turn.id, level: 2, player: story.turn.player }
+    : lastRead?.level === 0 ? { id: last.id, level: 0, player: last.player } : null;
+  const reacting = useFresh(reaction && `${reaction.id}-${reaction.level}`, 4000);
+  const partying = useFresh(ola, 3000);
+  function moodOf(fan) {
+    if (story.finished && story.winner) return fan.side === story.winner ? 'cheer' : fan.side ? 'sad' : 'laugh';
+    if (partying) return 'cheer';
+    if (!reacting) return 'idle';
+    const mine = fan.side === reaction.player;
+    if (reaction.level === 2) return mine || !fan.side ? 'cheer' : 'shock';
+    return mine ? 'sad' : 'laugh';
   }
 
-  const [boardShake, setBoardShake] = useState(false);
-
-  function flashSector(value) {
-    setFlashTarget(value);
-    setBoardShake(true);
-    clearTimeout(flashTimer.current);
-    flashTimer.current = setTimeout(() => setFlashTarget(null), 900);
-    setTimeout(() => setBoardShake(false), 200);
-  }
-  // Identité connue -> direct aux gradins ; sinon on la demande d'abord
-  // (avec bypass anonyme) — le chat signera de ce nom.
-  const [name, setName] = useState(() => localStorage.getItem(SPECTATOR_NAME_KEY));
-  const [nameDraft, setNameDraft] = useState('');
-
-  function chooseName(value) {
-    const chosen = censorName(value.trim().slice(0, 20)) || anonymousName();
-    localStorage.setItem(SPECTATOR_NAME_KEY, chosen);
-    setName(chosen);
-  }
-
+  // ── Son et commentateur ────────────────────────────────────────────────
+  const toldTurn = useRef(story.turns.length);
   useEffect(() => {
-    if (!name) return undefined;
-    const conn = connectLive(matchId, {
-      role: 'spectator',
-      name,
-      onClose(code) {
-        if (code === 4404) setGone(true);
-      },
-      onEvent(e) {
-        switch (e.event) {
-          case 'STATE':
-            setMatch(e.match);
-            prevMarks.current = e.match?.detail?.marks ?? null;
-            break;
-          case 'DART_THROWN': {
-            setMatch(m => m && { ...m, turn_player: e.player_id, dart_index: e.dart_index });
-            const d = hitFromDelta(e.score_hit);
-            setTurnDarts(prev => [...prev.slice(-2), { ...d, key: Date.now() }]);
-            if (d.ring !== 'MISS') flashSector(d.value);
-            break;
-          }
-          case 'TURN_CHANGED':
-            setMatch(m => m && { ...m, turn_player: e.player, dart_index: 0, round: e.round ?? m.round });
-            setTurnDarts([]);
-            break;
-          case 'SCORE_UPDATED': {
-            let zone = null;
-            if (e.detail?.kind === 'cricket') {
-              // Toute la zone s'illumine (S+D+T+numéro via flashSector) —
-              // pas de marqueur planté : l'anneau exact n'est pas connu.
-              zone = cricketZoneFromDiff(e.detail);
-              if (zone != null) flashSector(zone);
-            }
-            const apply = () => setMatch(m => m && {
-              ...m,
-              scores: { ...m.scores, ...e.scores },
-              round: e.round ?? m.round,
-              detail: e.detail ?? m.detail,
-            });
-            // Impact d'abord, chiffres 300 ms plus tard : l'attente cree
-            // l'anticipation (Epic "L'Ame de la Cible").
-            if (zone != null) setTimeout(apply, 300);
-            else apply();
-            break;
-          }
-          case 'MATCH_STARTED':
-            setMatch(m => m && { ...m, started: true });
-            break;
-          case 'MATCH_FINISHED':
-            setMatch(m => m && { ...m, finished: true, winner: e.winner });
-            break;
-          case 'CHAT_MESSAGE': {
-            const id = `${e.timestamp}-${Math.random()}`;
-            setMessages(prev => [...prev.slice(-6), { id, sender: e.sender_id, message: e.message }]);
-            setTimeout(() => setMessages(prev => prev.filter(msg => msg.id !== id)), CHAT_FADE_MS);
-            break;
-          }
-          default:
-        }
-      },
-    });
-    connRef.current = conn;
-    return () => {
-      conn.close();
-      connRef.current = null;
-      clearTimeout(flashTimer.current);
-    };
-  }, [matchId, name]);
+    const isNew = story.turns.length > toldTurn.current;
+    toldTurn.current = story.turns.length;
+    if (!sound || !isNew) return;
+    const turn = story.turns.at(-1);
+    speak(comment({ ...turn, player: censorName(turn.player) }, readTurn(story, turn)));
+  }, [story, sound]);
+  const moment = story.turn.moments.at(-1);
+  const heard = useRef(story.turn.moments.length);
+  useEffect(() => {
+    const isNew = story.turn.moments.length > heard.current;
+    heard.current = story.turn.moments.length;
+    if (sound && isNew) playSample(moment === 'mexicaine' ? '/sounds/mexicaine1.wav' : '/sounds/gaufre.wav');
+  }, [story.turn.moments, moment, sound]);
+  useEffect(() => { if (sound && throws.length) plop(); }, [throws.length, sound]);
 
-  function sendEmote(emote) {
-    const now = Date.now();
-    if (now - lastEmote.current < EMOTE_THROTTLE_MS) return;
-    lastEmote.current = now;
-    connRef.current?.send({ event: 'EMOTE', emote });
+  const wasFinished = useRef(story.finished);
+  useEffect(() => {
+    if (story.finished && !wasFinished.current && story.winner && !reduced()) {
+      confetti({ particleCount: 160, spread: 100, origin: { y: 0.7 }, disableForReducedMotion: true });
+    }
+    wasFinished.current = story.finished;
+  }, [story.finished, story.winner]);
+
+  function toggleSound() {
+    localStorage.setItem(SOUND_KEY, sound ? 'off' : 'on');
+    setSound(!sound);
+    if (!sound) speak('Commentateur en place.');
   }
-
-  function sendChat(e) {
-    e.preventDefault();
-    const message = draft.trim().slice(0, CHAT_MAX_LEN);
-    const now = Date.now();
-    if (!message || now - lastChat.current < CHAT_COOLDOWN_MS) return;
-    lastChat.current = now;
-    connRef.current?.send({ event: 'CHAT_MESSAGE', message });
-    setDraft('');
-    setChatOpen(false); // referme le clavier, la vue revient au match (14.2)
+  async function invite() {
+    const url = window.location.href;
+    try {
+      if (navigator.share) { await navigator.share({ title: 'Match de fléchettes en direct', url }); return; }
+      await navigator.clipboard.writeText(url);
+      setNote('Lien copié');
+    } catch (e) {
+      if (e?.name === 'AbortError') return;
+      setNote(url);
+    }
+    setTimeout(() => setNote(null), 4000);
   }
+  const support = name => send({ event: 'FAN', avatar: fans[me]?.avatar, side: name });
 
-  // Mexicain : les gradins voient aussi la roulette du tirage à chaque
-  // manche, puis le chiffre allumé (le detail porte la cible et la manche).
-  const mexDetail = match?.detail?.kind === 'mexicain' ? match.detail : null;
-  const mexSpin = useTargetSpin(mexDetail?.target ?? null, mexDetail?.round ?? -1);
-
-  if (!name) {
-    return (
-      <div className="watch watch--empty">
-        <form
-          className="watch__identity"
-          onSubmit={e => { e.preventDefault(); chooseName(nameDraft); }}
-        >
-          <p className="watch__identity-title">Qui est dans les gradins ?</p>
-          <p className="watch__identity-sub">Ton nom signera tes messages dans le chat.</p>
-          <input
-            autoFocus
-            className="watch__input"
-            value={nameDraft}
-            maxLength={20}
-            placeholder="Ton pseudo"
-            onChange={e => setNameDraft(e.target.value)}
-          />
-          <button type="submit" className="watch__identity-go" disabled={!nameDraft.trim()}>
-            Rejoindre les gradins
-          </button>
-          <button type="button" className="watch__identity-anon" onClick={() => chooseName('')}>
-            Continuer en anonyme ({anonymousName().slice(0, 11)}…)
-          </button>
-        </form>
-      </div>
-    );
-  }
-
-  if (!match) {
-    return (
-      <div className="watch watch--empty">
-        <p>{gone ? 'Ce match est terminé ou introuvable.' : 'Connexion aux gradins…'}</p>
-        <button className="watch__leave" onClick={() => navigate('/')}>← Accueil</button>
-      </div>
-    );
-  }
-
-  const isCricket = match.detail?.kind === 'cricket';
-  const scores = match.players.map(p => ({ name: p, score: match.scores?.[p] ?? 0 }));
+  const count = Object.values(fans).filter(f => f.online).length;
+  const shout = partying ? { key: `ola-${ola}`, text: 'La ola !' } : shoutOf(story, live, matchPoint);
+  const about = live.level > 0 || !last ? { player: story.turn.player, level: live.level } : { player: last.player, level: lastRead.level };
+  const panels = {
+    score: <ScorePanel story={story} />,
+    fil: <Feed story={story} />,
+    joueurs: <PlayerCards story={story} fans={fans} side={side} colorOf={colorOf} onSide={support} />,
+    gradins: <CrowdPanel story={story} fans={fans} me={me} colorOf={colorOf} onInvite={invite} onChangeFace={onChangeFace} />,
+  };
 
   return (
-    <div className={`watch${isCricket ? ' watch--cricket' : ''}`}>
-      <div className="watch__header">
-        <button className="watch__leave" onClick={() => navigate('/')}>←</button>
-        <span className="watch__live">
-          {match.finished ? '⚫ TERMINÉ' : <>🔴 LIVE — {match.mode}{match.round > 1 ? ` · Tour ${match.round}` : ''}</>}
-        </span>
-      </div>
-
-      <div className="watch__status">
-        {match.finished
-          ? (match.winner ? `🏆 ${censorName(match.winner)} remporte le match !` : 'Match terminé.')
-          : match.turn_player
-            ? `${censorName(match.turn_player)} prépare sa ${(match.dart_index ?? 0) + 1}ᵉ fléchette…`
-            : 'En attente du premier lancer…'}
-      </div>
-
-      <div className={boardShake ? 'watch__board watch__board--shake' : 'watch__board'}>
-        <SvgBoard
-          theme={mexDetail ? 'muertos' : undefined}
-          interactive={false}
-          darts={turnDarts}
-          highlightTarget={mexDetail ? mexSpin.value : flashTarget}
-          spinning={!!mexDetail && mexSpin.spinning}
-          landed={!!mexDetail && mexSpin.landed}
-        />
-      </div>
-
-      {/* Cricket : le même tableau que les joueurs, points compris. */}
-      {isCricket ? (
-        <CricketBoard
-          className="watch__cricket"
-          labels={match.detail.labels}
-          players={match.players}
-          marks={match.detail.marks ?? []}
-          points={scores.map(s => s.score)}
-          current={match.finished ? -1 : match.players.indexOf(match.turn_player)}
-        />
-      ) : (
-        <div className="watch__scores">
-          {scores.map(({ name: p, score }) => (
-            <div key={p} className={`watch__score-row${p === match.turn_player ? ' watch__score-row--active' : ''}`}>
-              <span>{censorName(p)}</span>
-              <b>{score}</b>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Chat éphémère (14.2): pas de fond opaque, fondu après 5 s. */}
-      <div className="watch__chat">
-        {messages.map(m => (
-          <p key={m.id} className="watch__chat-msg">
-            <b>{censorName(m.sender)}</b> {m.message}
-          </p>
-        ))}
-      </div>
-
-      <div className="watch__bar">
-        {EMOTES.map(e => (
-          <button key={e} className="watch__emote" onClick={() => sendEmote(e)} disabled={match.finished}>
-            {e}
-          </button>
-        ))}
-        <button className="watch__emote watch__emote--chat" onClick={() => setChatOpen(o => !o)}>
-          💬
+    <div className="watch">
+      <header className="watch__header">
+        <button className="watch__icon" aria-label="Quitter les gradins" onClick={onLeave}>←</button>
+        <p className="watch__title">
+          {story.mode}
+          <span>{story.finished ? 'terminé' : `tour ${roundOf(story)}`}</span>
+        </p>
+        <button className="watch__count" onClick={() => setTab('gradins')}>{wide ? `${count} dans les gradins` : plural(count, 'fan')}</button>
+        <button className="watch__icon" aria-pressed={sound} aria-label={sound ? 'Couper le commentateur' : 'Activer le commentateur'} onClick={toggleSound}>
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z" fill="currentColor" />
+            <path d={sound ? 'M15.5 9.5a3.5 3.5 0 0 1 0 5M18 7a7 7 0 0 1 0 10' : 'M16 9.5l5 5M21 9.5l-5 5'} />
+          </svg>
         </button>
+      </header>
+
+      <NowPlaying ref={board} story={story} flash={flash} darts={darts} matchPoint={matchPoint} />
+
+      {wide && <div className="watch__score">{panels.score}</div>}
+
+      <div className="watch__side">
+        <nav className="watch__tabs">
+          {TABS.filter(([id]) => !wide || id !== 'score').map(([id, label]) => (
+            <button key={id} className={`watch__tab${id === shown ? ' watch__tab--on' : ''}`} aria-pressed={id === shown} onClick={() => setTab(id)}>{label}</button>
+          ))}
+        </nav>
+        <div className="watch__panel" key={shown}>{panels[shown]}</div>
       </div>
 
+      <Stands me={me} fans={fans} chat={chat} gauge={gauge} ola={partying ? ola : null} colorOf={colorOf} moodOf={moodOf} />
+
+      <div className="watch__play">
+        <BetStrip
+          story={story} me={me} side={side} colorOf={colorOf}
+          onSide={support}
+          onBet={choice => send({ event: 'BET', choice })}
+          onAwards={shown === 'gradins' ? null : () => setTab('gradins')}
+        />
+        <div className="watch__bar">
+          {THROWS.map(([emote, label]) => (
+            <button key={emote} className="watch__throw" aria-label={label} onClick={() => throwEmote(emote)}>{emote}</button>
+          ))}
+          <button className="watch__say" onClick={() => setChatOpen(true)}>VANNER</button>
+        </div>
+      </div>
+
+      <Shout shout={shout} />
+      {throws.map(t => <Projectile key={t.key} item={t} targetRef={board} onDone={landed} />)}
       {chatOpen && (
-        <form className="watch__input-row" onSubmit={sendChat}>
-          <input
-            autoFocus
-            className="watch__input"
-            value={draft}
-            maxLength={CHAT_MAX_LEN}
-            placeholder={`Réaction à vif (60 max) — ${name}`}
-            onChange={e => setDraft(e.target.value)}
-          />
-          <button type="submit" className="watch__send">➤</button>
-        </form>
+        <ChatSheet
+          chat={chat} fans={fans} me={me} about={about} colorOf={colorOf}
+          onSend={message => { send({ event: 'CHAT_MESSAGE', message }); setChatOpen(false); }}
+          onClose={() => setChatOpen(false)}
+        />
       )}
+      {status === 'lost' && <p className="watch__note">Connexion perdue <button onClick={retry}>REVENIR</button></p>}
+      {note && <p className="watch__note" role="status">{note}</p>}
     </div>
   );
 }

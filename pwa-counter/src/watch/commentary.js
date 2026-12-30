@@ -1,5 +1,6 @@
-// Le commentateur des gradins. Le choix d'une phrase dépend du tour et du
-// joueur, pas du hasard : tous les spectateurs lisent la même.
+// Le commentateur des gradins. Le choix d'une phrase dépend du match et du
+// tour, pas du hasard : tous les spectateurs lisent la même, et deux tours de
+// suite ne disent jamais la même chose.
 
 const LINES = [
   [
@@ -39,19 +40,20 @@ const LINES = [
 ];
 
 const SPECIAL = {
-  mexicaine: ['MEXICAINE ! {p} fait danser tout le bar.', 'Une mexicaine {de}, sortez les sombreros !'],
-  gaufre: ['Une belle gaufre, bien dorée, signée {p}.', 'GAUFRE ! Quelqu’un a du sucre ?'],
+  // Sans nom : au tableau, le bouton peut être pressé avant la première touche
+  // du joueur, donc encore au nom du précédent.
+  mexicaine: ['MEXICAINE ! Tout le bar danse.', 'Une mexicaine, sortez les sombreros !'],
+  gaufre: ['Une belle gaufre, bien dorée.', 'GAUFRE ! Quelqu’un a du sucre ?'],
   bust: ['Trop gourmand : {p} dépasse et repart à zéro.', '{p} avait les yeux plus gros que le ventre.'],
   halved: ['Coupé en deux ! Ça fait mal à voir.', '{p} vient de perdre la moitié de sa vie.'],
   out: ['{out} prend la porte. Merci d’être passé.', 'Rideau pour {out}. Le bar est ouvert.'],
 };
 
-const seed = (id, name) => [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, (id + 1) * 2654435761 >>> 0);
 const pick = (list, n) => list[n % list.length];
 export const de = name => (/^[aeiouyhàâäéèêëîïôöùûü]/i.test(name) ? `d’${name}` : `de ${name}`);
 
 export function comment(turn, { level, facts }) {
-  const n = seed(turn.id, turn.player);
+  const n = turn.id + (turn.salt ?? 0);
   const special = facts.find(f => SPECIAL[f.type]);
   return pick(special ? SPECIAL[special.type] : LINES[level], n)
     .replaceAll('{p}', turn.player)

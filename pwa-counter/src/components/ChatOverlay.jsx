@@ -1,17 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { speak } from '../speech.js';
 import { censorName } from '../censor.js';
+import Mascot, { mascotFor } from '../watch/Mascot.jsx';
 import './ChatOverlay.css';
 
 /**
- * Chat des gradins côté joueur : mêmes règles que l'écran spectateur —
- * texte fugace sans fond opaque (text-shadow seul), disparition après 5 s,
- * jamais interactif (pointer-events none). Alimenté par les CHAT_MESSAGE
+ * Chat des gradins côté joueur : la mascotte de celui qui parle et sa bulle,
+ * en bas de l'écran. Fugace (5 s) et jamais interactif : on joue dessous. Alimenté par les CHAT_MESSAGE
  * reçus via useLiveMatch ; muet en Mode Focus (le serveur ne les envoie
  * déjà plus, ceci est la double sécurité).
  */
 const FADE_MS = 5000;
-const MAX_SHOWN = 4;
+const MAX_SHOWN = 3;
 
 export default function ChatOverlay({ message }) {
   const [messages, setMessages] = useState([]);
@@ -38,9 +38,10 @@ export default function ChatOverlay({ message }) {
   return (
     <div className="chat-overlay" aria-live="polite">
       {messages.map(m => (
-        <p key={m.key} className="chat-overlay__msg">
-          <b>{censorName(m.sender_id)}</b> {m.message}
-        </p>
+        <div key={m.key} className="chat-overlay__msg">
+          <Mascot id={mascotFor(m.sender_id, m.avatar)} mood="talk" />
+          <p><b>{censorName(m.sender_id)}</b>{m.message}</p>
+        </div>
       ))}
     </div>
   );

@@ -304,6 +304,12 @@ def test_late_spectator_gets_the_whole_story():
         assert "log" in client.get(f"/live/matches/{match['id']}?include=chat").json()
 
 
+def test_finished_match_link_says_so():
+    """The browser only sees the 4404 code once the handshake is accepted."""
+    with TestClient(app) as client, client.websocket_connect("/ws/live/nope?name=Bob") as bob:
+        assert bob.receive()["code"] == 4404
+
+
 def test_fan_picks_a_side_and_leaves():
     with TestClient(app) as client:
         match = _create(client)
@@ -329,9 +335,10 @@ def test_fan_picks_a_side_and_leaves():
         assert [e["event"] for e in snap["log"]] == ["SIDE"]
 
 
-def test_one_bet_per_turn():
+def test_two_bets_per_turn_at_most():
     match = live.create_match("FiftyOne", ["Leo", "Theo"])
-    assert live.place_bet(match, "Bob") is True
+    assert live.place_bet(match, "Bob") is True  # le tour qui commence
+    assert live.place_bet(match, "Bob") is True  # le suivant
     assert live.place_bet(match, "Bob") is False
     live.apply_player_event(match, "Leo", {"event": "TURN_CHANGED", "player": "Theo"})
     assert live.place_bet(match, "Bob") is True

@@ -1,0 +1,22 @@
+/* L'univers de chaque jeu : fond, accent (bouton), encre sur l'accent, textes.
+   Les briques de l'accueil et l'écran de préparation lisent les mêmes. */
+[data-game] {
+  --u-ground: var(--bg);
+  --u-glow: var(--surface-2);
+  --u-accent: var(--accent);
+  --u-ink: var(--bg);
+  --u-text: var(--text);
+  --u-soft: color-mix(in srgb, var(--u-text) 74%, var(--u-ground));
+  background: radial-gradient(110% 90% at 100% 0%, var(--u-glow), transparent 72%), var(--u-ground);
+  color: var(--u-text);
+}
+[data-game="cricket"] { --u-ground: color-mix(in srgb, var(--ck-5) 15%, var(--ck-ink)); --u-glow: color-mix(in srgb, var(--ck-5) 58%, var(--ck-ink)); --u-accent: var(--ck-accent); --u-ink: var(--ck-ink); --u-text: var(--ck-text); }
+[data-game="superCricket"] { --u-ground: color-mix(in srgb, var(--ck-10) 26%, var(--ck-ink)); --u-glow: color-mix(in srgb, var(--ck-9) 58%, var(--ck-ink)); --u-accent: var(--ck-6); --u-ink: var(--ck-ink); --u-text: var(--ck-text); }
+[data-game="mexicain"] { --u-ground: var(--mx-night); --u-glow: color-mix(in srgb, var(--mx-pink) 62%, var(--mx-night)); --u-accent: var(--mx-orange); --u-ink: var(--mx-night); --u-text: var(--mx-paper); }
+[data-game="x501"] { --u-ground: var(--ice-night); --u-glow: var(--ice-deep); --u-accent: var(--ice); --u-ink: var(--ice-night); --u-text: var(--ice-snow); }
+[data-game="fiftyOne"] { --u-ground: color-mix(in srgb, var(--accent) 13%, var(--bg)); --u-glow: color-mix(in srgb, var(--accent) 30%, var(--bg)); --u-accent: var(--accent); }
+[data-game="shanghai"] { --u-ground: color-mix(in srgb, var(--neon) 12%, var(--bg)); --u-glow: color-mix(in srgb, var(--ice-deep) 62%, var(--bg)); --u-accent: var(--neon); }
+[data-game="killer"] { --u-ground: color-mix(in srgb, var(--neon) 30%, var(--bg)); --u-glow: color-mix(in srgb, var(--neon) 78%, var(--bg)); --u-accent: var(--text); }
+[data-game="halveIt"] { --u-accent: var(--accent); }
+[data-game="bob27"] { --u-ground: color-mix(in srgb, var(--win) 14%, var(--bg)); --u-glow: color-mix(in srgb, var(--win) 46%, var(--bg)); --u-accent: var(--win); }
+[data-game="roundTheClock"] { --u-ground: color-mix(in srgb, var(--hot) 13%, var(--bg)); --u-glow: color-mix(in srgb, var(--hot) 50%, var(--bg)); --u-accent: var(--hot); }

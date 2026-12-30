@@ -1,0 +1,25 @@
+/* Le dessin se cale en haut à droite et déborde ; le texte reste en bas à
+   gauche. --art : diamètre du dessin. */
+.art { --art: 118%; position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.art__board, .art__rings { position: absolute; top: 0; right: 0; width: var(--art); transform: translate(36%, -34%); }
+.art .svgboard { width: 100%; max-width: none; }
+.art .hiver__snow { display: none; }
+.art .svgboard__glow, .art .cmark__closed { animation: none; }
+.art .svgboard__num { font-size: 13px; }
+
+.art__marks { --mark: 100%; --mark-off: var(--ck-off); --mark-check: var(--ck-check); position: absolute; top: -6%; right: -10%; width: 78%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 7%; transform: rotate(-9deg); }
+.art__marks span { aspect-ratio: 1; }
+
+.art__rings { fill: none; stroke-width: 6.2; stroke-linecap: round; }
+.art__papel { position: absolute; top: 0; left: -4%; width: 108%; }
+
+.art__tally { position: absolute; top: 7%; right: -7%; width: 98%; fill: none; stroke: var(--accent); stroke-width: 4; stroke-linecap: round; opacity: 0.92; }
+.art__last { stroke: var(--hot); stroke-width: 6; }
+
+.art__halve { position: absolute; inset: 0 0 auto auto; width: 100%; height: 100%; }
+
+.art__halve text { font: 96px var(--font-display); text-anchor: middle; }
+
+.art--bob27 .svgboard__glow { --glow: var(--win); }
+.art--roundTheClock .svgboard__glow { --glow: var(--hot); }
+.art--killer .svgboard__glow-fill, .art--shanghai .svgboard__glow-fill { opacity: 1; }

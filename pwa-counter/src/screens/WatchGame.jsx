@@ -271,6 +271,7 @@ export default function WatchGame() {
 
       <div className={boardShake ? 'watch__board watch__board--shake' : 'watch__board'}>
         <SvgBoard
+          theme={mexDetail ? 'muertos' : null}
           interactive={false}
           darts={turnDarts}
           highlightTarget={mexDetail ? mexSpin.value : flashTarget}

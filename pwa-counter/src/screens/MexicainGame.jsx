@@ -399,6 +399,7 @@ export default function MexicainGame() {
           </span>
         ))}
         <SvgBoard
+          theme="muertos"
           highlightTarget={spin.value}
           onHit={onBoardHit}
           interactive={canThrow}

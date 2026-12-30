@@ -4,6 +4,9 @@
    roulette du tirage. */
 .mex .sg__board .svgboard { width: min(70vw, 28svh, 300px); }
 
+/* Place pour les pétales, qui dépassent de la cible. */
+.mex .sg__target-label { margin-top: 9px; }
+
 /* Rappels latéraux : « ? » qui clignote pendant le tirage, puis le chiffre
    jaillit à l'arrivée. Le translateY(-50%) de .sg__board-flank est repris
    dans chaque image clé. */

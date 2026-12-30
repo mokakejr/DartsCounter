@@ -32,8 +32,8 @@ const BULL_ZONES = [
   { zone: 2, label: 'D-BULL' },
 ];
 
-function playMexicaine() {
-  new Audio(`/sounds/mexicaine${Math.random() < 0.5 ? 1 : 2}.wav`).play().catch(() => {});
+function playElimination() {
+  new Audio('/sounds/mexicain-ciao.wav').play().catch(() => {});
 }
 
 // L'état complet part dans le detail à chaque tour (comme Killer) : l'écran
@@ -153,12 +153,12 @@ export default function MexicainGame() {
   }, [game, darts]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Fin de manche (chez moi ou chez l'adversaire à distance) : récap, et le
-  // son « mexicaine » à chaque élimination — pas au rechargement de la page.
+  // son « CIAO ! » (mariachi triste) à chaque élimination — pas au rechargement de la page.
   const roundsSeen = useRef(game.rounds.length);
   useEffect(() => {
     if (game.rounds.length > roundsSeen.current) {
       if (phase !== 'recap' && phase !== 'finished') setPhase('recap');
-      if (game.lastRound?.eliminated.length) playMexicaine();
+      if (game.lastRound?.eliminated.length) playElimination();
     }
     roundsSeen.current = game.rounds.length;
   }, [game.rounds.length]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -399,6 +399,7 @@ export default function MexicainGame() {
           </span>
         ))}
         <SvgBoard
+          theme="muertos"
           highlightTarget={spin.value}
           onHit={onBoardHit}
           interactive={canThrow}

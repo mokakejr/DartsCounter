@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { SECTORS } from '../modes/board.js';
 import { spinSequence, spinDelays } from '../modes/mexicain.js';
-import { bigHit, reduced, tick, vibrate } from '../juice.js';
+import { bigHit, loadSample, marimba, playSample, reduced, vibrate } from '../juice.js';
+
+const FANFARE = '/sounds/mexicain-tirage.mp3';
 
 // La roulette repart du secteur où la précédente s'est posée : la
 // surbrillance ne « saute » jamais d'un bout à l'autre de la cible.
@@ -27,7 +29,7 @@ function makeSpin(target, roundKey, previous, seenKey) {
 /**
  * Animation du tirage (Mexicain) : à chaque nouvelle manche (`roundKey`), la
  * surbrillance tourne de secteur en secteur sur la cible, ralentit, puis se
- * pose sur `target` avec un gros impact. Rejouée sur chaque écran (joueurs à
+ * pose sur `target` avec un gros impact et une fanfare de mariachi. Rejouée sur chaque écran (joueurs à
  * distance, gradins) puisqu'elle ne dépend que de l'index de manche.
  *
  * `roundKey` est un index de manche croissant. `hold` met la roulette en
@@ -52,13 +54,15 @@ export default function useTargetSpin(target, roundKey, hold = false) {
   }
 
   const { seq, i } = current;
+  // Chargée dès le départ de la roulette : prête à l'arrivée.
+  useEffect(() => { if (seq) loadSample(FANFARE); }, [seq]);
   useEffect(() => {
     if (hold || !seq || i >= seq.length - 1) return undefined;
     const delays = spinDelays(seq.length);
     const t = setTimeout(() => {
       const next = i + 1;
-      if (next === seq.length - 1) bigHit();
-      else { tick(); vibrate(4); }
+      if (next === seq.length - 1) { bigHit(); playSample(FANFARE); }
+      else { marimba(next); vibrate(4); }
       setSpin(s => (s.seq === seq ? { ...s, i: next } : s));
     }, delays[i]);
     return () => clearTimeout(t);

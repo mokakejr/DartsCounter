@@ -1,12 +1,14 @@
 import { useRef, useState } from 'react';
 import { BULL, RADII, SECTORS, hitLabel, sectorPath, sectorMidAngle } from '../modes/board.js';
 import { bigHit, smallHit, vibrate } from '../juice.js';
+import { Calavera, MUERTOS, Marigolds, PetalBurst, SectorMotif } from './MuertosDecor.jsx';
 import './SvgBoard.css';
 
 const DARK = '#1b1b1f';
 const LIGHT = '#e8e0cf';
 const RED = '#c81e2d';
 const GREEN = '#1f7a4d';
+const CLASSIC = { rim: '#0d0d10', dark: DARK, light: LIGHT, ring: i => (i % 2 === 0 ? RED : GREEN) };
 
 function polar(angleDeg, r) {
   const rad = ((angleDeg - 90) * Math.PI) / 180;
@@ -31,10 +33,15 @@ function polar(angleDeg, r) {
  *                           transition, cible non cliquable
  *  - landed               : la roulette vient de se poser — « pop » du
  *                           secteur tiré + onde de choc
+ *  - theme                : 'muertos' = habillage Día de los Muertos
+ *                           (Mexicain), sinon cible classique
  */
 export default function SvgBoard({
   onHit, highlightTarget = null, interactive = true, darts = [], spinning = false, landed = false,
+  theme = null,
 }) {
+  const muertos = theme === 'muertos';
+  const colors = muertos ? MUERTOS : CLASSIC;
   const canTap = interactive && !spinning;
   const wrapRef = useRef(null);
   // { sector, x, y } — x/y en % du conteneur pour positionner l'overlay.
@@ -76,14 +83,16 @@ export default function SvgBoard({
 
   return (
     <div
-      className={`svgboard${spinning ? ' svgboard--spinning' : ''}${landed ? ' svgboard--landed' : ''}`}
+      className={`svgboard${spinning ? ' svgboard--spinning' : ''}${landed ? ' svgboard--landed' : ''}${muertos ? ' svgboard--muertos' : ''}`}
       ref={wrapRef}
     >
       <svg viewBox="-110 -110 220 220" className="svgboard__svg">
+        {muertos && <Marigolds />}
+
         {/* Couronne MISS */}
         <circle
           r={RADII.rim}
-          fill="#0d0d10"
+          fill={colors.rim}
           onPointerDown={tapMiss}
         />
 
@@ -94,13 +103,15 @@ export default function SvgBoard({
             (dimmed(value) ? ' svgboard__sector--dim' : '') +
             (highlightTarget === value ? ' svgboard__sector--target' : '') +
             (picking?.sector === value ? ' svgboard__sector--picked' : '');
-          const ringFill = dark ? RED : GREEN;
+          const ringFill = colors.ring(i);
+          const singleFill = dark ? colors.dark : colors.light;
           return (
             <g key={value} className={cls} onPointerDown={e => tapSector(e, value)}>
-              <path d={sectorPath(i, RADII.outerBull, RADII.tripleInner)} fill={dark ? DARK : LIGHT} />
+              <path d={sectorPath(i, RADII.outerBull, RADII.tripleInner)} fill={singleFill} />
               <path d={sectorPath(i, RADII.tripleInner, RADII.tripleOuter)} fill={ringFill} />
-              <path d={sectorPath(i, RADII.tripleOuter, RADII.doubleInner)} fill={dark ? DARK : LIGHT} />
+              <path d={sectorPath(i, RADII.tripleOuter, RADII.doubleInner)} fill={singleFill} />
               <path d={sectorPath(i, RADII.doubleInner, RADII.doubleOuter)} fill={ringFill} />
+              {muertos && <SectorMotif index={i} />}
               {(() => {
                 const [tx, ty] = polar(sectorMidAngle(i), 104);
                 return (
@@ -116,19 +127,24 @@ export default function SvgBoard({
         {/* Bull */}
         <g
           className={
-            'svgboard__sector' +
+            'svgboard__sector svgboard__bull' +
             (dimmed(BULL) ? ' svgboard__sector--dim' : '') +
             (highlightTarget === BULL ? ' svgboard__sector--target' : '') +
             (picking?.sector === BULL ? ' svgboard__sector--picked' : '')
           }
           onPointerDown={e => tapSector(e, BULL)}
         >
-          <circle r={RADII.outerBull} fill={GREEN} />
-          <circle r={RADII.innerBull} fill={RED} />
+          {muertos ? <Calavera /> : (
+            <>
+              <circle r={RADII.outerBull} fill={GREEN} />
+              <circle r={RADII.innerBull} fill={RED} />
+            </>
+          )}
         </g>
 
         {/* Onde de choc à l'arrivée de la roulette (remontée à chaque tirage) */}
         {landed && <circle className="svgboard__shock" r={RADII.outerBull} />}
+        {landed && muertos && <PetalBurst target={highlightTarget} />}
 
         {/* Fléchettes plantées ce tour */}
         {darts.map((d, i) => d.ring !== 'MISS' && (

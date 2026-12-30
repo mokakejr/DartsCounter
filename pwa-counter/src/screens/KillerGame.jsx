@@ -7,6 +7,7 @@ import ElapsedTimer from '../components/ElapsedTimer.jsx';
 import SvgBoard from '../components/SvgBoard.jsx';
 import EmoteSplash from '../components/EmoteSplash.jsx';
 import ChatOverlay from '../components/ChatOverlay.jsx';
+import CrowdButton from '../components/CrowdButton.jsx';
 import Tribunes from '../components/Tribunes.jsx';
 import { useLiveMatch } from '../useLiveMatch.js';
 import { censorName } from '../censor.js';
@@ -60,7 +61,7 @@ export default function KillerGame() {
   }
 
   // Diffusion live (Epic 11) + Mode Focus (12.2) — comme 51/Cricket/Shanghai.
-  const { emit, emote, chatMessage } = useLiveMatch(liveId, remote ? me : players[0], {
+  const { emit, emote, chatMessage, crowd } = useLiveMatch(liveId, remote ? me : players[0], {
     onEvent(e) {
       if (!remote) return;
       if (e.player_id && e.player_id !== me) setOppLeft(false); // il est vivant
@@ -245,15 +246,7 @@ export default function KillerGame() {
 
       <div className="kg__header">
         <button className="kg__back" onClick={() => setShowExit(true)}>←</button>
-        {liveId && (
-          <button
-            className="kg__back"
-            title={focusMode ? 'Emotes bloquées (Mode Focus)' : 'Bloquer les emotes des gradins'}
-            onClick={toggleFocus}
-          >
-            {focusMode ? '🔕' : '🔔'}
-          </button>
-        )}
+        {liveId && <CrowdButton className="kg__back" crowd={crowd} muted={focusMode} onToggle={toggleFocus} />}
         <span className="kg__title">KILLER{isDoubleOnly ? ' · DOUBLE' : ''}</span>
         <ElapsedTimer startedAt={startedAt.current} />
       </div>

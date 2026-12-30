@@ -113,7 +113,8 @@ async def live_room(
         )
 
     # Snapshot so late joiners render immediately.
-    await websocket.send_json({"event": "STATE", "match": live.to_dict(match, include_chat=role == live.ROLE_SPECTATOR)})
+    state = live.to_dict(match, include_chat=role == live.ROLE_SPECTATOR)
+    await websocket.send_json({"event": "STATE", "match": {**state, "fans": match.fans}})
 
     try:
         while True:
@@ -227,7 +228,6 @@ async def _broadcast_fan(match, name: str) -> None:
     await live.broadcast(
         match,
         {"event": "FAN", "match_id": match.id, "name": name, **match.fans[name]},
-        to_players=False,
     )
 
 

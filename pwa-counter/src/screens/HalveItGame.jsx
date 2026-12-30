@@ -10,6 +10,7 @@ import ElapsedTimer from '../components/ElapsedTimer.jsx';
 import SvgBoard from '../components/SvgBoard.jsx';
 import EmoteSplash from '../components/EmoteSplash.jsx';
 import ChatOverlay from '../components/ChatOverlay.jsx';
+import CrowdButton from '../components/CrowdButton.jsx';
 import Tribunes from '../components/Tribunes.jsx';
 import { useLiveMatch } from '../useLiveMatch.js';
 import { censorName } from '../censor.js';
@@ -47,7 +48,7 @@ export default function HalveItGame() {
   const [remoteAborted, setRemoteAborted] = useState(false);
 
   // Diffusion live (Epic 11) + Mode Focus (12.2) — comme 51/Cricket/Shanghai.
-  const { emit, emote, chatMessage } = useLiveMatch(liveId, remote ? me : players[0], {
+  const { emit, emote, chatMessage, crowd } = useLiveMatch(liveId, remote ? me : players[0], {
     onEvent(e) {
       if (!remote) return;
       if (e.player_id && e.player_id !== me) setOppLeft(false); // il est vivant
@@ -232,15 +233,7 @@ export default function HalveItGame() {
 
       <div className="hi__header">
         <button className="hi__back" onClick={() => setShowExit(true)}>←</button>
-        {liveId && (
-          <button
-            className="hi__back"
-            title={focusMode ? 'Emotes bloquées (Mode Focus)' : 'Bloquer les emotes des gradins'}
-            onClick={toggleFocus}
-          >
-            {focusMode ? '🔕' : '🔔'}
-          </button>
-        )}
+        {liveId && <CrowdButton className="hi__back" crowd={crowd} muted={focusMode} onToggle={toggleFocus} />}
         <div className="hi__round-badge">
           R<span className="hi__round-num">{game.currentRound + 1}</span>
           <span className="hi__round-sep">/</span>

@@ -11,6 +11,7 @@ import SvgBoard from '../components/SvgBoard.jsx';
 import VictoryOverlay from '../components/VictoryOverlay.jsx';
 import EmoteSplash from '../components/EmoteSplash.jsx';
 import ChatOverlay from '../components/ChatOverlay.jsx';
+import CrowdButton from '../components/CrowdButton.jsx';
 import Tribunes from '../components/Tribunes.jsx';
 import { PapelPicado } from '../components/MuertosDecor.jsx';
 import useTargetSpin from '../components/useTargetSpin.js';
@@ -110,7 +111,7 @@ export default function MexicainGame() {
     }));
   }
 
-  const { emit, emote, chatMessage } = useLiveMatch(liveId, remote ? me : players[0], {
+  const { emit, emote, chatMessage, crowd } = useLiveMatch(liveId, remote ? me : players[0], {
     onEvent(e) {
       if (!remote) return;
       if (e.player_id && e.player_id !== me) setOppLeft(false);
@@ -385,15 +386,7 @@ export default function MexicainGame() {
 
       <div className="sg__header">
         <button className="sg__back" onClick={() => setShowExit(true)}>←</button>
-        {liveId && (
-          <button
-            className="sg__back"
-            title={focusMode ? 'Emotes bloquées (Mode Focus)' : 'Bloquer les emotes des gradins'}
-            onClick={toggleFocus}
-          >
-            {focusMode ? '🔕' : '🔔'}
-          </button>
-        )}
+        {liveId && <CrowdButton className="sg__back" crowd={crowd} muted={focusMode} onToggle={toggleFocus} />}
         <div className="sg__round-badge">
           MANCHE <span className="sg__round-num">{game.rounds.length + 1}</span>
         </div>

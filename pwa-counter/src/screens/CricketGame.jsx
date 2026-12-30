@@ -14,6 +14,8 @@ import ExitConfirmModal from './ExitConfirmModal.jsx';
 import ElapsedTimer from '../components/ElapsedTimer.jsx';
 import EmoteSplash from '../components/EmoteSplash.jsx';
 import ChatOverlay from '../components/ChatOverlay.jsx';
+import CrowdButton from '../components/CrowdButton.jsx';
+import CrowdOverlay from '../components/CrowdOverlay.jsx';
 import Tribunes from '../components/Tribunes.jsx';
 import { useLiveMatch } from '../useLiveMatch.js';
 import { clearResume, loadResume, saveResume } from '../resume.js';
@@ -135,7 +137,7 @@ export default function CricketGame() {
   const labels = isSC ? SC_LABELS : CRICKET_LABELS;
 
   // Diffusion live (Epic 11) + Mode Focus (12.2) — comme 51/Shanghai.
-  const { emit, emote, chatMessage } = useLiveMatch(liveId, remote ? me : players[0], {
+  const { emit, emote, chatMessage, crowd } = useLiveMatch(liveId, remote ? me : players[0], {
     onEvent(e) {
       if (!remote) return;
       if (e.player_id && e.player_id !== me) setOppLeft(false); // il est vivant
@@ -449,6 +451,7 @@ export default function CricketGame() {
 
       <EmoteSplash emote={focusMode ? null : emote} />
       <ChatOverlay message={focusMode ? null : chatMessage} />
+      <CrowdOverlay crowd={crowd} current={players[player]} muted={focusMode} />
 
       {/* Verrouillage hors tour (13.2) — bandeau fin plutôt qu'un overlay :
           on regarde les marques adverses tomber en direct. */}
@@ -464,15 +467,7 @@ export default function CricketGame() {
       {/* Header */}
       <div className="cg__header">
         <button className="cg__back" onClick={() => setShowExit(true)}>&larr;</button>
-        {liveId && (
-          <button
-            className="cg__back"
-            title={focusMode ? 'Emotes bloquées (Mode Focus)' : 'Bloquer les emotes des gradins'}
-            onClick={toggleFocus}
-          >
-            {focusMode ? '🔕' : '🔔'}
-          </button>
-        )}
+        {liveId && <CrowdButton className="cg__back" crowd={crowd} muted={focusMode} onToggle={toggleFocus} />}
         <div className="cg__title-wrap">
           <span className="cg__title">{isSC ? 'SUPER CRICKET' : 'CRICKET'}</span>
           {variant === 'cutthroat' && <span className="cg__title-sub">CUT THROAT</span>}

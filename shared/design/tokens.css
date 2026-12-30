@@ -57,29 +57,41 @@
   --cat-7: #FDBA74; /* 11,73 */
   --cat-8: #FF6B6B; /*  7,13 */
 
-  /* ── Cricket — une teinte par ligne du tableau (20 → BULL, puis DBL, TRP,
-   * BED), toujours sous --ck-ink. Réservé aux écrans de Cricket : c'est la
-   * couleur d'un numéro, jamais celle d'un joueur (voir --cat-*).
+  /* ── Cricket — la couleur va aux touches (--ck-1 à 10, de 20 à BED) et au
+   * joueur en cours ; tout le reste est fond, texte ou bande discrète.
    */
-  --ck-1:  #FF4D8D;
-  --ck-2:  #FF7A2F;
-  --ck-3:  #FFC21F;
-  --ck-4:  #7FD13B;
-  --ck-5:  #17CDB0;
-  --ck-6:  #2FB4FF;
-  --ck-7:  #A869FF;
-  --ck-8:  #FF5AC8;
-  --ck-9:  #FF5A4F;
-  --ck-10: #7C7BFF;
-  --ck-ink:   #07141F; /* texte sur une teinte, et fond de l'écran */
-  --ck-cell:  #0B1A27; /* case d'un joueur qui attend, teintée par la ligne */
-  --ck-off:   #1A2A37; /* numéro fermé par tout le monde */
-  --ck-paper: #FFFAF0; /* colonne du joueur en cours */
-  --ck-bg:
-    radial-gradient(70% 60% at 100% 0%, color-mix(in srgb, var(--ck-1) 30%, transparent), transparent 65%),
-    radial-gradient(60% 60% at 60% 110%, color-mix(in srgb, var(--ck-5) 34%, transparent), transparent 70%),
-    radial-gradient(60% 70% at 0% 100%, color-mix(in srgb, var(--ck-6) 24%, transparent), transparent 70%),
-    var(--ck-ink);
+  --ck-1:  #6FC3FF;
+  --ck-2:  #6FC3FF;
+  --ck-3:  #6FC3FF;
+  --ck-4:  #6FC3FF;
+  --ck-5:  #6FC3FF;
+  --ck-6:  #6FC3FF;
+  --ck-7:  #6FC3FF;
+  --ck-8:  #6FC3FF;
+  --ck-9:  #6FC3FF;
+  --ck-10: #6FC3FF;
+  --ck-text:   #F2F9FF;
+  --ck-soft:   #A9C3DD;
+  --ck-accent: #FF8A6B; /* joueur en cours, bouton principal */
+  --ck-ink:    #0A1B33; /* texte sur l'accent, et fond de l'écran */
+  --ck-check:  #0A1B33; /* coche dans un disque fermé */
+  --ck-row:    rgba(255, 255, 255, 0.05);
+  --ck-press:  rgba(255, 255, 255, 0.2);
+  --ck-off:    rgba(255, 255, 255, 0.24); /* case vide, part manquante */
+  --ck-bg: radial-gradient(90% 70% at 100% 0%, #17406E, transparent 70%), var(--ck-ink);
+
+  /* ── Mascottes des gradins — leurs couleurs propres, nulle part ailleurs ── */
+  --fan-pink:   #FF4D8D;
+  --fan-orange: #FF7A2F;
+  --fan-yellow: #FFC21F;
+  --fan-green:  #7FD13B;
+  --fan-teal:   #17CDB0;
+  --fan-blue:   #2FB4FF;
+  --fan-purple: #A869FF;
+  --fan-candy:  #FF5AC8;
+  --fan-red:    #FF5A4F;
+  --fan-ink:    #07141F;
+  --fan-paper:  #FFFAF0;
 
   /* ── Podium — métaux désaturés, UNIQUEMENT le classement ─────────────── */
   --rank-1: #C9A227;

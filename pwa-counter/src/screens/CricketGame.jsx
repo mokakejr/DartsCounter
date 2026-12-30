@@ -6,7 +6,7 @@ import {
 } from '../modes/cricket.js';
 import {
   initialSuperCricketState, addStandardHit, addSpecialMark, addSpecialScoring,
-  nextPlayer as scNext, SC_TARGET_COUNT, SC_MODE,
+  SC_TARGET_COUNT, SC_MODE,
   SC_IDX_DOUBLE, SC_IDX_TRIPLE, SC_IDX_BED,
 } from '../modes/superCricket.js';
 import { postGame } from '../postGame.js';
@@ -102,20 +102,20 @@ export default function CricketGame() {
   // resynchronisé par le serveur via STATE.
   const resume = remote ? null : loadResume(isSC ? '/super-cricket' : '/cricket', players);
   const [game, setGame] = useState(() =>
-    resume?.game
+    (resume?.phase === 'turn-done' ? nextPlayer(resume.game) : resume?.game)
     ?? (isSC
       ? initialSuperCricketState(players, variant === 'cutthroat' ? SC_MODE.CUT_THROAT : SC_MODE.NORMAL)
       : initialCricketState(players, variant === 'cutthroat' ? CRICKET_MODE.CUT_THROAT : CRICKET_MODE.NORMAL))
   );
-  const [dartsUsed, setDartsUsed] = useState(resume?.dartsUsed ?? 0);
+  const [dartsUsed, setDartsUsed] = useState(resume?.phase === 'turn-done' ? 0 : resume?.dartsUsed ?? 0);
   const [multiplier, setMultiplier] = useState(1);
-  // phase: 'playing' | 'turn-done' | 'finished'
-  const [phase, setPhase] = useState(resume?.phase === 'turn-done' ? 'turn-done' : 'playing');
+  // phase: 'playing' | 'turn-done' (à distance, vue boutons) | 'finished'
+  const [phase, setPhase] = useState('playing');
   // SC always uses the board (grid) view; Cricket remembers last choice
   const [view, setView] = useState(() => isSC ? 'apk' : loadView());
   const [history, setHistory] = useState([]); // [{game, dartsUsed, phase}]
   const [showExit, setShowExit] = useState(false);
-  // null | {type:'double'|'triple'|'bedNumber'} | {type:'bedMultiplier', number}
+  // null | {type:'double'|'triple'|'bedNumber', player} | {type:'bedMultiplier', player, number}
   const [scoringDialog, setScoringDialog] = useState(null);
   const startedAt = useRef(Date.now());
   const liveId = state?.liveId ?? null;
@@ -128,6 +128,9 @@ export default function CricketGame() {
   // Le drapeau est posé avant chaque setGame entrant et relâché par un
   // effect placé APRÈS les deux émetteurs (ordre d'exécution garanti).
   const inbound = useRef(false);
+  // Ce qui vient d'être touché, joint au prochain SCORE_UPDATED : les gradins
+  // ne peuvent pas le déduire du tableau (les marques plafonnent à 3).
+  const lastHit = useRef(null);
 
   const labels = isSC ? SC_LABELS : CRICKET_LABELS;
 
@@ -210,7 +213,9 @@ export default function CricketGame() {
       event: 'SCORE_UPDATED',
       scores: Object.fromEntries(players.map((n, i) => [n, game.points[i]])),
       detail: { kind: 'cricket', labels, marks: game.marks },
+      ...(lastHit.current && { hit: lastHit.current }),
     });
+    lastHit.current = null;
   }, [game]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -226,9 +231,7 @@ export default function CricketGame() {
   function switchView(v) {
     setView(v);
     localStorage.setItem(VIEW_KEY, v);
-    if (v === 'classic' && phase === 'playing' && dartsUsed >= 3) {
-      setPhase('turn-done');
-    }
+    if (v === 'classic' && phase === 'playing' && dartsUsed >= 3) endTurn(game);
   }
 
   function pushHistory() {
@@ -242,6 +245,9 @@ export default function CricketGame() {
   function undo() {
     if (!history.length || !myTurn) return;
     const prev = history[history.length - 1];
+    emit({
+      event: 'MOMENT', kind: 'undo', player: players[prev.game.currentPlayer], hits: prev.dartsUsed,
+    });
     setGame(prev.game);
     setDartsUsed(prev.dartsUsed);
     setPhase(prev.phase);
@@ -265,51 +271,56 @@ export default function CricketGame() {
     return true;
   }
 
-  // ── APK mode: tap directly on board cell ────────────────────────────────────────────
+  // Fin du tour en vue boutons, à la 3ᵉ fléchette. Sur le même appareil on passe
+  // tout seul au joueur suivant ; à distance il faut confirmer (SUIVANT), car
+  // l'adversaire prend la main sur son propre écran.
+  function endTurn(g) {
+    if (remote) {
+      setPhase('turn-done');
+      return;
+    }
+    setGame(nextPlayer(g));
+    setDartsUsed(0);
+    setMultiplier(1);
+  }
 
-  function tapCell(tIdx) {
-    if (phase !== 'playing' || !myTurn) return;
-    // APK (table view): unlimited clicks — no 3-dart limit
-    if (!isAPK && dartsUsed >= 3) return;
+  // ── Vue tableau : on touche la case de n'importe quel joueur ───────────────
+
+  // Pas de tour à valider : la case touchée donne la main à son joueur. À
+  // distance, chacun ne peut toucher que sa colonne.
+  function commitTap(p, tIdx, next) {
+    pushHistory();
+    lastHit.current = { player: players[p], label: labels[tIdx], n: 1 };
+    setGame({ ...next, currentPlayer: p });
+    setDartsUsed(p === player ? dartsUsed + 1 : 1);
+    finishIfWon(next, isSC ? 'SuperCricket' : 'Cricket');
+  }
+
+  function tapCell(p, tIdx) {
+    if (phase !== 'playing' || !myTurn || (remote && p !== player)) return;
 
     // SC special targets (DBL/TRP/BED): once the player has closed it, further
     // taps score points via a number/multiplier picker instead of just marking.
     if (isSC && tIdx >= 7) {
-      const alreadyClosed = game.marks[player][tIdx] >= 3;
-      const globClosed = players.every((_, p) => game.marks[p][tIdx] >= 3);
+      const alreadyClosed = game.marks[p][tIdx] >= 3;
+      const globClosed = players.every((_, i) => game.marks[i][tIdx] >= 3);
       if (alreadyClosed && !globClosed) {
-        setScoringDialog({ type: tIdx === SC_IDX_DOUBLE ? 'double' : tIdx === SC_IDX_TRIPLE ? 'triple' : 'bedNumber' });
+        setScoringDialog({ player: p, type: tIdx === SC_IDX_DOUBLE ? 'double' : tIdx === SC_IDX_TRIPLE ? 'triple' : 'bedNumber' });
         return;
       }
     }
-
-    pushHistory();
-    let next = game;
-    if (isSC) {
-      if (tIdx < 7) next = addStandardHit(next, player, tIdx);
-      else next = addSpecialMark(next, player, tIdx);
-    } else {
-      next = addHit(next, player, tIdx, 1);
-    }
-    setGame(next);
-    const used = dartsUsed + 1;
-    setDartsUsed(used);
-    if (!finishIfWon(next, isSC ? 'SuperCricket' : 'Cricket') && !isAPK && used >= 3) {
-      // Classic mode only: auto-transition after 3 darts
-      setPhase('turn-done');
-    }
+    commitTap(p, tIdx, !isSC ? addHit(game, p, tIdx, 1)
+      : tIdx < 7 ? addStandardHit(game, p, tIdx)
+        : addSpecialMark(game, p, tIdx));
   }
 
   // ── SC scoring dialogs: DOUBLE/TRIPLE/BED points once the target is closed ──
 
   function applySpecialScoring(targetIdx, pts) {
     if (!myTurn) return;
-    pushHistory();
-    const next = addSpecialScoring(game, player, targetIdx, pts);
-    setGame(next);
+    const p = scoringDialog.player;
     setScoringDialog(null);
-    setDartsUsed(d => d + 1);
-    finishIfWon(next, 'SuperCricket');
+    commitTap(p, targetIdx, addSpecialScoring(game, p, targetIdx, pts));
   }
 
   function pickDoubleNumber(number) {
@@ -321,67 +332,53 @@ export default function CricketGame() {
   }
 
   function pickBedNumber(number) {
-    setScoringDialog({ type: 'bedMultiplier', number });
+    setScoringDialog(d => ({ ...d, type: 'bedMultiplier', number }));
   }
 
   function pickBedMultiplier(mult) {
     applySpecialScoring(SC_IDX_BED, mult * scoringDialog.number);
   }
 
+  // Ce que le tableau ne montre pas : un raté, une mexicaine, une gaufre.
+  const tellStands = kind => emit({ event: 'MOMENT', kind, player: players[player] });
+
   function tapMissAPK() {
     if (phase !== 'playing' || !myTurn) return;
-    if (!isAPK && dartsUsed >= 3) return;
     pushHistory();
-    const used = dartsUsed + 1;
-    setDartsUsed(used);
-    if (!isAPK && used >= 3) setPhase('turn-done');
+    tellStands('miss');
+    setDartsUsed(d => d + 1);
   }
 
-  // ── Classic mode: multiplier + target buttons ──────────────────────────────
+  // ── Vue boutons (Cricket seulement) : multiplicateur + numéro ──────────────
 
   function tapTarget(tIdx) {
     if (dartsUsed >= 3 || phase !== 'playing' || !myTurn) return;
     pushHistory();
-    let next = game;
-    if (isSC) {
-      if (tIdx < 7) {
-        for (let i = 0; i < multiplier; i++) {
-          next = addStandardHit(next, player, tIdx);
-          if (next.winner !== null) break;
-        }
-      } else {
-        next = addSpecialMark(next, player, tIdx);
-      }
-    } else {
-      next = addHit(next, player, tIdx, multiplier);
-    }
+    const next = addHit(game, player, tIdx, multiplier);
+    lastHit.current = { player: players[player], label: labels[tIdx], n: multiplier };
     setGame(next);
     setMultiplier(1);
     const used = dartsUsed + 1;
     setDartsUsed(used);
-    if (!finishIfWon(next, isSC ? 'SuperCricket' : 'Cricket') && used >= 3) {
-      setPhase('turn-done');
-    }
+    if (!finishIfWon(next, 'Cricket') && used >= 3) endTurn(next);
   }
 
   function tapMiss() {
     if (dartsUsed >= 3 || phase !== 'playing' || !myTurn) return;
     pushHistory();
+    tellStands('miss');
     setMultiplier(1);
     const used = dartsUsed + 1;
     setDartsUsed(used);
-    if (used >= 3) setPhase('turn-done');
+    if (used >= 3) endTurn(game);
   }
 
-  // ── Shared ────────────────────────────────────────────────────────────────────────────
-
+  // À distance seulement : je rends la main à l'adversaire. Le tour confirmé
+  // est déjà chez lui, l'undo ne franchit donc pas cette frontière (13.2).
   function confirmTurn() {
     if (!myTurn) return;
-    // Remote : un tour confirmé est déjà chez l'adversaire — l'undo ne doit
-    // pas franchir la frontière du tour (13.2).
-    if (remote) setHistory([]);
-    else pushHistory();
-    setGame(g => isSC ? scNext(g) : nextPlayer(g));
+    setHistory([]);
+    setGame(nextPlayer);
     setDartsUsed(0);
     setMultiplier(1);
     setPhase('playing');
@@ -389,9 +386,10 @@ export default function CricketGame() {
 
   // ── Finished screen ────────────────────────────────────────────────────────────
   if (phase === 'finished') {
+    // Le vainqueur d'abord : à égalité de points, c'est la fermeture qui départage.
     const ranked = players
-      .map((name, i) => ({ name, pts: game.points[i] }))
-      .sort((a, b) => variant === 'cutthroat' ? a.pts - b.pts : b.pts - a.pts);
+      .map((name, i) => ({ name, pts: game.points[i], won: i === game.winner }))
+      .sort((a, b) => b.won - a.won || (variant === 'cutthroat' ? a.pts - b.pts : b.pts - a.pts));
     return (
       <div className="cg cg--finished">
         {!remoteAborted && (
@@ -480,33 +478,14 @@ export default function CricketGame() {
           {variant === 'cutthroat' && <span className="cg__title-sub">CUT THROAT</span>}
           <ElapsedTimer startedAt={startedAt.current} />
         </div>
+        {/* DOUBLE, TRIPLE et BED n'existent que dans le tableau. */}
+        {!isSC && (
+          <button className="cg__view" onClick={() => switchView(isAPK ? 'classic' : 'apk')}>
+            {isAPK ? 'Boutons' : 'Tableau'}
+          </button>
+        )}
       </div>
 
-      {/* View toggle — Super Cricket's DBL/TRP/BED scoring dialogs only exist in the board view */}
-      {!isSC && (
-        <div className="cg__view-toggle">
-          <button
-            className={`cg__view-btn${isAPK ? ' cg__view-btn--on' : ''}`}
-            onClick={() => switchView('apk')}
-          >
-            Vue tableau
-          </button>
-          <button
-            className={`cg__view-btn${!isAPK ? ' cg__view-btn--on' : ''}`}
-            onClick={() => switchView('classic')}
-          >
-            Vue boutons
-          </button>
-        </div>
-      )}
-
-      {/* Current player */}
-      <div className="cg__player">
-        <span className="cg__player-name">{censorName(players[player])}</span>
-        <span className="cg__player-pts">{game.points[player]} pts</span>
-      </div>
-
-      {/* Score board */}
       <CricketBoard
         className="cg__board"
         labels={labels}
@@ -514,48 +493,15 @@ export default function CricketGame() {
         marks={game.marks}
         points={game.points}
         current={player}
-        // APK mode: no dartsUsed limit — unlimited clicks
         onTap={isAPK && phase === 'playing' && myTurn ? tapCell : undefined}
+        onlyCurrent={remote}
       />
 
-      {/* Controls — fixed min-height via CSS keeps board height stable on view switch */}
       <div className="cg__controls">
-        {/* APK mode: MISS / MEXICAINE / GAUFRE sound buttons */}
-        {isAPK && phase === 'playing' && (
-          <div className="cg__sound-row">
-            <button
-              className="cg__sound-btn cg__sound-btn--miss"
-              onClick={() => { playSound('miss'); tapMissAPK(); }}
-            >
-              MISS
-            </button>
-            <button
-              className="cg__sound-btn cg__sound-btn--mex"
-              onClick={() => playSound('mexicaine')}
-            >
-              MEXICAINE
-            </button>
-            <button
-              className="cg__sound-btn cg__sound-btn--gaufre"
-              onClick={() => playSound('gaufre')}
-            >
-              GAUFRE
-            </button>
-          </div>
-        )}
-
-        {/* SUIVANT — APK: always visible while playing; Classic: only after 3 darts */}
-        {(isAPK ? phase === 'playing' : phase === 'turn-done') && (
-          <div className="cg__confirm">
-            <button className="cg__btn cg__btn--primary cg__btn--wide" onClick={confirmTurn} disabled={!myTurn}>
-              SUIVANT &rarr;
-            </button>
-          </div>
-        )}
-
-        {/* Classic mode: multiplier + target buttons */}
+        {/* Vue boutons : qui lance, puis multiplicateur + numéro */}
         {!isAPK && phase === 'playing' && (
           <div className="cg__input">
+            <p className="cg__turn">{censorName(players[player])} · fléchette {Math.min(dartsUsed + 1, 3)}/3</p>
             <div className="cg__mult-row">
               {[1, 2, 3].map(m => (
                 <button
@@ -572,33 +518,33 @@ export default function CricketGame() {
                 <button
                   key={lbl}
                   className="cg__tgt"
-                  style={{ '--row-color': `var(--ck-${tIdx + 1})` }}
                   onClick={() => tapTarget(tIdx)}
                   disabled={dartsUsed >= 3 || !myTurn}
                 >
                   {lbl}
                 </button>
               ))}
-              <button
-                className="cg__tgt cg__tgt--miss"
-                onClick={tapMiss}
-                disabled={dartsUsed >= 3 || !myTurn}
-              >
-                MISS
-              </button>
+              <button className="cg__tgt" onClick={tapMiss} disabled={dartsUsed >= 3 || !myTurn}>MISS</button>
             </div>
           </div>
         )}
 
-        {/* Annuler — always rendered, disabled when no history */}
-        <div className="cg__undo-wrap">
-          <button
-            className="cg__btn--undo"
-            onClick={undo}
-            disabled={history.length === 0}
-          >
-            &#8635; Annuler
+        {/* À distance, il faut dire à l'adversaire que c'est à lui. */}
+        {remote && (isAPK || phase === 'turn-done') && (
+          <button className="cg__btn cg__btn--primary cg__btn--wide" onClick={confirmTurn} disabled={!myTurn}>
+            SUIVANT &rarr;
           </button>
+        )}
+
+        <div className="cg__bar">
+          <button className="cg__bar-btn" onClick={undo} disabled={history.length === 0}>ANNULER</button>
+          {isAPK && phase === 'playing' && (
+            <>
+              <button className="cg__bar-btn" onClick={() => { playSound('miss'); tapMissAPK(); }}>MISS</button>
+              <button className="cg__bar-btn" onClick={() => { playSound('mexicaine'); tellStands('mexicaine'); }}>MEXICAINE</button>
+              <button className="cg__bar-btn" onClick={() => { playSound('gaufre'); tellStands('gaufre'); }}>GAUFRE</button>
+            </>
+          )}
         </div>
       </div>
     </div>

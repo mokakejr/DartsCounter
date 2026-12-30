@@ -8,12 +8,11 @@
   container-type: size;
   overflow-y: auto;
   overflow-x: hidden;
-  padding-right: 2px; /* le liseré de la dernière colonne active */
 }
 .ckb__table {
   /* 44 px : les noms et le filet du Super Cricket. +1 ligne : les points. */
   --row: max(28px, calc((100cqh - 44px - var(--gap) * (var(--rows) + 4)) / (var(--rows) + 1)));
-  --mark: min(calc(var(--row) * 0.84), calc(64cqw / var(--players)));
+  --mark: min(calc(var(--row) * 0.66), calc(48cqw / var(--players)), 60px);
   width: 100%;
   height: 100%;
   border-collapse: separate;
@@ -24,104 +23,71 @@
 }
 /* Safari < 16 ne connaît pas cqh : tailles fixes, le tableau défile. */
 @supports not (height: 1cqh) {
-  .ckb__table { --row: 44px; --mark: 34px; }
+  .ckb__table { --row: 44px; --mark: 30px; }
 }
+
+/* Le nom et, juste dessous, les points. */
 .ckb__corner { width: 15%; }
 .ckb__name {
   padding: 0 3px;
-  font-size: clamp(12px, calc(13.5cqw / var(--players)), 26px);
+  font-size: clamp(12px, calc(12cqw / var(--players)), 22px);
   font-weight: 400;
   letter-spacing: 0.03em;
-  color: var(--muted-2);
+  color: var(--ck-soft);
 }
 .ckb__name span {
   display: block;
-  padding: 6px 4px;
-  border-radius: var(--r-pill);
+  padding: 6px 2px 2px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-.ckb__name--active span { background: white; color: var(--ck-ink); }
-
-/* Chaque ligne porte sa teinte (--row-color, posée dans CricketBoard.jsx). */
-.ckb__label {
-  padding: 0;
-  text-align: center;
-  vertical-align: middle;
-  white-space: nowrap;
-  font-size: calc(var(--mark) * 0.74);
-  color: var(--ck-ink);
-  background: var(--row-color);
-  border-radius: 18px 6px 6px 18px;
-}
-.ckb__label--word { font-size: min(calc(var(--mark) * 0.54), 4.5cqw); }
-
-.ckb__cell {
-  --mark-on: var(--row-color);
-  --mark-off: color-mix(in srgb, var(--row-color) 26%, var(--ck-cell));
-  --mark-check: white;
-  height: var(--row);
-  padding: 0;
-  vertical-align: middle;
-  background: color-mix(in srgb, var(--row-color) 17%, var(--ck-cell));
-}
-.ckb__cell:last-child { border-radius: 0 18px 18px 0; }
-
-/* Colonne du joueur en cours : claire, un peu plus grande que la ligne. */
-.ckb__cell.ckb__cell--active {
-  --mark-on: color-mix(in oklab, var(--row-color) 84%, var(--ck-ink));
-  --mark-off: color-mix(in srgb, var(--row-color) 24%, var(--ck-paper));
-  position: relative;
-  background: var(--ck-paper);
-  border-radius: 12px;
-  box-shadow: 0 0 0 2px var(--ck-paper), 0 6px 18px rgba(0, 0, 0, 0.35);
-}
-
-/* Fermé par tout le monde : la ligne s'éteint, y compris chez le joueur en cours. */
-.ckb__row--closed { --row-color: var(--ck-off) !important; }
-.ckb__row--closed .ckb__label { color: var(--muted); }
-.ckb__row--closed .ckb__cell {
-  --mark-on: var(--ck-off);
-  --mark-off: var(--ck-off);
-  --mark-check: var(--muted);
-}
-.ckb__row--closed .ckb__cell.ckb__cell--active {
-  --mark-on: var(--ck-off);
-  background: color-mix(in srgb, var(--row-color) 17%, var(--ck-cell));
-  border-radius: 0;
-  box-shadow: none;
-}
-.ckb__row--closed .ckb__cell.ckb__cell--active:last-child { border-radius: 0 18px 18px 0; }
-
-.ckb__points .ckb__label {
-  font-size: calc(var(--mark) * 0.32);
-  letter-spacing: 0.08em;
-  color: var(--muted-2);
-  background: none;
 }
 .ckb__pts {
   height: calc(var(--row) * 0.9);
   padding: 0;
   text-align: center;
   vertical-align: middle;
-  font-size: min(calc(var(--mark) * 0.72), calc(30cqw / var(--players)));
-  color: var(--muted-2);
+  font-size: min(calc(var(--row) * 0.72), calc(30cqw / var(--players)), 52px);
+  color: var(--ck-text);
 }
-.ckb__pts--active { color: white; }
+.ckb__name--active,
+.ckb__pts--active { color: var(--ck-accent); }
+
+/* Une ligne = une bande discrète. La couleur va aux touches, pas au décor. */
+.ckb__label {
+  padding: 0;
+  text-align: center;
+  vertical-align: middle;
+  white-space: nowrap;
+  font-size: min(calc(var(--row) * 0.5), 38px);
+  font-weight: 400;
+  color: var(--ck-text);
+  background: var(--ck-row);
+  border-radius: 14px 0 0 14px;
+}
+.ckb__label--word { font-size: min(calc(var(--row) * 0.38), 4.2cqw, 26px); }
+.ckb__cell {
+  --mark-on: var(--row-color);
+  --mark-off: var(--ck-off);
+  --mark-check: var(--ck-check);
+  height: var(--row);
+  padding: 0;
+  vertical-align: middle;
+  background: var(--ck-row);
+}
+.ckb__cell:last-child { border-radius: 0 14px 14px 0; }
+
+/* Fermé par tout le monde : la ligne disparaît presque. */
+.ckb__row--closed .ckb__label,
+.ckb__row--closed .ckb__cell { background: none; }
+.ckb__row--closed .ckb__label { opacity: 0.3; }
+.ckb__row--closed .cmark { opacity: 0; }
 
 /* Super Cricket : un espace sépare DOUBLE / TRIPLE / BED des numéros. */
 .ckb__divider td { height: 4px; padding: 0; }
 
-/* Cases que le joueur en cours peut toucher. */
-.ckb__cell--tappable {
-  cursor: pointer;
-  transition: background 0.1s, transform 0.08s;
-}
-.ckb__cell--tappable.ckb__cell--active:active {
-  transform: scale(0.93);
-  background: color-mix(in srgb, var(--row-color) 30%, white);
-}
+.ckb__cell--tappable { cursor: pointer; transition: background 0.15s; }
+.ckb__cell--tappable:active { background: var(--ck-press); transition: none; }
 
 @media (min-width: 768px) and (min-height: 600px) {
   .ckb { --gap: 6px; }

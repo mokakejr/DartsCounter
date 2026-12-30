@@ -81,6 +81,22 @@
   --ck-off:    rgba(255, 255, 255, 0.24); /* case vide, part manquante */
   --ck-bg: radial-gradient(90% 70% at 100% 0%, #0B5C66, transparent 70%), var(--ck-ink);
 
+  /* ── Mexicain « Día de los Muertos » — mêmes teintes que MuertosDecor ── */
+  --mx-night:  #1D0B2E;
+  --mx-violet: #B14BFF;
+  --mx-pink:   #FF2E88;
+  --mx-orange: #FF9F1C;
+  --mx-teal:   #19C8B9;
+  --mx-paper:  #F7EAD2;
+
+  /* ── Hiver — mêmes teintes que WinterDecor ──────────────────────────── */
+  --ice-night: #0A1C33;
+  --ice-deep:  #1C6DB5;
+  --ice:       #5CC3F0;
+  --ice-snow:  #E6F2FA;
+
+  --neon: #FF2D3F; /* zone à viser sur la cible (Shanghai, Killer) */
+
   /* ── Mascottes des gradins — leurs couleurs propres, nulle part ailleurs ── */
   --fan-pink:   #FF4D8D;
   --fan-orange: #FF7A2F;

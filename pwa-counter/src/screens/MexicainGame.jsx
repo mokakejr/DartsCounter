@@ -434,13 +434,19 @@ export default function MexicainGame() {
       {/* Vies + scores de la manche en cours */}
       <div className="mex__players">
         {game.players.map((p, i) => {
-          const pts = game.roundScores[i];
+          // Celui qui joue voit ses points tomber sur sa propre ligne.
+          const active = i === playerIdx && !p.eliminated && phase !== 'recap';
+          const pts = active ? (darts.length ? turnPts : null) : game.roundScores[i];
           return (
             <div
               key={p.name}
-              className={`mex__row${i === playerIdx && !p.eliminated ? ' mex__row--active' : ''}${p.eliminated ? ' mex__row--out' : ''}${pts != null && pts === toBeat ? ' mex__row--danger' : ''}`}
+              className={`mex__row${active ? ' mex__row--active' : ''}${p.eliminated ? ' mex__row--out' : ''}`}
+              aria-current={active || undefined}
             >
-              <span className="mex__row-name">{censorName(p.name)}</span>
+              <span className="mex__row-name">
+                {censorName(p.name)}
+                {!active && pts != null && pts === toBeat && <small>à battre</small>}
+              </span>
               <span className="mex__row-lives">{p.eliminated ? '☠️' : `${'♥'.repeat(p.lives)}${'♡'.repeat(MEX_LIVES - p.lives)}`}</span>
               <span className="mex__row-pts">{p.eliminated ? '' : pts == null ? '…' : pts}</span>
             </div>

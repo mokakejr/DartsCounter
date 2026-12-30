@@ -1,0 +1,316 @@
+{
+ "engineer": {
+  "anim": "Cheering",
+  "at": 0.7,
+  "turn": 6,
+  "dart": [
+   -0.45,
+   -0.3,
+   0.85
+  ],
+  "flight": "#22B8F0",
+  "face": {
+   "mouth": "rire",
+   "mz": 1.31,
+   "ms": 0.95,
+   "eye": 0.28,
+   "eyew": 1.35,
+   "lift": 0.05,
+   "brow": -10
+  }
+ },
+ "mage": {
+  "anim": "Ranged_Magic_Raise",
+  "at": 0.5,
+  "turn": -30,
+  "dart": [
+   -0.25,
+   -0.3,
+   0.9
+  ],
+  "flight": "#FFC61A",
+  "face": {
+   "mouth": "coin",
+   "brow": [
+    6,
+    -14
+   ],
+   "lift": [
+    -0.02,
+    0.07
+   ],
+   "eye": [
+    0.7,
+    1
+   ]
+  }
+ },
+ "skeleton-warrior": {
+  "anim": "Skeletons_Taunt",
+  "at": 0.6,
+  "turn": 16,
+  "adj": [
+   [
+    "upperarm.r",
+    "Y",
+    30
+   ]
+  ],
+  "dart": [
+   -0.6,
+   -0.4,
+   0.7
+  ],
+  "flight": "#9B6BFF",
+  "face": {
+   "jaw": 0.12,
+   "eye": 1.15,
+   "eyew": 1.15
+  }
+ },
+ "rogue-hooded": {
+  "anim": "Throw",
+  "at": 0.3,
+  "turn": 8,
+  "adj": [
+   [
+    "upperarm.r",
+    "Y",
+    14
+   ]
+  ],
+  "dart": [
+   -0.82,
+   -0.5,
+   0.3
+  ],
+  "flight": "#1FE08F",
+  "face": {
+   "brow": 20,
+   "lift": -0.035,
+   "eye": 0.62
+  }
+ },
+ "barbarian": {
+  "anim": "Melee_1H_Attack_Chop",
+  "at": 0.25,
+  "turn": 10,
+  "dart": [
+   -0.5,
+   -0.35,
+   0.75
+  ],
+  "flight": "#FF4FA3",
+  "face": {
+   "mouth": "cri",
+   "mz": 1.33,
+   "brow": 24,
+   "lift": -0.03,
+   "eye": 0.85
+  }
+ },
+ "druid": {
+  "anim": "Jump_Idle",
+  "at": 0.5,
+  "turn": 0,
+  "adj": [
+   [
+    "upperarm.r",
+    "Y",
+    40
+   ],
+   [
+    "upperarm.l",
+    "Y",
+    -30
+   ]
+  ],
+  "dart": [
+   -0.3,
+   -0.3,
+   0.9
+  ],
+  "flight": "#5B9BFF",
+  "zoom": 1.12,
+  "face": {
+   "mouth": "langue",
+   "eye": [
+    1.1,
+    0.16
+   ],
+   "eyew": [
+    1.1,
+    1.4
+   ]
+  }
+ },
+ "ranger": {
+  "anim": "Use_Item",
+  "at": 0.5,
+  "turn": -14,
+  "dart": [
+   -0.45,
+   -0.35,
+   0.8
+  ],
+  "flight": "#FF9A3D",
+  "face": {
+   "brow": [
+    -8,
+    -4
+   ],
+   "lift": [
+    0.07,
+    -0.02
+   ],
+   "eye": [
+    1,
+    0.16
+   ],
+   "eyew": [
+    1,
+    1.4
+   ]
+  },
+  "adj": [
+   [
+    "upperarm.r",
+    "Y",
+    16
+   ]
+  ]
+ },
+ "knight": {
+  "anim": "Hit_A",
+  "at": 0.3,
+  "turn": 18,
+  "adj": [
+   [
+    "upperarm.r",
+    "Y",
+    62
+   ]
+  ],
+  "dart": [
+   -0.4,
+   -0.3,
+   0.85
+  ],
+  "flight": "#FF4B4B",
+  "face": {
+   "mouth": "oh",
+   "brow": -22,
+   "lift": 0.05,
+   "eye": 1.25,
+   "eyew": 1.2,
+   "mz": 1.4
+  }
+ },
+ "skeleton-mage": {
+  "anim": "Ranged_Magic_Summon",
+  "at": 0.4,
+  "turn": 8,
+  "adj": [
+   [
+    "upperarm.r",
+    "Y",
+    45
+   ],
+   [
+    "upperarm.l",
+    "Y",
+    -35
+   ]
+  ],
+  "dart": [
+   -0.35,
+   -0.3,
+   0.85
+  ],
+  "flight": "#22B8F0",
+  "face": {
+   "jaw": 0.09,
+   "eye": 0.6,
+   "eyew": 1.25,
+   "eyerot": 18
+  }
+ },
+ "rogue": {
+  "anim": "Ranged_1H_Aiming",
+  "at": 0.3,
+  "turn": -13,
+  "dart": [
+   0.7,
+   -0.6,
+   0.35
+  ],
+  "flight": "#FFC61A",
+  "face": {
+   "mouth": "dents",
+   "ms": 0.85,
+   "brow": [
+    16,
+    12
+   ],
+   "lift": [
+    -0.03,
+    -0.03
+   ],
+   "eye": [
+    0.16,
+    0.9
+   ],
+   "eyew": [
+    1.4,
+    1
+   ]
+  },
+  "size": 1.28
+ },
+ "skeleton-rogue": {
+  "anim": "Sneaking",
+  "at": 0.3,
+  "turn": 24,
+  "adj": [
+   [
+    "upperarm.r",
+    "Y",
+    55
+   ]
+  ],
+  "dart": [
+   -0.6,
+   -0.35,
+   0.7
+  ],
+  "flight": "#9B6BFF",
+  "face": {
+   "eye": 0.5,
+   "eyew": 1.2,
+   "eyerot": 22
+  }
+ },
+ "skeleton-minion": {
+  "anim": "Waving",
+  "at": 0.4,
+  "turn": 14,
+  "dart": [
+   -0.3,
+   -0.3,
+   0.9
+  ],
+  "flight": "#1FE08F",
+  "face": {
+   "jaw": 0.08,
+   "jawrot": 9,
+   "eye": [
+    1.35,
+    0.8
+   ],
+   "eyew": [
+    1.35,
+    0.8
+   ]
+  }
+ }
+}

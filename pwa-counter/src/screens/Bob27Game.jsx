@@ -4,6 +4,7 @@ import { initialBob27State, scoreRound, isGameOver, BOB27_ROUNDS } from '../mode
 import { postGame } from '../postGame.js';
 import ExitConfirmModal from './ExitConfirmModal.jsx';
 import ElapsedTimer from '../components/ElapsedTimer.jsx';
+import SvgBoard from '../components/SvgBoard.jsx';
 import { censorName } from '../censor.js';
 import './Bob27Game.css';
 
@@ -103,6 +104,11 @@ export default function Bob27Game() {
       <div className="bob27__target">
         <span className="bob27__target-label">CIBLE</span>
         <span className="bob27__target-val">Double {game.round}</span>
+      </div>
+
+      {/* Vue tablette : le double à toucher, montré sur la cible. */}
+      <div className="bob27__board">
+        <SvgBoard interactive={false} highlightTarget={game.round} highlightRing="D" />
       </div>
 
       <p className="bob27__prompt">Combien de fléchettes ont touché le double ?</p>

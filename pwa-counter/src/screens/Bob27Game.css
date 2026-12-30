@@ -68,7 +68,7 @@
   display: flex; flex-direction: column; align-items: center; gap: 4px;
   padding: 16px 6px;
   background: var(--surface); border: 1px solid var(--border);
-  border-radius: 10px; font-family: inherit;
+  border-radius: 10px; font-family: inherit; color: var(--text);
   cursor: pointer; touch-action: manipulation;
   transition: background 0.1s, transform 0.08s;
 }
@@ -120,3 +120,74 @@
 .bob27__btn--primary { background: var(--primary); color: var(--accent-ink); }
 .bob27__btn--secondary { background: var(--surface); border: 1px solid var(--border); color: var(--text); }
 .bob27__btn:hover { opacity: 0.85; }
+
+.bob27__board { display: none; }
+
+/* ── Vue tablette ───────────────────────────────────────── */
+/* La cible s'ajoute à l'écran et montre la zone à toucher. La hauteur minimale
+   écarte les téléphones couchés, dont l'affichage ne change pas. */
+@media (min-width: 768px) and (min-height: 600px) {
+  .bob27:not(.bob27--finished) {
+    --board: min(84vw, max(280px, calc(100svh - 500px)));
+    display: grid;
+    align-items: stretch;
+    gap: var(--sp-3) var(--sp-5);
+    padding: 0 var(--sp-5) max(var(--sp-4), env(safe-area-inset-bottom));
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto auto auto auto auto;
+    grid-template-areas:
+      "header header"
+      "board board"
+      "player score"
+      "target score"
+      "prompt prompt"
+      "pad pad"
+      "undo undo";
+  }
+
+  .bob27__header { grid-area: header; padding: var(--sp-3) 0 0; }
+  .bob27__back { width: var(--tap-min); height: var(--tap-min); border-radius: var(--r-md); font-size: var(--fs-xl); }
+  .bob27__title { font-size: 28px; }
+  .bob27__board { grid-area: board; place-self: center; display: block; }
+  .bob27__board .svgboard { width: var(--board); }
+  .bob27__player { grid-area: player; justify-content: center; margin: 0; }
+  .bob27__player-name { font-size: 40px; line-height: 1.05; }
+  .bob27__player-sub { font-size: var(--fs-xl); color: var(--muted-2); }
+  .bob27__score { grid-area: score; justify-content: center; margin: 0; border-radius: var(--r-lg); }
+  .bob27__score-num { font-size: 84px; }
+  .bob27__score-label { font-size: var(--fs-md); }
+  .bob27__target { grid-area: target; margin: 0; border-radius: var(--r-md); }
+  .bob27__target-label { font-size: var(--fs-md); }
+  .bob27__target-val { font-size: 28px; }
+  .bob27__prompt { grid-area: prompt; margin: 0; font-size: var(--fs-lg); color: var(--muted-2); }
+  .bob27__pad { grid-area: pad; gap: var(--sp-3); margin: 0; }
+  .bob27__key { justify-content: center; min-height: 100px; border-radius: var(--r-lg); }
+  .bob27__key-num { font-size: 40px; line-height: 1; }
+  .bob27__key-delta { font-size: var(--fs-lg); color: var(--muted-2); }
+  .bob27__undo { grid-area: undo; height: 60px; margin: 0; font-size: var(--fs-lg); border-radius: var(--r-md); }
+
+  .bob27__eyebrow { font-size: var(--fs-xl); }
+  .bob27__result-num { font-size: 140px; line-height: 1; }
+  .bob27__result-label { font-size: var(--fs-xl); }
+  .bob27__fin-actions { max-width: 640px; }
+  .bob27__btn { min-height: 64px; font-size: var(--fs-xl); }
+}
+
+@media (min-width: 1024px) and (min-height: 600px) and (orientation: landscape) {
+  .bob27:not(.bob27--finished) {
+    --board: min(62vw, 96svh);
+    grid-template-columns: var(--board) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr auto auto auto auto;
+    grid-template-areas:
+      "board header"
+      "board player"
+      "board score"
+      "board target"
+      "board prompt"
+      "board pad"
+      "board undo";
+  }
+  .bob27__score-num { font-size: clamp(84px, 17svh, 160px); }
+  .bob27__pad { grid-template-columns: 1fr 1fr; }
+  .bob27__key { min-height: 88px; }
+}

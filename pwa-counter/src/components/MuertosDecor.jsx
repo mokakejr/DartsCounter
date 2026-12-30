@@ -121,3 +121,41 @@ export function PetalBurst({ target }) {
     </g>
   );
 }
+
+// Guirlande de papel picado : drapeaux suspendus à un fil, plus longs sur les
+// bords pour habiller les coins laissés libres par la cible.
+const FLAGS = 9;
+export const PapelPicado = memo(function PapelPicado({ className }) {
+  const w = 600 / FLAGS;
+  return (
+    <svg className={className} viewBox="0 0 600 130" aria-hidden="true">
+      {Array.from({ length: FLAGS }, (_, k) => {
+        const fromEdge = Math.min(k, FLAGS - 1 - k);
+        const h = 104 - fromEdge * 15;
+        const y = 4 + fromEdge * 3;
+        const m = w / 2;
+        const scallops = Array.from({ length: 4 }, () => `a ${(w - 6) / 8} 7 0 0 1 ${-(w - 6) / 4} 0`).join(' ');
+        return (
+          <g key={k} transform={`translate(${k * w} ${y})`}>
+            <path
+              fillRule="evenodd"
+              fill={PAPEL[k % PAPEL.length]}
+              d={
+                `M 3 0 H ${w - 3} V ${h - 7} ${scallops} Z ` +
+                // Ajours : une fleur, deux losanges, une frise de points.
+                [0, 60, 120, 180, 240, 300].map(a => {
+                  const x = m + 9 * Math.cos((a * Math.PI) / 180);
+                  const cy = h * 0.42 + 9 * Math.sin((a * Math.PI) / 180);
+                  return `M ${x - 3.6} ${cy} a 3.6 3.6 0 1 0 7.2 0 a 3.6 3.6 0 1 0 -7.2 0 Z`;
+                }).join(' ') +
+                [13, w - 13].map(x => ` M ${x} ${h * 0.42 - 7} l 4 7 l -4 7 l -4 -7 Z`).join('') +
+                [0.2, 0.4, 0.6, 0.8].map(p => ` M ${w * p - 2.4} ${h - 16} a 2.4 2.4 0 1 0 4.8 0 a 2.4 2.4 0 1 0 -4.8 0 Z`).join('')
+              }
+            />
+          </g>
+        );
+      })}
+      <path d="M 0 4 Q 300 24 600 4" fill="none" stroke="#f7ead2" strokeWidth="1.5" />
+    </svg>
+  );
+});

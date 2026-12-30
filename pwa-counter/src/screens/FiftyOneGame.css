@@ -241,3 +241,135 @@
   margin: 10px 0 0;
 }
 .f51__attempt--err { color: #f44336; }
+
+/* ── Vue tablette ───────────────────────────────────────── */
+/* 51, 301 et 501. Réservé aux tablettes : la hauteur minimale écarte les
+   téléphones couchés, dont l'affichage ne change pas. */
+.f51__aim { display: none; }
+
+@media (min-width: 768px) and (min-height: 600px) {
+  .f51:not(.f51--finished) {
+    /* La cible prend toute la hauteur que laissent les autres blocs (375px)
+       et les lignes de joueurs (3 par ligne). */
+    --board: min(84vw, max(280px, calc(100svh - 375px - var(--list-rows, 1) * 72px)));
+    display: grid;
+    gap: var(--sp-3) var(--sp-4);
+    padding: 0 var(--sp-5) max(var(--sp-4), env(safe-area-inset-bottom));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: auto auto auto auto 1fr auto;
+    grid-template-areas:
+      "header header header  header"
+      "player player display display"
+      "darts  darts  display display"
+      "scores scores scores  scores"
+      "board  board  board   board"
+      "toggle undo   confirm confirm";
+  }
+
+  .f51__header { grid-area: header; padding: var(--sp-3) 0 0; }
+  .f51__back { width: var(--tap-min); height: var(--tap-min); border-radius: var(--r-md); font-size: var(--fs-xl); }
+  .f51__title { font-size: 40px; line-height: 1; }
+
+  .f51__player { grid-area: player; justify-content: center; min-width: 0; margin: 0; }
+  .f51__player-name { font-size: 40px; line-height: 1.05; overflow-wrap: anywhere; }
+  .f51__player-sub { font-size: var(--fs-xl); color: var(--muted-2); }
+
+  .f51__scores {
+    grid-area: scores;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    grid-auto-rows: minmax(64px, auto);
+    gap: var(--sp-2);
+    margin: 0;
+    overflow-y: auto;
+  }
+  .f51__row { position: relative; grid-template-columns: 1fr auto; padding: var(--sp-2) var(--sp-4) var(--sp-3); border-radius: var(--r-md); overflow: hidden; }
+  .f51__row--active { background: var(--accent-soft); }
+  .f51__row-name { font-size: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .f51__row-val { font-family: var(--font-display); font-weight: 400; font-size: 38px; line-height: 1; }
+  /* La barre devient le pied de la ligne, sur toute sa largeur. */
+  .f51__bar-track { position: absolute; left: 0; right: 0; bottom: 0; width: auto; height: 7px; border-radius: 0; }
+
+  .f51__display { grid-area: display; justify-content: center; margin: 0; padding: var(--sp-3); border-radius: var(--r-lg); }
+  .f51__display-num { font-size: 84px; }
+  .f51__display-hint { font-size: var(--fs-xl); color: var(--muted-2); text-align: center; }
+
+  .f51__board-darts { grid-area: darts; justify-content: flex-start; gap: var(--sp-3); margin: 0; }
+  .f51__board-dart { flex: 1; max-width: 110px; padding: var(--sp-3) var(--sp-2); border-radius: var(--r-md); font-size: var(--fs-xl); }
+
+  .f51 .svgboard { grid-area: board; place-self: center; width: var(--board); }
+  /* Consigne en surimpression, sous la cible : ne décale rien. */
+  .f51__aim {
+    grid-area: board;
+    place-self: end start;
+    display: block;
+    max-width: 150px;
+    font-size: var(--fs-lg);
+    line-height: 1.35;
+    color: var(--win);
+    pointer-events: none;
+  }
+  .f51__aim b { display: block; font-size: var(--fs-xl); }
+
+  .f51__key--confirm { grid-area: confirm; width: 100%; margin: 0; padding: var(--sp-3); font-size: 28px; border-radius: var(--r-lg); }
+  .f51__input-toggle {
+    grid-area: toggle;
+    width: 100%;
+    min-height: 68px;
+    margin: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    font-size: var(--fs-md);
+    text-decoration: none;
+  }
+  .f51__undo { grid-area: undo; min-height: 68px; margin: 0; font-size: var(--fs-lg); border-radius: var(--r-md); }
+
+  /* Clavier : il prend la place de la cible. */
+  .f51__pad { grid-area: board; align-self: stretch; grid-auto-rows: 1fr; gap: var(--sp-3); min-height: 320px; margin: 0; }
+  .f51__pad .f51__key { font-size: 44px; border-radius: var(--r-lg); }
+  .f51__pad .f51__key--back { font-size: 34px; }
+
+  .f51__remote-title { font-size: var(--fs-3xl); }
+  .f51__remote-sub { font-size: var(--fs-xl); }
+
+  .f51--finished { align-items: center; padding: var(--sp-6); }
+  .f51__eyebrow { font-size: var(--fs-md); }
+  .f51__podium, .f51__fin-actions { width: 100%; max-width: 640px; }
+  .f51__podium-row { padding: var(--sp-5); }
+  .f51__podium-rank { font-size: var(--fs-lg); }
+  .f51__podium-name, .f51__podium-pts { font-size: 28px; }
+  .f51__btn { min-height: 64px; font-size: var(--fs-xl); }
+}
+
+/* Tablette couchée : cible sur toute la hauteur à gauche, le reste dans une
+   colonne sous le pouce droit. */
+@media (min-width: 1024px) and (min-height: 600px) and (orientation: landscape) {
+  .f51:not(.f51--finished) {
+    --board: min(65vw, 96svh);
+    gap: clamp(6px, 1.5svh, 12px) var(--sp-4);
+    grid-template-columns: var(--board) minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(72px, 1fr) auto auto auto auto;
+    grid-template-areas:
+      "board header  header"
+      "board player  player"
+      "board scores  scores"
+      "board display display"
+      "board darts   darts"
+      "board confirm confirm"
+      "board toggle  undo";
+  }
+  .f51__player-name { font-size: 36px; }
+  .f51__player-sub { font-size: 20px; }
+  /* Plus il y a de joueurs, plus les lignes se resserrent. */
+  .f51__scores { grid-template-columns: 1fr; grid-auto-rows: minmax(36px, 88px); gap: var(--sp-1); }
+  .f51__row { padding-top: var(--sp-1); padding-bottom: var(--sp-1); }
+  .f51__row-name { font-size: calc(28px - var(--players) * 1.4px); }
+  .f51__row-val { font-size: calc(46px - var(--players) * 3px); }
+  .f51__display-num { font-size: clamp(56px, calc(20svh - var(--players) * 18px), 104px); }
+  .f51__display-hint { font-size: var(--fs-lg); }
+  .f51__display { padding: clamp(4px, 1.2svh, 12px); }
+  .f51__board-dart { padding: clamp(8px, 1.5svh, 12px) var(--sp-2); }
+  .f51__key--confirm { min-height: clamp(56px, 9svh, 84px); }
+  .f51__input-toggle, .f51__undo { min-height: clamp(48px, 7svh, 60px); }
+  .f51__pad { padding: var(--sp-4) 0 0; }
+}

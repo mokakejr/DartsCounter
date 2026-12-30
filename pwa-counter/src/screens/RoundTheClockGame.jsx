@@ -1,9 +1,11 @@
 import { useState, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { initialRoundTheClockState, recordDart, currentTarget, RTC_TARGETS } from '../modes/roundTheClock.js';
+import { BULL } from '../modes/board.js';
 import { postGame } from '../postGame.js';
 import ExitConfirmModal from './ExitConfirmModal.jsx';
 import ElapsedTimer from '../components/ElapsedTimer.jsx';
+import SvgBoard from '../components/SvgBoard.jsx';
 import { censorName } from '../censor.js';
 import './RoundTheClockGame.css';
 
@@ -97,6 +99,14 @@ export default function RoundTheClockGame() {
 
       <div className="rtc__target">
         <span className="rtc__target-val">{currentTarget(game)}</span>
+      </div>
+
+      {/* Vue tablette : la zone à toucher, montrée sur la cible. */}
+      <div className="rtc__board">
+        <SvgBoard
+          interactive={false}
+          highlightTarget={currentTarget(game) === 'BULL' ? BULL : currentTarget(game)}
+        />
       </div>
 
       <p className="rtc__prompt">Cette fléchette a-t-elle touché la cible (n'importe quelle zone) ?</p>

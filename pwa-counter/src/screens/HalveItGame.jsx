@@ -3,15 +3,23 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import {
   HALVEIT_SEQUENCES, roundLabel, initialHalveItState, scoreRound, leader,
 } from '../modes/halveIt.js';
+import { BULL } from '../modes/board.js';
 import { postGame } from '../postGame.js';
 import ExitConfirmModal from './ExitConfirmModal.jsx';
 import ElapsedTimer from '../components/ElapsedTimer.jsx';
+import SvgBoard from '../components/SvgBoard.jsx';
 import EmoteSplash from '../components/EmoteSplash.jsx';
 import ChatOverlay from '../components/ChatOverlay.jsx';
 import Tribunes from '../components/Tribunes.jsx';
 import { useLiveMatch } from '../useLiveMatch.js';
 import { censorName } from '../censor.js';
 import './HalveItGame.css';
+
+function boardHighlight(target) {
+  if (target === 'doubles') return { highlightRing: 'D' };
+  if (target === 'triples') return { highlightRing: 'T' };
+  return { highlightTarget: target === 'bull' ? BULL : target };
+}
 
 export default function HalveItGame() {
   const { state } = useLocation();
@@ -187,7 +195,7 @@ export default function HalveItGame() {
   }
 
   return (
-    <div className="hi">
+    <div className="hi" style={{ '--players': players.length }}>
       <ExitConfirmModal
         open={showExit}
         onConfirm={() => {
@@ -238,6 +246,11 @@ export default function HalveItGame() {
           <span className="hi__target-num">{roundLabel(target)}</span>
         </div>
         <p className="hi__target-label">CIBLE</p>
+      </div>
+
+      {/* Vue tablette : la zone du round, montrée sur la cible. */}
+      <div className="hi__board">
+        <SvgBoard interactive={false} {...boardHighlight(target)} />
       </div>
 
       {/* Current player */}

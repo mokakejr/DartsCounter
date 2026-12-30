@@ -15,22 +15,51 @@
 .svgboard__sector { cursor: pointer; }
 .svgboard__sector path,
 .svgboard__sector circle {
-  transition: filter 0.12s, opacity 0.15s;
+  transition: opacity 0.15s;
 }
 
 /* Assombrissement hors-cible (flow Shanghai, Epic 4.3) */
 .svgboard__sector--dim { opacity: 0.3; pointer-events: none; }
 
-/* Cible du round en rouge fluo pulsant */
-.svgboard__sector--target path,
-.svgboard__sector--target circle {
-  filter: drop-shadow(0 0 6px #ff2d3f) saturate(1.6) brightness(1.25);
+/* Cible du round en rouge fluo pulsant. Lueur en tracés superposés et non en
+   `filter` : Safari (iPhone, iPad) l'ignore à l'intérieur d'un SVG. */
+.svgboard__glow {
+  --glow: #ff2d3f;
+  fill: none;
+  stroke: var(--glow);
+  stroke-linejoin: round;
+  pointer-events: none;
+  animation: svgboard-pulse 1.1s ease-in-out infinite;
 }
-.svgboard__sector--target { animation: svgboard-pulse 1.1s ease-in-out infinite; }
+.svgboard__glow-far { stroke-width: 11px; opacity: 0.2; }
+.svgboard__glow-near { stroke-width: 6px; opacity: 0.35; }
+.svgboard__glow-fill { fill: var(--glow); stroke: none; opacity: 0.3; }
+.svgboard__glow-edge { stroke-width: 2.4px; }
+.svgboard__target-num { pointer-events: none; }
+.svgboard__target-num .svgboard__num { font-size: 15px; }
+.svgboard__label {
+  fill: #fff;
+  stroke: #0d0d10;
+  stroke-width: 2.4px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  font-size: 10px;
+  font-weight: 700;
+}
+/* Plusieurs numéros à viser d'un coup (Killer) : rouge franc, cible éteinte. */
+.svgboard--multi .svgboard__sector--dim { opacity: 0.18; }
+.svgboard--multi .svgboard__glow { animation: none; }
+.svgboard--multi .svgboard__glow-fill { opacity: 0.8; }
 @keyframes svgboard-pulse {
-  50% { opacity: 0.75; }
+  50% { opacity: 0.6; }
 }
-[data-reduce-animations] .svgboard__sector--target { animation: none; }
+[data-reduce-animations] .svgboard__glow { animation: none; }
+
+/* Segment sélectionné (tap 1) */
+.svgboard__glow--picked { --glow: #fff; animation: none; }
+
+/* Numéros conseillés : seulement là où il y a la place (vue tablette). */
+.svgboard__hint { display: none; fill: none; pointer-events: none; }
 
 /* ── Roulette du tirage (Mexicain) ─────────────────────── */
 /* La surbrillance saute de secteur en secteur : aucune transition, sinon
@@ -39,29 +68,31 @@
 .svgboard--spinning .svgboard__sector path,
 .svgboard--spinning .svgboard__sector circle { transition: none; }
 .svgboard--spinning .svgboard__sector--dim { opacity: 0.2; }
-.svgboard--spinning .svgboard__sector--target { animation: none; }
+.svgboard--spinning .svgboard__glow { animation: none; }
 
 /* Arrivée : le secteur tiré jaillit hors de la cible (mise à l'échelle
    depuis le centre), flash blanc, puis reprend la pulsation rouge. */
-.svgboard--landed .svgboard__sector--target {
+.svgboard--landed .svgboard__sector--target,
+.svgboard--landed .svgboard__target-num,
+.svgboard--landed .svgboard__glow {
   transform-box: view-box;
   transform-origin: 50% 50%;
+  animation: svgboard-land 0.65s cubic-bezier(0.2, 1.7, 0.4, 1) both;
+}
+.svgboard--landed .svgboard__glow {
   animation:
     svgboard-land 0.65s cubic-bezier(0.2, 1.7, 0.4, 1) both,
     svgboard-pulse 1.1s ease-in-out 0.65s infinite;
 }
-.svgboard--landed .svgboard__sector--target path,
-.svgboard--landed .svgboard__sector--target circle {
-  animation: svgboard-land-flash 0.9s ease-out both;
-}
+.svgboard--landed .svgboard__glow-fill { animation: svgboard-land-flash 0.9s ease-out both; }
 @keyframes svgboard-land {
   0% { transform: scale(1); }
   40% { transform: scale(1.14); }
   100% { transform: scale(1); }
 }
 @keyframes svgboard-land-flash {
-  0% { filter: brightness(2.6) drop-shadow(0 0 10px #fff); }
-  100% { filter: drop-shadow(0 0 6px #ff2d3f) saturate(1.6) brightness(1.25); }
+  0% { fill: #fff; opacity: 0.95; }
+  100% { opacity: 0.3; }
 }
 
 /* Onde de choc : un anneau part du centre et s'évanouit au bord. */
@@ -79,8 +110,9 @@
   100% { transform: scale(6.5); opacity: 0; }
 }
 [data-reduce-animations] .svgboard--landed .svgboard__sector--target,
-[data-reduce-animations] .svgboard--landed .svgboard__sector--target path,
-[data-reduce-animations] .svgboard--landed .svgboard__sector--target circle,
+[data-reduce-animations] .svgboard--landed .svgboard__target-num,
+[data-reduce-animations] .svgboard--landed .svgboard__glow,
+[data-reduce-animations] .svgboard--landed .svgboard__glow-fill,
 [data-reduce-animations] .svgboard__shock { animation: none; }
 [data-reduce-animations] .svgboard__shock { display: none; }
 
@@ -93,15 +125,8 @@
 .svgboard--muertos.svgboard--spinning .svgboard__sector--dim { opacity: 0.35; }
 .svgboard--muertos .svgboard__bull.svgboard__sector--dim { opacity: 0.85; }
 .svgboard--muertos .svgboard__num { stroke: #1d0b2e; }
-/* Lueur sur le secteur entier (et non par forme) : les motifs restent nets. */
-.svgboard--muertos .svgboard__sector--target path,
-.svgboard--muertos .svgboard__sector--target circle {
-  filter: none;
-  animation: none;
-}
-.svgboard--muertos .svgboard__sector--target {
-  filter: drop-shadow(0 0 5px #ffb52e) drop-shadow(0 0 2px #ffd23c);
-}
+.svgboard--muertos .svgboard__glow:not(.svgboard__glow--picked) { --glow: #ffc53d; }
+.svgboard--muertos .svgboard__target-num .svgboard__num { fill: #ffd23c; }
 .svgboard--muertos .svgboard__shock { stroke: #ffb52e; }
 .muertos__eye { transform-box: fill-box; transform-origin: center; }
 .svgboard--spinning .muertos__eye { animation: muertos-eye 0.7s linear infinite; }
@@ -117,11 +142,39 @@
 [data-reduce-animations] .muertos__eye { animation: none; }
 [data-reduce-animations] .muertos__petal { display: none; }
 
-/* Segment sélectionné (tap 1) */
-.svgboard__sector--picked path,
-.svgboard__sector--picked circle {
-  filter: brightness(1.6) drop-shadow(0 0 5px #fff);
+/* ── Thème d'hiver (autres jeux, décembre → mars) ──────── */
+.svgboard--hiver .svgboard__svg { position: relative; overflow: visible; }
+.svgboard--hiver:not(.svgboard--multi) .svgboard__sector--dim { opacity: 0.3; }
+.svgboard--hiver:not(.svgboard--multi) .svgboard__glow-fill { opacity: 0.5; }
+.svgboard--hiver .svgboard__num { stroke: #0a1c33; }
+.hiver__decor { pointer-events: none; }
+.hiver__snow {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
 }
+/* Chaque flocon est en haut d'une colonne de la hauteur de la cible : 100 %
+   de translation = une traversée complète. */
+.hiver__snow i {
+  position: absolute;
+  top: -2%;
+  height: 100%;
+  animation: hiver-fall linear infinite;
+}
+.hiver__snow i::before {
+  content: '';
+  display: block;
+  padding-top: 100%;
+  border-radius: 50%;
+  background: #fff;
+  opacity: 0.85;
+}
+@keyframes hiver-fall {
+  50% { transform: translate3d(var(--drift), 50%, 0); }
+  100% { transform: translate3d(0, 103%, 0); }
+}
+[data-reduce-animations] .hiver__snow { display: none; }
 
 .svgboard__num {
   fill: #ffffff;
@@ -182,4 +235,22 @@
   40% { transform: translate(-3px, 1px); }
   60% { transform: translate(2px, 2px); }
   80% { transform: translate(-1px, -1px); }
+}
+
+/* ── Vue tablette ───────────────────────────────────────── */
+@media (min-width: 768px) and (min-height: 600px) {
+  .svgboard__hint { display: block; stroke: #34d399; stroke-width: 1.8px; stroke-linejoin: round; }
+  .svgboard__sector--hint .svgboard__num { fill: #34d399; }
+
+  .svgboard__picker {
+    display: flex;
+    gap: var(--sp-2);
+    padding: var(--sp-2);
+    background: rgba(10, 10, 14, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 18px;
+    z-index: 5;
+  }
+  .svgboard__pick { min-width: 80px; min-height: 80px; border-radius: 14px; font-size: 28px; }
+  .svgboard__pick--x { min-width: 56px; }
 }

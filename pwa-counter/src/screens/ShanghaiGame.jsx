@@ -335,7 +335,7 @@ export default function ShanghaiGame() {
   }
 
   return (
-    <div className="sg">
+    <div className="sg" style={{ '--players': players.length, '--list-rows': Math.ceil(players.length / 3) }}>
       <ExitConfirmModal
         open={showExit}
         onConfirm={() => {
@@ -466,7 +466,7 @@ export default function ShanghaiGame() {
       {/* Live turn score */}
       <div className="sg__turn-pts">
         {darts.length > 0
-          ? <span>+{turnPts} pt{turnPts !== 1 ? 's' : ''} ce tour</span>
+          ? <span>+{turnPts} pt{turnPts !== 1 ? 's' : ''}<span className="sg__turn-unit"> ce tour</span></span>
           : <span className="sg__turn-hint">Tap pour lancer</span>
         }
       </div>

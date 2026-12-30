@@ -7,23 +7,16 @@
 /* Place pour les pétales, qui dépassent de la cible. */
 .mex .sg__target-label { margin-top: 9px; }
 
-/* Rappels latéraux : « ? » qui clignote pendant le tirage, puis le chiffre
-   jaillit à l'arrivée. Le translateY(-50%) de .sg__board-flank est repris
-   dans chaque image clé. */
-.mex__flank--spin {
-  color: var(--muted);
-  animation: mex-flank-blink 0.3s steps(2) infinite;
-}
+/* Rappels latéraux : les chiffres défilent en gris pendant le tirage, puis le
+   chiffre tiré jaillit à l'arrivée. Le translateY(-50%) de .sg__board-flank
+   est repris dans chaque image clé (0 quand le numéro est dans la grille). */
+.mex__flank--spin { color: var(--muted); }
 .mex__flank--pop { animation: mex-flank-pop 0.55s cubic-bezier(0.2, 1.7, 0.4, 1) both; }
-@keyframes mex-flank-blink {
-  50% { opacity: 0.35; }
-}
 @keyframes mex-flank-pop {
-  0% { transform: translateY(-50%) scale(0.2); opacity: 0; }
-  60% { transform: translateY(-50%) scale(1.35); opacity: 1; }
-  100% { transform: translateY(-50%) scale(1); }
+  0% { transform: translateY(var(--flank-y, -50%)) scale(0.2); opacity: 0; }
+  60% { transform: translateY(var(--flank-y, -50%)) scale(1.35); opacity: 1; }
+  100% { transform: translateY(var(--flank-y, -50%)) scale(1); }
 }
-[data-reduce-animations] .mex__flank--spin,
 [data-reduce-animations] .mex__flank--pop { animation: none; }
 
 /* ── Vies + scores de la manche ───────────────────────── */
@@ -88,3 +81,73 @@
 .mex__recap .sg__btn { max-width: 420px; }
 
 .mex__fin-sub { font-size: 13px; color: var(--muted); margin: 0; text-align: center; }
+
+/* ── Vue tablette ───────────────────────────────────────── */
+/* Mêmes seuils et même grille que ShanghaiGame.css. */
+.mex__papel { display: none; }
+
+@media (min-width: 768px) and (min-height: 600px) {
+  .mex {
+    background:
+      radial-gradient(circle at 50% 30%, rgba(177, 75, 255, 0.22), transparent 55%),
+      radial-gradient(circle at 50% 100%, rgba(255, 46, 136, 0.12), transparent 45%),
+      var(--bg);
+  }
+  .mex .sg__board .svgboard { width: var(--board); }
+  .mex__papel {
+    grid-area: board;
+    display: block;
+    align-self: start;
+    width: 100%;
+    opacity: 0.9;
+    pointer-events: none;
+  }
+
+  .mex__players {
+    grid-area: list;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    grid-auto-rows: minmax(52px, auto);
+    gap: var(--sp-2);
+    margin: 0;
+    overflow-y: auto;
+  }
+  .mex__row { padding: var(--sp-2) var(--sp-4); border-radius: var(--r-md); }
+  .mex__row--active { background: var(--accent-soft); }
+  .mex__row { gap: var(--sp-2); }
+  .mex__row-name { font-size: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mex__row-lives { font-size: 20px; letter-spacing: 0.04em; }
+  .mex__row-pts { font-size: 34px; line-height: 1; }
+  /* Plus petit score de la manche : c'est lui qui perd une vie. */
+  .mex__row--danger { border-color: var(--danger); }
+  .mex__row--danger .mex__row-pts { color: var(--danger); }
+
+  .mex__recap-eyebrow { font-size: var(--fs-lg); }
+  .mex__recap-title { font-size: 56px; }
+  .mex__recap-rows, .mex__recap .sg__btn { max-width: 640px; }
+  .mex__recap-row { padding: var(--sp-4) var(--sp-5); }
+  .mex__recap-name { font-size: 28px; }
+  .mex__recap-pts, .mex__recap-lives { font-size: var(--fs-xl); }
+  .mex__recap .sg__btn { min-height: 72px; font-size: var(--fs-xl); }
+}
+
+@media (min-width: 1024px) and (min-height: 600px) and (orientation: landscape) {
+  .mex {
+    background:
+      radial-gradient(circle at 33% 50%, rgba(177, 75, 255, 0.26), transparent 55%),
+      radial-gradient(circle at 100% 100%, rgba(255, 46, 136, 0.12), transparent 45%),
+      var(--bg);
+  }
+  /* Les pétales dépassent de la cible. */
+  .mex:not(.sg--finished) {
+    --board: min(62vw, 92svh);
+    grid-template-columns: calc(var(--board) + var(--sp-4)) minmax(0, 1fr) minmax(0, 1.7fr);
+  }
+  .mex .sg__board .svgboard { justify-self: start; }
+  .mex__papel { width: var(--board); }
+  .mex__players { grid-template-columns: 1fr; grid-auto-rows: minmax(34px, 84px); gap: var(--sp-1); }
+  .mex__row { padding-top: var(--sp-1); padding-bottom: var(--sp-1); }
+  .mex__row-name { font-size: calc(28px - var(--players) * 1.4px); }
+  .mex__row-lives { font-size: var(--fs-xl); }
+  .mex__row-pts { font-size: min(calc(46px - var(--players) * 3px), calc((100svh - 510px) / var(--players) * 0.72)); }
+}

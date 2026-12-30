@@ -57,28 +57,29 @@
   --cat-7: #FDBA74; /* 11,73 */
   --cat-8: #FF6B6B; /*  7,13 */
 
-  /* ── Cricket — la couleur va aux touches (--ck-1 à 10, de 20 à BED) et au
-   * joueur en cours ; tout le reste est fond, texte ou bande discrète.
+  /* ── Cricket « Lagon » — la couleur va aux touches (--ck-1 à 10, de 20 à
+   * BED, du citron vert à l'océan) et au joueur en cours ; tout le reste est
+   * fond, texte ou bande discrète.
    */
-  --ck-1:  #6FC3FF;
-  --ck-2:  #6FC3FF;
-  --ck-3:  #6FC3FF;
-  --ck-4:  #6FC3FF;
-  --ck-5:  #6FC3FF;
-  --ck-6:  #6FC3FF;
-  --ck-7:  #6FC3FF;
-  --ck-8:  #6FC3FF;
-  --ck-9:  #6FC3FF;
-  --ck-10: #6FC3FF;
-  --ck-text:   #F2F9FF;
-  --ck-soft:   #A9C3DD;
-  --ck-accent: #FF8A6B; /* joueur en cours, bouton principal */
-  --ck-ink:    #0A1B33; /* texte sur l'accent, et fond de l'écran */
-  --ck-check:  #0A1B33; /* coche dans un disque fermé */
+  --ck-1:  #D6F95A;
+  --ck-2:  #AEF17A;
+  --ck-3:  #80E992;
+  --ck-4:  #3FE0A5;
+  --ck-5:  #32D4BD;
+  --ck-6:  #27C6D3;
+  --ck-7:  #1FB8E6;
+  --ck-8:  #45AFEE;
+  --ck-9:  #5CA5F7;
+  --ck-10: #6C9BFF;
+  --ck-text:   #F1FFF8;
+  --ck-soft:   #9CC9C2;
+  --ck-accent: #D6F95A; /* joueur en cours, bouton principal */
+  --ck-ink:    #04242C; /* texte sur l'accent, et fond de l'écran */
+  --ck-check:  #04242C; /* coche dans un disque fermé */
   --ck-row:    rgba(255, 255, 255, 0.05);
   --ck-press:  rgba(255, 255, 255, 0.2);
   --ck-off:    rgba(255, 255, 255, 0.24); /* case vide, part manquante */
-  --ck-bg: radial-gradient(90% 70% at 100% 0%, #17406E, transparent 70%), var(--ck-ink);
+  --ck-bg: radial-gradient(90% 70% at 100% 0%, #0B5C66, transparent 70%), var(--ck-ink);
 
   /* ── Mascottes des gradins — leurs couleurs propres, nulle part ailleurs ── */
   --fan-pink:   #FF4D8D;

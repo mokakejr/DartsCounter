@@ -165,7 +165,16 @@ export default function KillerGame() {
 
   function undo() {
     if (remote || !history.length) return;
-    setGame(history[history.length - 1]);
+    const prev = history[history.length - 1];
+    const back = prev.players[prev.currentPlayer].name;
+    emit({ event: 'MOMENT', kind: 'undo', player: back });
+    emit({
+      event: 'SCORE_UPDATED',
+      scores: Object.fromEntries(prev.players.map(p => [p.name, p.lives])),
+      detail: killerDetail(prev),
+    });
+    emit({ event: 'TURN_CHANGED', player: back });
+    setGame(prev);
     setHistory(h => h.slice(0, -1));
   }
 

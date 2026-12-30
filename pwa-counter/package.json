@@ -8,7 +8,7 @@
     "build": "vite build",
     "lint": "eslint src",
     "preview": "vite preview",
-    "test": "node src/modes/models.test.mjs && node src/modes/board.test.mjs && node src/censor.test.mjs && node src/season.test.mjs",
+    "test": "node src/modes/models.test.mjs && node src/modes/board.test.mjs && node src/censor.test.mjs && node src/season.test.mjs && node src/watch/matchPoint.test.mjs && node src/watch/story.test.mjs",
     "lint:css": "stylelint \"src/**/*.css\" --config ../.stylelintrc.json"
   },
   "dependencies": {

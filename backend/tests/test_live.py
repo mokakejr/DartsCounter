@@ -237,3 +237,104 @@ def test_purge_expired():
     match.last_activity = time.time() - 3 * 3600
     assert live.purge_expired() == 1
     assert live.get_match(match.id) is None
+
+
+# --- Gradins : hype, journal du match, écharpes et paris ----------------------
+
+
+def test_emote_rate_limited_per_sender():
+    """Le délai du client (1 s) est contournable : le serveur tranche."""
+    match = live.create_match("FiftyOne", ["Leo", "Theo"])
+    assert live.check_emote(match, "Bob") is True
+    assert live.check_emote(match, "Bob") is False
+    assert live.check_emote(match, "Carl") is True  # par expéditeur, pas global
+
+
+def test_crowd_hype_fires_at_threshold_then_cools_down():
+    match = live.create_match("FiftyOne", ["Leo", "Theo"])
+    for _ in range(live.HYPE_THRESHOLD - 1):
+        assert live.register_emote(match) is False
+    assert live.register_emote(match) is True
+    assert live.register_emote(match) is False  # même vague : refroidissement
+
+
+def test_crowd_hype_window_slides():
+    match = live.create_match("FiftyOne", ["Leo", "Theo"])
+    old = time.time() - live.HYPE_WINDOW_SECONDS - 1
+    for _ in range(live.HYPE_THRESHOLD):
+        match._emote_times.append(old)
+    assert live.register_emote(match) is False
+    assert len(match._emote_times) == 1
+
+
+def test_crowd_hype_reaches_spectators_only(monkeypatch):
+    monkeypatch.setattr(live, "HYPE_THRESHOLD", 1)
+    with TestClient(app) as client:
+        match = _create(client)
+        with client.websocket_connect(f"/ws/live/{match['id']}?role=player&name=Leo") as leo, \
+             client.websocket_connect(f"/ws/live/{match['id']}?role=spectator&name=Bob") as bob:
+            leo.receive_json(), bob.receive_json()  # STATE
+            assert leo.receive_json()["event"] == "SPECTATORS"
+            bob.send_json({"event": "EMOTE", "emote": "👏"})
+            assert [bob.receive_json()["event"] for _ in range(2)] == ["EMOTE", "CROWD_HYPE"]
+            assert leo.receive_json()["event"] == "EMOTE"
+            bob.send_json({"event": "CHAT_MESSAGE", "message": "allez"})
+            assert leo.receive_json()["event"] == "CHAT_MESSAGE"  # pas de CROWD_HYPE entre les deux
+
+
+def test_late_spectator_gets_the_whole_story():
+    """Le journal permet à un retardataire de tout savoir du match."""
+    with TestClient(app) as client:
+        match = _create(client)
+        url = f"/ws/live/{match['id']}"
+        with client.websocket_connect(f"{url}?role=player&name=Leo") as leo:
+            leo.receive_json()
+            leo.send_json({"event": "SCORE_UPDATED", "scores": {"Leo": 3}, "hit": {"label": "20", "n": 3}})
+            leo.send_json({"event": "MOMENT", "kind": "miss", "player": "Leo"})
+            leo.send_json({"event": "DND", "enabled": False})  # réglage privé, hors journal
+            leo.send_json({"event": "TURN_CHANGED", "player": "Theo"})
+            assert [leo.receive_json()["event"] for _ in range(3)] == ["SCORE_UPDATED", "MOMENT", "TURN_CHANGED"]
+            with client.websocket_connect(f"{url}?role=spectator&name=Bob") as bob:
+                state = bob.receive_json()["match"]
+        assert [e["event"] for e in state["log"]] == ["SCORE_UPDATED", "MOMENT", "TURN_CHANGED"]
+        assert state["log"][0]["hit"] == {"label": "20", "n": 3}
+        assert all("t" in e for e in state["log"])
+        # Le journal est lourd : absent des listes et du snapshot par défaut.
+        assert "log" not in client.get("/live/matches").json()[0]
+        assert "log" in client.get(f"/live/matches/{match['id']}?include=chat").json()
+
+
+def test_fan_picks_a_side_and_leaves():
+    with TestClient(app) as client:
+        match = _create(client)
+        url = f"/ws/live/{match['id']}?role=spectator"
+        with client.websocket_connect(f"{url}&name=Bob") as bob:
+            bob.receive_json()
+            with client.websocket_connect(f"{url}&name=Carl") as carl:
+                carl.receive_json()
+                carl.send_json({"event": "FAN", "avatar": "cactus", "side": "Leo"})
+                assert bob.receive_json()["event"] == "SIDE"
+                fan = bob.receive_json()
+                assert (fan["name"], fan["avatar"], fan["side"], fan["online"]) == ("Carl", "cactus", "Leo", True)
+                # Un joueur inconnu ne change pas de camp, le même camp non plus.
+                carl.send_json({"event": "FAN", "avatar": "pizza", "side": "Personne"})
+                carl.send_json({"event": "FAN", "avatar": "pizza", "side": "Leo"})
+                for _ in range(2):
+                    fan = bob.receive_json()
+                    assert (fan["event"], fan["side"]) == ("FAN", "Leo")
+            assert bob.receive_json()["online"] is False
+        # Il garde sa place au classement même après son départ.
+        snap = client.get(f"/live/matches/{match['id']}?include=chat").json()
+        assert snap["fans"]["Carl"]["side"] == "Leo"
+        assert [e["event"] for e in snap["log"]] == ["SIDE"]
+
+
+def test_one_bet_per_turn():
+    match = live.create_match("FiftyOne", ["Leo", "Theo"])
+    assert live.place_bet(match, "Bob") is True
+    assert live.place_bet(match, "Bob") is False
+    live.apply_player_event(match, "Leo", {"event": "TURN_CHANGED", "player": "Theo"})
+    assert live.place_bet(match, "Bob") is True
+    live.apply_player_event(match, "Leo", {"event": "TURN_CHANGED", "player": "Leo"})
+    live.apply_player_event(match, "Leo", {"event": "MATCH_FINISHED", "winner": "Leo"})
+    assert live.place_bet(match, "Bob") is False

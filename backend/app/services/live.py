@@ -19,11 +19,25 @@ ROLE_PLAYER = "player"
 ROLE_SPECTATOR = "spectator"
 
 # Events players may emit / spectators may emit.
-PLAYER_EVENTS = {"DART_THROWN", "TURN_CHANGED", "SCORE_UPDATED", "MATCH_FINISHED", "DND", "READY"}
-SPECTATOR_EVENTS = {"CHAT_MESSAGE", "EMOTE"}
+PLAYER_EVENTS = {"DART_THROWN", "TURN_CHANGED", "SCORE_UPDATED", "MATCH_FINISHED", "MOMENT", "DND", "READY"}
+SPECTATOR_EVENTS = {"CHAT_MESSAGE", "EMOTE", "FAN", "BET"}
+
+# Le journal du match : ce qu'un spectateur doit rejouer pour tout savoir,
+# même en arrivant en retard. Le serveur ne l'interprète pas.
+LOGGED_EVENTS = {"DART_THROWN", "TURN_CHANGED", "SCORE_UPDATED", "MATCH_FINISHED", "MOMENT", "SIDE", "BET"}
+LOG_MAX_EVENTS = 1500
 
 CHAT_MAX_LEN = 60
 CHAT_COOLDOWN_SECONDS = 3.0
+# Le client attend déjà 1 s entre deux emotes : 0,8 s côté serveur ne gêne
+# que les scripts qui contournent l'interface.
+EMOTE_COOLDOWN_SECONDS = 0.8
+# La jauge de hype : N emotes, tous spectateurs confondus, dans la fenêtre
+# glissante -> la foule est en délire (CROWD_HYPE), puis un refroidissement.
+HYPE_WINDOW_SECONDS = 10.0
+HYPE_THRESHOLD = 8
+HYPE_COOLDOWN_SECONDS = 30.0
+MAX_FANS = 200
 MATCH_TTL_SECONDS = 2 * 3600  # idle matches (suppression définitive)
 STALE_AFTER_SECONDS = 15 * 60  # sans activité de JEU -> clôturé (réversible)
 FINISHED_TTL_SECONDS = 3600  # keep the chat readable for the Vestiaire (14.3)
@@ -69,7 +83,16 @@ class LiveMatch:
     ready: set[str] = field(default_factory=set)
     dnd: set[str] = field(default_factory=set)
     chat: deque = field(default_factory=lambda: deque(maxlen=200))
+    log: deque = field(default_factory=lambda: deque(maxlen=LOG_MAX_EVENTS))
+    # Pseudo -> {avatar, side, online, messages, throws}. Reste après le
+    # départ du spectateur : ses paris comptent toujours au classement.
+    fans: dict[str, dict] = field(default_factory=dict)
     _last_chat: dict[str, float] = field(default_factory=dict)
+    _last_emote: dict[str, float] = field(default_factory=dict)
+    _emote_times: deque = field(default_factory=lambda: deque(maxlen=200))
+    _last_hype: float = 0.0
+    # Ceux qui ont déjà parié sur le tour en cours (un pari par tour).
+    _bettors: set[str] = field(default_factory=set)
     # name -> socket for players; set of sockets for spectators
     player_sockets: dict[str, WebSocket] = field(default_factory=dict)
     spectator_sockets: set = field(default_factory=set)
@@ -156,6 +179,7 @@ def to_dict(match: LiveMatch, include_chat: bool = False) -> dict[str, Any]:
         "remote": match.remote,
         "started": match.started,
         "finished": match.finished,
+        "aborted": match.aborted,
         "scores": match.scores,
         "round": match.round,
         "turn_player": match.turn_player,
@@ -168,6 +192,8 @@ def to_dict(match: LiveMatch, include_chat: bool = False) -> dict[str, Any]:
     }
     if include_chat:
         data["chat"] = list(match.chat)
+        data["fans"] = match.fans
+        data["log"] = list(match.log)
     return data
 
 
@@ -195,6 +221,52 @@ def check_chat(match: LiveMatch, sender: str, message: str) -> str | None:
     return message
 
 
+def check_emote(match: LiveMatch, sender: str) -> bool:
+    """Rate limit par expéditeur. Les emotes ne touchent pas last_activity :
+    seule l'activité de jeu maintient un match en vie."""
+    now = time.time()
+    if now - match._last_emote.get(sender, 0) < EMOTE_COOLDOWN_SECONDS:
+        return False
+    match._last_emote[sender] = now
+    return True
+
+
+def register_emote(match: LiveMatch) -> bool:
+    """Ajoute une emote à la fenêtre glissante. True quand la foule vient de
+    passer en délire (il faut alors diffuser CROWD_HYPE)."""
+    now = time.time()
+    match._emote_times.append(now)
+    while match._emote_times and now - match._emote_times[0] > HYPE_WINDOW_SECONDS:
+        match._emote_times.popleft()
+    if len(match._emote_times) >= HYPE_THRESHOLD and now - match._last_hype > HYPE_COOLDOWN_SECONDS:
+        match._last_hype = now
+        return True
+    return False
+
+
+def record(match: LiveMatch, event: dict) -> None:
+    """Ajoute un événement au journal rejoué par les spectateurs."""
+    if event.get("event") in LOGGED_EVENTS:
+        match.log.append({**event, "t": int(time.time())})
+
+
+def seat_fan(match: LiveMatch, name: str) -> dict | None:
+    """La place d'un spectateur dans les gradins, créée à son arrivée."""
+    if name not in match.fans:
+        if len(match.fans) >= MAX_FANS:
+            return None
+        match.fans[name] = {"avatar": None, "side": None, "online": True, "messages": 0, "throws": 0}
+    return match.fans[name]
+
+
+def place_bet(match: LiveMatch, name: str) -> bool:
+    """Un seul pari par spectateur et par tour, tant que la partie est en cours."""
+    if not match.started or match.finished or name in match._bettors:
+        return False
+    match._bettors.add(name)
+    return True
+
+
 def apply_player_event(match: LiveMatch, sender: str, event: dict) -> bool:
     """Updates the display state from a player delta. Returns False if the
     event should be dropped (e.g. remote match, not this player's turn)."""
@@ -217,6 +289,7 @@ def apply_player_event(match: LiveMatch, sender: str, event: dict) -> bool:
         match.turn_player = event.get("player") or match.turn_player
         match.dart_index = 0
         match.round = int(event.get("round", match.round))
+        match._bettors.clear()
     elif etype == "SCORE_UPDATED":
         scores = event.get("scores") or {}
         match.scores.update({str(k): int(v) for k, v in scores.items()})

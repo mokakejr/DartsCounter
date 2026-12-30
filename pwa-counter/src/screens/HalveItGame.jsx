@@ -154,6 +154,14 @@ export default function HalveItGame() {
   function undo() {
     if (remote || !history.length) return;
     const prev = history[history.length - 1];
+    const back = players[prev.game.currentPlayer];
+    emit({ event: 'MOMENT', kind: 'undo', player: back });
+    emit({
+      event: 'SCORE_UPDATED',
+      scores: Object.fromEntries(players.map((n, i) => [n, prev.game.scores[i]])),
+      round: prev.game.currentRound + 1,
+    });
+    emit({ event: 'TURN_CHANGED', player: back, round: prev.game.currentRound + 1 });
     setGame(prev.game);
     setHistory(h => h.slice(0, -1));
     setInput('');

@@ -196,6 +196,7 @@ export default function FiftyOneGame() {
     // En mode cible, retirer d'abord la dernière fléchette du tour en cours.
     if (inputMode === 'board' && boardDarts.length > 0) {
       setBoardDarts(prev => prev.slice(0, -1));
+      emit({ event: 'MOMENT', kind: 'undo', player: players[player] });
       return;
     }
     // Remote : un tour confirmé est déjà chez l'adversaire — pas d'undo
@@ -203,6 +204,13 @@ export default function FiftyOneGame() {
     if (remote) return;
     if (!history.length) return;
     const prev = history[history.length - 1];
+    const back = players[prev.game.currentPlayer];
+    emit({ event: 'MOMENT', kind: 'undo', player: back });
+    emit({
+      event: 'SCORE_UPDATED',
+      scores: Object.fromEntries(players.map((n, i) => [n, prev.game.fives[i]])),
+    });
+    emit({ event: 'TURN_CHANGED', player: back });
     setGame(prev.game);
     setHistory(h => h.slice(0, -1));
     setInput('');

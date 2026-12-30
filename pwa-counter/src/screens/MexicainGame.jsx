@@ -263,6 +263,17 @@ export default function MexicainGame() {
   function undo() {
     if (remote || !history.length) return;
     const prev = history[history.length - 1];
+    const back = prev.game.players[currentPlayerIndex(prev.game)].name;
+    emit({ event: 'MOMENT', kind: 'undo', player: back });
+    if (prev.game !== game) {
+      emit({
+        event: 'SCORE_UPDATED',
+        scores: livesMap(prev.game),
+        round: prev.game.round + 1,
+        detail: mexDetail(prev.game),
+      });
+      emit({ event: 'TURN_CHANGED', player: back, round: prev.game.round + 1 });
+    }
     setGame(prev.game);
     setDarts(prev.darts);
     setPhase(prev.phase);

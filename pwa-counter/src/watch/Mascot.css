@@ -1,0 +1,24 @@
+.mascot { display: block; width: 100%; height: auto; overflow: visible; }
+
+/* transform-box : chaque morceau tourne autour de lui-même, Safari compris. */
+.mascot__blink,
+.mascot__talk,
+.mascot__tear,
+.mascot__wave { transform-box: fill-box; transform-origin: 50% 50%; }
+
+.mascot__blink { animation: mascot-blink 4.6s infinite; animation-delay: var(--beat, 0s); }
+@keyframes mascot-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
+
+.mascot__talk { transform-origin: 50% 0; animation: mascot-talk 0.26s ease-in-out infinite alternate; }
+@keyframes mascot-talk { from { transform: scaleY(0.35); } to { transform: scaleY(1); } }
+
+.mascot__tear { animation: mascot-tear 0.9s ease-in infinite; }
+@keyframes mascot-tear { from { transform: translateY(-2px); } to { transform: translateY(12px); opacity: 0; } }
+
+.mascot--cheer .mascot__wave,
+.mascot--laugh .mascot__wave { transform-origin: 100% 100%; animation: mascot-wave 0.3s ease-in-out infinite alternate; }
+.mascot--cheer .mascot__wave--right,
+.mascot--laugh .mascot__wave--right { transform-origin: 0 100%; animation-direction: alternate-reverse; }
+@keyframes mascot-wave { from { transform: rotate(-10deg); } to { transform: rotate(10deg); } }
+
+[data-reduce-animations] .mascot * { animation: none; }

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { apiGet } from './api/client.js';
 import { fetchPlayers } from './api/players.js';
 import { censorName } from './censor.js';
+import { FIGHTERS } from './fighters.js';
 import { loadSetup, saveSetup } from './setup.js';
 
 // Deux listes séparées, pour qu'un joueur renommé côté serveur ne laisse pas de
@@ -9,8 +9,11 @@ import { loadSetup, saveSetup } from './setup.js';
 // réponse du serveur (remplacée en entier, gardée pour le hors-ligne).
 const LOCAL_KEY = 'dartsKnownPlayers';
 const SERVER_KEY = 'dartsServerPlayers';
-const read = key => { try { return JSON.parse(localStorage.getItem(key)) ?? []; } catch { return []; } };
-const write = (key, names) => { try { localStorage.setItem(key, JSON.stringify(names)); } catch { /* bonus */ } };
+const GAMES_KEY = 'dartsGamesPlayed'; // parties jouées par prénom, pour garder l'ordre hors-ligne
+const read = (key, empty = []) => { try { return JSON.parse(localStorage.getItem(key)) ?? empty; } catch { return empty; } };
+const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* bonus */ } };
+// Du plus ancien au plus récent : le rang d'un joueur, donc son perso, ne bouge pas.
+const byAge = (a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id);
 
 /** La table (qui joue, réglages) et le carnet de joueurs, pour l'accueil et la
  *  préparation. Chaque changement est gardé aussitôt. */
@@ -19,23 +22,23 @@ export default function useSetup() {
   const [local, setLocal] = useState(() => read(LOCAL_KEY));
   const [server, setServer] = useState(() => read(SERVER_KEY));
   const [profiles, setProfiles] = useState({});
-  const [games, setGames] = useState({}); // parties jouées, pour mettre les habitués devant
+  const [games, setGames] = useState(() => read(GAMES_KEY, {}));
 
   const update = useCallback(patch => setSetup(s => saveSetup({ ...s, ...patch })), []);
 
   useEffect(() => {
     fetchPlayers().then(players => {
-      const names = players.map(p => p.name);
+      const names = [...players].sort(byAge).map(p => p.name);
       setProfiles(Object.fromEntries(players.map(p => [p.name, p])));
       setServer(names);
+      const played = Object.fromEntries(players.map(p => [p.name, p.games_total ?? 0]));
+      setGames(played);
+      write(GAMES_KEY, played);
       write(SERVER_KEY, names);
       // Un joueur supprimé ou renommé quitte la table.
       const known = new Set([...names, ...read(LOCAL_KEY)]);
       setSetup(s => (s.players.every(n => known.has(n)) ? s : saveSetup({ ...s, players: s.players.filter(n => known.has(n)) })));
     }).catch(() => {});
-    apiGet('/stats/leaderboard')
-      .then(rows => setGames(Object.fromEntries(rows.map(r => [r.name, r.games]))))
-      .catch(() => {});
   }, []);
 
   function add(name) {
@@ -44,12 +47,14 @@ export default function useSetup() {
     write(LOCAL_KEY, names);
   }
 
-  const names = [...new Set([...local, ...server, ...setup.players])]
+  const known = [...new Set([...server, ...local, ...setup.players])];
+  // Ceux qui jouent le plus en premier.
+  const names = [...known]
     .sort((a, b) => (games[b] ?? 0) - (games[a] ?? 0) || a.localeCompare(b, 'fr'));
 
   return {
     setup, update, names, add,
     label: name => censorName(profiles[name]?.display_name || name),
-    avatar: name => profiles[name]?.avatar_url,
+    fighter: name => FIGHTERS[Math.max(0, known.indexOf(name)) % FIGHTERS.length],
   };
 }

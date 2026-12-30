@@ -63,8 +63,13 @@ async def get_or_create_player(
 
 
 async def list_players(session: AsyncSession) -> list[PlayerRead]:
+    """Avec le nombre de parties jouées, amicales comprises : le compteur met les
+    habitués en tête du choix des joueurs (le classement, lui, les ignore)."""
     rows = (await session.execute(select(Player).order_by(Player.name))).scalars().all()
-    return [player_to_read(p) for p in rows]
+    totals = dict(
+        (await session.execute(select(GamePlayer.player_id, func.count()).group_by(GamePlayer.player_id))).all()
+    )
+    return [player_to_read(p).model_copy(update={"games_total": totals.get(p.id, 0)}) for p in rows]
 
 
 async def count_games_played(session: AsyncSession, player_id: uuid.UUID) -> int:

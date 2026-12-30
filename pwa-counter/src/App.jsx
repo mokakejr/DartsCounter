@@ -12,7 +12,6 @@ import X01Game from './screens/X01Game.jsx';
 import MexicainGame from './screens/MexicainGame.jsx';
 import WatchGame from './screens/WatchGame.jsx';
 import RemoteLobby from './screens/RemoteLobby.jsx';
-import Choix from './screens/maquettes/Choix.jsx';
 import TournamentAttempt from './screens/TournamentAttempt.jsx';
 
 export default function App() {
@@ -34,7 +33,6 @@ export default function App() {
       <Route path="/watch/:matchId" element={<WatchGame />} />
       <Route path="/lobby/:matchId" element={<RemoteLobby />} />
       <Route path="/essai/:tournamentId" element={<TournamentAttempt />} />
-      <Route path="/maquettes/joueurs/:vue" element={<Choix />} />
       <Route path="*" element={<PlayHome />} />
     </Routes>
   );

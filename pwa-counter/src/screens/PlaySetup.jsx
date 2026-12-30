@@ -27,7 +27,7 @@ export default function PlaySetup() {
   const navigate = useNavigate();
   const { state } = useLocation();
   const game = gameOf(state?.mode);
-  const { setup, update, names, add, label, avatar } = useSetup();
+  const { setup, update, names, add, label, fighter } = useSetup();
   const [picking, setPicking] = useState(false);
   const [remote, setRemote] = useState(false);
   const [launching, setLaunching] = useState(false);
@@ -101,7 +101,7 @@ export default function PlaySetup() {
           <ol>
             {players.map((p, i) => (
               <li key={p}>
-                <Face label={label(p)} avatar={avatar(p)} seat={i} />
+                <Face fighter={fighter(p)} seat={i} />
                 <span>{label(p)}</span>
                 {!game.solo && <button aria-label={`Retirer ${label(p)}`} onClick={() => seat(players.filter(n => n !== p))}>✕</button>}
               </li>
@@ -134,7 +134,7 @@ export default function PlaySetup() {
           players={players}
           names={names}
           label={label}
-          avatar={avatar}
+          fighter={fighter}
           single={game.solo}
           onChange={seat}
           onAdd={add}

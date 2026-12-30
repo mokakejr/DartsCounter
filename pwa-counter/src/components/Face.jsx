@@ -1,12 +1,11 @@
+import { fighterImage } from '../fighters.js';
 import './Face.css';
 
-/** La pastille d'un joueur : sa photo ou son initiale, à la couleur de sa place
- *  (0 = premier à jouer). Sans place, elle reste neutre. */
-export default function Face({ label, avatar, seat }) {
-  const style = seat >= 0 ? { '--seat': `var(--cat-${(seat % 8) + 1})` } : undefined;
+/** La tête du perso d'un joueur, à la couleur de sa place (0 = premier à jouer). */
+export default function Face({ fighter, seat }) {
   return (
-    <span className={`face${seat >= 0 ? ' face--on' : ''}`} style={style} aria-hidden="true">
-      {avatar ? <img src={avatar} alt="" /> : [...label][0]?.toUpperCase()}
+    <span className="face" style={{ '--seat': `var(--cat-${(seat % 8) + 1})` }} aria-hidden="true">
+      <img src={fighterImage(fighter)} alt="" />
     </span>
   );
 }

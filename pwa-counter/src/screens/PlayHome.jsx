@@ -26,7 +26,7 @@ function quickStart() {
 export default function PlayHome() {
   const navigate = useNavigate();
   const { state } = useLocation();
-  const { setup, update, names, add, label, avatar } = useSetup();
+  const { setup, update, names, add, label, fighter } = useSetup();
   const [picking, setPicking] = useState(false);
   const [hero, setHero] = useState(state?.from); // la brique qui se transforme en en-tête
   const [quick] = useState(quickStart);
@@ -52,7 +52,7 @@ export default function PlayHome() {
       <button className="home__team" onClick={() => setPicking(true)}>
         {players.length > 0 && (
           <span className="home__faces">
-            {players.map((p, i) => <Face key={p} label={label(p)} avatar={avatar(p)} seat={i} />)}
+            {players.map((p, i) => <Face key={p} fighter={fighter(p)} seat={i} />)}
           </span>
         )}
         <span className="home__names">
@@ -91,7 +91,7 @@ export default function PlayHome() {
           players={players}
           names={names}
           label={label}
-          avatar={avatar}
+          fighter={fighter}
           onChange={list => update({ players: list })}
           onAdd={add}
           onClose={() => setPicking(false)}

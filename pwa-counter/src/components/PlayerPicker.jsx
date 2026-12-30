@@ -1,66 +1,73 @@
-import { useState } from 'react';
-import Face from './Face.jsx';
-import Sheet from './Sheet.jsx';
+import { useEffect, useState } from 'react';
+import FighterCard from './FighterCard.jsx';
 import './PlayerPicker.css';
 
 const MAX_NAME = 20;
 const plain = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
-/** Qui joue ? On touche les visages dans l'ordre de jeu ; un nom inconnu
+/** Qui joue ? On touche les cartes dans l'ordre de jeu ; un nom inconnu
  *  s'ajoute depuis la recherche. `single` : un seul joueur (jeux en solo). */
-export default function PlayerPicker({ players, names, label, avatar, single = false, onChange, onAdd, onClose }) {
+export default function PlayerPicker({ players, names, label, fighter, single = false, onChange, onAdd, onClose }) {
   const [search, setSearch] = useState('');
   const q = search.trim();
   const shown = q ? names.filter(n => plain(label(n)).includes(plain(q)) || plain(n).includes(plain(q))) : names;
   const canAdd = q && !names.some(n => plain(n) === plain(q));
+
+  useEffect(() => {
+    const esc = e => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  }, [onClose]);
 
   function toggle(name) {
     if (players.includes(name)) onChange(players.filter(n => n !== name));
     else onChange(single ? [name] : [...players, name]);
     setSearch('');
   }
+  function create() {
+    onAdd(q);
+    toggle(q);
+  }
+  // Entrée prend le seul joueur trouvé ; elle ne crée quelqu'un que si personne ne correspond.
   function submit(e) {
     e.preventDefault();
-    if (canAdd) onAdd(q);
-    const name = canAdd ? q : shown.length === 1 ? shown[0] : null;
-    if (name) toggle(name);
+    if (shown.length === 1) toggle(shown[0]);
+    else if (canAdd && !shown.length) create();
   }
 
   return (
-    <Sheet
-      title="Qui joue ?"
-      action={players.length > 0 && <button className="sheet__action" onClick={() => onChange([])}>Vider</button>}
-      onClose={onClose}
-    >
-      <form className="picker__search" onSubmit={submit}>
-        <input
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-          placeholder="Chercher ou ajouter un nom"
-          aria-label="Chercher ou ajouter un nom"
-          maxLength={MAX_NAME}
-          autoComplete="off"
-          autoCorrect="off"
-          spellCheck={false}
-        />
-        {canAdd && <button type="submit">Ajouter</button>}
-      </form>
-      <ul className="picker__faces">
+    <section className={`picker${players.length && !q ? '' : ' picker--open'}`} role="dialog" aria-modal="true" aria-label="Qui joue ?">
+      <header>
+        <h2>Qui joue ?</h2>
+        <form role="search" onSubmit={submit}>
+          <input
+            type="search"
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            placeholder={names.length ? 'Chercher un joueur' : 'Ajouter un joueur'}
+            aria-label="Chercher ou ajouter un joueur"
+            maxLength={MAX_NAME}
+            autoFocus={!names.length}
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+          />
+          {canAdd && <button type="button" onClick={create}>Ajouter</button>}
+        </form>
+        {players.length > 0 && <button className="picker__clear" onClick={() => onChange([])}>Vider</button>}
+      </header>
+      <ul>
         {shown.map(name => {
           const seat = players.indexOf(name);
           return (
             <li key={name}>
-              <button aria-pressed={seat >= 0} onClick={() => toggle(name)}>
-                <Face label={label(name)} avatar={avatar(name)} seat={seat} />
-                {seat >= 0 && !single && <b>{seat + 1}</b>}
-                <span>{label(name)}</span>
-              </button>
+              <FighterCard name={label(name)} fighter={fighter(name)} seat={seat} tag={single ? 'Joue' : `Joueur ${seat + 1}`} onToggle={() => toggle(name)} />
             </li>
           );
         })}
       </ul>
-      {!shown.length && <p className="picker__none">{q ? 'Personne à ce nom pour l’instant.' : 'Écris un premier nom pour commencer.'}</p>}
-      <button className="u-go" onClick={onClose}>C’est bon</button>
-    </Sheet>
+      {!shown.length && <p>{q ? `Personne à ce nom. Touche « Ajouter » pour créer ${q}.` : 'Écris un premier nom pour commencer.'}</p>}
+      <button className="u-go" onClick={onClose}>{players.length > 1 ? `C’est bon, on est ${players.length}` : 'C’est bon'}</button>
+    </section>
   );
 }

@@ -1,0 +1,39 @@
+/* --slant : le décalage entre le haut et le bas de la carte ; --card-h : sa hauteur. */
+.fighter {
+  --shape: polygon(var(--slant) 0, 100% 0, calc(100% - var(--slant)) 100%, 0 100%);
+  --edge: 2px;
+  --seat: color-mix(in srgb, var(--text) 30%, var(--bg));
+  position: relative;
+  width: calc(100% + var(--slant) - 6px);
+  height: var(--card-h);
+}
+.fighter--on { --edge: 5px; }
+.fighter > button { position: absolute; inset: 0; z-index: 3; padding: 0; border: none; background: none; clip-path: var(--shape); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.fighter__glow, .fighter__card, .fighter__card::before { position: absolute; inset: 0; }
+.fighter--on .fighter__glow { filter: drop-shadow(0 0 7px var(--seat)); }
+.fighter__card { clip-path: var(--shape); background: var(--seat); }
+/* Le filet clair au cœur du néon. */
+.fighter--on .fighter__card::before { content: ''; inset: 2.5px; clip-path: var(--shape); background: color-mix(in srgb, var(--seat) 25%, var(--text)); }
+.fighter > button:focus-visible ~ .fighter__glow .fighter__card { background: var(--text); }
+.fighter__inner { position: absolute; inset: var(--edge); overflow: hidden; clip-path: var(--shape); background: linear-gradient(var(--bg) 4%, var(--seat)); }
+.fighter img { position: absolute; left: 50%; top: 46%; width: 116%; max-width: none; transform: translate(-47%, -50%); pointer-events: none; }
+/* Seule la main et la fléchette passent devant le cadre. */
+.fighter .fighter__pop { clip-path: inset(12% 64% 42% 0); }
+.fighter em { position: absolute; inset: auto 0 0; height: var(--tag-h); padding-right: var(--slant); border-top: 2px solid var(--bg); background: var(--text); color: var(--bg); font: 400 calc(var(--tag-h) * 0.68)/var(--tag-h) var(--font-display); text-align: center; text-transform: uppercase; letter-spacing: 0.4px; }
+.fighter b {
+  position: absolute;
+  left: calc(var(--slant) * 0.24 + 5px);
+  bottom: 7px;
+  z-index: 2;
+  color: var(--text);
+  font: 400 clamp(11px, calc(185cqw / var(--len)), var(--name))/1 var(--font-display);
+  text-transform: uppercase;
+  white-space: nowrap;
+  -webkit-text-stroke: 0.2em var(--bg);
+  paint-order: stroke fill;
+  pointer-events: none;
+}
+.fighter--on b { bottom: calc(var(--tag-h) + 9px); }
+.fighter--on { animation: fighter-in 0.28s var(--ease-out); }
+@keyframes fighter-in { 0% { transform: scale(0.94); filter: brightness(2); } 60% { transform: scale(1.04); } 100% { transform: none; } }
+[data-reduce-animations] .fighter--on { animation: none; }

@@ -1,20 +1,51 @@
-.picker__search { display: flex; flex-shrink: 0; gap: var(--sp-2); }
-.picker__search input { flex: 1; min-width: 0; min-height: 52px; padding: 0 var(--sp-4); border: none; border-radius: var(--r-md); background: color-mix(in srgb, var(--u-text) 12%, transparent); color: var(--u-text); font: inherit; font-size: 16px; }
-.picker__search input::placeholder { color: var(--u-soft); }
-.picker__search button { padding: 0 var(--sp-4); border: none; border-radius: var(--r-md); background: var(--u-accent); color: var(--u-ink); font-size: var(--fs-md); font-weight: 600; }
+/* Plein écran, aux couleurs du jeu qui l'ouvre. */
+.picker {
+  --slant: 30px;
+  --card-h: 128px;
+  --tag-h: 21px;
+  --name: 21px;
+  --side: var(--sp-3);
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: flex;
+  flex-direction: column;
+  padding-top: env(safe-area-inset-top);
+  background: radial-gradient(120% 80% at 50% 0%, var(--u-glow), transparent), var(--u-ground);
+  color: var(--u-text);
+  animation: picker-in 0.22s var(--ease-out);
+}
+@keyframes picker-in { from { opacity: 0; transform: translateY(24px); } }
+[data-reduce-animations] .picker { animation: none; }
+.picker > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-1) var(--sp-4); padding: var(--sp-2) var(--sp-4) 0; }
+.picker h2 { margin: 0; font: 400 34px/48px var(--font-display); text-transform: uppercase; }
+.picker__clear { min-height: var(--tap-min); padding: 0; border: none; background: none; color: inherit; font: 600 var(--fs-md)/1 var(--font-body); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.picker form { display: flex; order: 1; flex: 1 0 100%; gap: var(--sp-2); }
+.picker input { flex: 1; min-width: 0; min-height: var(--tap-min); padding: 0 var(--sp-4); border: none; border-radius: var(--r-md); background: color-mix(in srgb, var(--u-text) 14%, transparent); color: var(--u-text); font: 400 16px/1 var(--font-body); color-scheme: dark; appearance: none; }
+.picker input::placeholder { color: var(--u-soft); opacity: 1; }
+.picker form button { padding: 0 var(--sp-4); border: none; border-radius: var(--r-md); background: var(--u-accent); color: var(--u-ink); font: 600 var(--fs-md)/1 var(--font-body); }
 
-.picker__faces { --face: 62px; display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: var(--sp-3) var(--sp-1); min-height: 100px; padding: 4px 0; overflow-y: auto; overscroll-behavior: contain; }
-.picker__faces button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; padding: 0; border: none; background: none; }
-.picker__faces .face { transition: transform 0.15s var(--ease-out); }
-.picker__faces button:active .face { transform: scale(0.9); }
-.picker__faces span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm); font-weight: 600; color: var(--u-soft); }
-.picker__faces [aria-pressed="true"] span:last-child { color: var(--u-text); }
-/* L'ordre de jeu, posé sur la pastille. */
-.picker__faces b { position: absolute; top: -4px; left: calc(50% + 14px); display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--u-text); color: var(--u-ground); font: 400 14px/1 var(--font-display); }
-.picker__none { color: var(--u-soft); font-size: var(--fs-md); }
+.picker ul { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: start; gap: 9px 0; min-height: 0; margin: 0; padding: var(--sp-3) calc(var(--side) + var(--slant) - 6px) var(--sp-4) var(--side); overflow: hidden auto; overscroll-behavior: contain; list-style: none; }
+.picker ul:empty { display: none; }
+.picker li { container-type: inline-size; }
+/* Personne de choisi, ou une recherche en cours : tout le monde est en couleur.
+   Sinon, ceux qui ne jouent pas passent en gris. */
+.picker:not(.picker--open) .fighter:not(.fighter--on) img { filter: grayscale(1) brightness(0.72); }
+.picker:not(.picker--open) .fighter:not(.fighter--on) b { color: color-mix(in srgb, var(--text) 78%, var(--bg)); }
+.picker > p { flex: 1; margin: 0; padding: var(--sp-3) var(--sp-4); color: var(--u-soft); font-size: var(--fs-md); }
+.picker > .u-go { width: auto; margin: var(--sp-2) var(--sp-4) calc(var(--sp-3) + env(safe-area-inset-bottom)); }
 
 @media (min-width: 768px) and (min-height: 600px) {
-  .picker__faces { --face: 76px; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: var(--sp-4) var(--sp-2); }
-  .picker__faces b { left: calc(50% + 20px); }
-  .picker__faces span:last-child { font-size: var(--fs-md); }
+  .picker { --slant: 48px; --card-h: 206px; --tag-h: 30px; --name: 32px; --side: var(--sp-5); }
+  .picker > header { padding: var(--sp-4) var(--sp-6) 0; }
+  .picker h2 { font-size: 44px; }
+  .picker__clear { font-size: var(--fs-lg); }
+  .picker form { order: 0; flex: 0 1 420px; margin-left: auto; }
+  .picker > header { flex-wrap: nowrap; }
+  .picker ul { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: var(--sp-3); }
+  .picker > .u-go { margin-inline: var(--sp-6); }
+}
+@media (min-width: 1024px) and (min-height: 600px) and (orientation: landscape) {
+  .picker { --slant: 60px; --card-h: 268px; --tag-h: 34px; --name: 36px; }
+  .picker ul { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }

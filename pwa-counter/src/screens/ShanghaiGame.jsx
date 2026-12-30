@@ -221,6 +221,17 @@ export default function ShanghaiGame() {
   function undo() {
     if (!history.length || !myTurn) return;
     const prev = history[history.length - 1];
+    const back = players[prev.game.currentPlayer];
+    emit({ event: 'MOMENT', kind: 'undo', player: back });
+    if (prev.game !== game) {
+      emit({
+        event: 'SCORE_UPDATED',
+        scores: Object.fromEntries(players.map((n, i) => [n, totalScore(prev.game, i)])),
+        round: prev.game.currentRound + 1,
+        detail: { kind: 'shanghai', board: prev.game.scores },
+      });
+      emit({ event: 'TURN_CHANGED', player: back, round: prev.game.currentRound + 1 });
+    }
     setGame(prev.game);
     setDarts(prev.darts);
     setPending(prev.pending);

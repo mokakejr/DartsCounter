@@ -85,6 +85,8 @@ async def live_room(
 ) -> None:
     match = live.get_match(match_id)
     if match is None:
+        # Accept first: a refused handshake reaches the browser as a bare 1006.
+        await websocket.accept()
         await websocket.close(code=4404)
         return
     if role not in (live.ROLE_PLAYER, live.ROLE_SPECTATOR):
@@ -98,6 +100,9 @@ async def live_room(
         match.player_sockets[name] = websocket
     else:
         match.spectator_sockets.add(websocket)
+        fan = live.seat_fan(match, name)
+        if fan is not None:
+            fan["online"] = True
         # Players only ("3 personnes aux gradins") — keeps the joining
         # spectator's frame order deterministic: STATE first.
         await live.broadcast(
@@ -130,6 +135,7 @@ async def live_room(
                 else:
                     # Game deltas go to everyone (players need the handover,
                     # spectators the show).
+                    live.record(match, payload)
                     await live.broadcast(match, payload)
                     # Abandon explicite (le joueur quitte l'écran de jeu) :
                     # aucune partie ne sera enregistrée, on referme le fil.
@@ -142,7 +148,14 @@ async def live_room(
                     if message is None:
                         await websocket.send_json({"event": "CHAT_REJECTED", "reason": "rate_limit"})
                         continue
-                    entry = {"sender_id": name, "message": message, "timestamp": int(time.time())}
+                    fan = match.fans.get(name, {})
+                    fan["messages"] = fan.get("messages", 0) + 1
+                    entry = {
+                        "sender_id": name,
+                        "avatar": fan.get("avatar"),
+                        "message": message,
+                        "timestamp": int(time.time()),
+                    }
                     match.chat.append(entry)
                     # Décision produit (recette Théo) : le chat s'affiche aussi
                     # chez les joueurs — en overlay fugace — sauf Mode Focus.
@@ -152,6 +165,10 @@ async def live_room(
                         respect_dnd=True,
                     )
                 elif etype == "EMOTE":
+                    if not live.check_emote(match, name):
+                        continue
+                    if name in match.fans:
+                        match.fans[name]["throws"] += 1
                     emote = str(data.get("emote", ""))[:8]
                     # Players in Focus mode (DND) are skipped (12.2).
                     await live.broadcast(
@@ -159,6 +176,33 @@ async def live_room(
                         {"event": "EMOTE", "match_id": match.id, "sender_id": name, "emote": emote},
                         respect_dnd=True,
                     )
+                    if live.register_emote(match):
+                        await live.broadcast(
+                            match, {"event": "CROWD_HYPE", "match_id": match.id}, to_players=False
+                        )
+                elif etype == "FAN":
+                    fan = live.seat_fan(match, name)
+                    if fan is None:
+                        continue
+                    fan["avatar"] = str(data.get("avatar") or "")[:16] or None
+                    side = data.get("side")
+                    if side in match.players and side != fan["side"] and not match.finished:
+                        fan["side"] = side
+                        payload = {"event": "SIDE", "match_id": match.id, "sender_id": name, "side": side}
+                        live.record(match, payload)
+                        await live.broadcast(match, payload, to_players=False)
+                    await _broadcast_fan(match, name)
+                elif etype == "BET":
+                    if not live.place_bet(match, name):
+                        continue
+                    payload = {
+                        "event": "BET",
+                        "match_id": match.id,
+                        "sender_id": name,
+                        "choice": str(data.get("choice", ""))[:16],
+                    }
+                    live.record(match, payload)
+                    await live.broadcast(match, payload, to_players=False)
             # Anything else: silently dropped (role segregation, 11.1).
     except WebSocketDisconnect:
         pass
@@ -174,6 +218,17 @@ async def live_room(
                 asyncio.create_task(_finish_if_abandoned(match))
         else:
             match.spectator_sockets.discard(websocket)
+            if name in match.fans:
+                match.fans[name]["online"] = False
+                await _broadcast_fan(match, name)
+
+
+async def _broadcast_fan(match, name: str) -> None:
+    await live.broadcast(
+        match,
+        {"event": "FAN", "match_id": match.id, "name": name, **match.fans[name]},
+        to_players=False,
+    )
 
 
 async def _finish_if_abandoned(match, grace_seconds: int = 60) -> None:

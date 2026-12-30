@@ -187,7 +187,7 @@ export default function PlaySetup() {
         players: selected,
         variant,
         // Une partie amicale ne déclenche pas d'annonce de début côté webhook.
-        options: { isCasual },
+        options: { isCasual, lives },
       });
       liveId = live?.id ?? null;
     }

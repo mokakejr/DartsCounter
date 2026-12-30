@@ -1,0 +1,94 @@
+/* Tableau de Cricket partagé (partie et gradins). L'écran qui l'accueille lui
+   donne une hauteur ; tout le reste s'en déduit. */
+.ckb {
+  --gap: 4px;
+  /* Les lignes se calent sur la hauteur disponible (cqh). En dessous de
+     --row-min (28 px) elles ne rétrécissent plus et le tableau défile : sur une fenêtre
+     courte, BULL/DOUBLE/TRIPLE/BED doivent rester atteignables. */
+  container-type: size;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.ckb__table {
+  /* 44 px : les noms et le filet du Super Cricket. +1 ligne : les points. */
+  --row: max(var(--row-min, 28px), calc((100cqh - 44px - var(--gap) * (var(--rows) + 4)) / (var(--rows) + 1)));
+  --mark: min(calc(var(--row) * 0.66), calc(48cqw / var(--players)), 60px);
+  width: 100%;
+  height: 100%;
+  border-collapse: separate;
+  border-spacing: 0 var(--gap);
+  table-layout: fixed;
+  font-family: var(--font-display);
+  line-height: 1;
+}
+/* Safari < 16 ne connaît pas cqh : tailles fixes, le tableau défile. */
+@supports not (height: 1cqh) {
+  .ckb__table { --row: 44px; --mark: 30px; }
+}
+
+/* Le nom et, juste dessous, les points. */
+.ckb__corner { width: 15%; }
+.ckb__name {
+  padding: 0 3px;
+  font-size: clamp(12px, calc(12cqw / var(--players)), 22px);
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  color: var(--ck-soft);
+}
+.ckb__name span {
+  display: block;
+  padding: 6px 2px 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ckb__pts {
+  height: calc(var(--row) * 0.9);
+  padding: 0;
+  text-align: center;
+  vertical-align: middle;
+  font-size: min(calc(var(--row) * 0.72), calc(30cqw / var(--players)), 52px);
+  color: var(--ck-text);
+}
+.ckb__name--active,
+.ckb__pts--active { color: var(--ck-accent); }
+
+/* Une ligne = une bande discrète. La couleur va aux touches, pas au décor. */
+.ckb__label {
+  padding: 0;
+  text-align: center;
+  vertical-align: middle;
+  white-space: nowrap;
+  font-size: clamp(14px, calc(var(--row) * 0.5), 38px);
+  font-weight: 400;
+  color: var(--ck-text);
+  background: var(--ck-row);
+  border-radius: 14px 0 0 14px;
+}
+.ckb__label--word { font-size: max(12px, min(calc(var(--row) * 0.38), 4.2cqw, 26px)); }
+.ckb__cell {
+  --mark-on: var(--row-color);
+  --mark-off: var(--ck-off);
+  --mark-check: var(--ck-check);
+  height: var(--row);
+  padding: 0;
+  vertical-align: middle;
+  background: var(--ck-row);
+}
+.ckb__cell:last-child { border-radius: 0 14px 14px 0; }
+
+/* Fermé par tout le monde : la ligne disparaît presque. */
+.ckb__row--closed .ckb__label,
+.ckb__row--closed .ckb__cell { background: none; }
+.ckb__row--closed .ckb__label { opacity: 0.3; }
+.ckb__row--closed .cmark { opacity: 0; }
+
+/* Super Cricket : un espace sépare DOUBLE / TRIPLE / BED des numéros. */
+.ckb__divider td { height: 4px; padding: 0; }
+
+.ckb__cell--tappable { cursor: pointer; transition: background 0.15s; }
+.ckb__cell--tappable:active { background: var(--ck-press); transition: none; }
+
+@media (min-width: 768px) and (min-height: 600px) {
+  .ckb { --gap: 6px; }
+}

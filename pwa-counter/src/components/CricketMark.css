@@ -4,29 +4,30 @@
   height: var(--mark);
   margin-inline: auto;
 }
+.cmark__none { fill: var(--mark-off); }
 .cmark__part {
   fill: none;
   stroke: var(--mark-off);
-  stroke-width: 18;
-  transition: stroke 0.2s;
+  stroke-width: 15;
+  opacity: 0.45;
 }
-.cmark__part--on { stroke: var(--mark-on); }
+.cmark__part--on { stroke: var(--mark-on); opacity: 1; }
 
 .cmark__closed { transform-origin: 50px 50px; animation: cmark-close 0.3s ease-out; }
 .cmark__closed circle { fill: var(--mark-on); }
 .cmark__closed path {
   fill: none;
   stroke: var(--mark-check);
-  stroke-width: 7;
+  stroke-width: 11;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 @keyframes cmark-close {
   from { transform: scale(0.2); opacity: 0; }
-  70%  { transform: scale(1.2); opacity: 1; }
+  70%  { transform: scale(1.15); opacity: 1; }
   to   { transform: scale(1); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cmark__part { transition: none; }
   .cmark__closed { animation: none; }
 }
+[data-reduce-animations] .cmark__closed { animation: none; }

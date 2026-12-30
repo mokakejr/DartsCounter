@@ -218,6 +218,7 @@ export default function X01Game() {
   function undo() {
     if (inputMode === 'board' && boardDarts.length > 0) {
       setBoardDarts(prev => prev.slice(0, -1));
+      emit({ event: 'MOMENT', kind: 'undo', player: players[player] });
       return;
     }
     if (inputMode === 'pad' && input) {
@@ -227,6 +228,18 @@ export default function X01Game() {
     // Remote : un tour confirmé est déjà chez l'adversaire (13.2).
     if (remote || !history.length) return;
     const prev = history[history.length - 1];
+    const back = players[prev.game.currentPlayer];
+    emit({ event: 'MOMENT', kind: 'undo', player: back });
+    emit({
+      event: 'SCORE_UPDATED',
+      scores: Object.fromEntries(players.map((n, i) => [n, prev.game.remaining[i]])),
+      detail: {
+        kind: 'x01',
+        start,
+        darts: Object.fromEntries(players.map((n, i) => [n, prev.game.darts[i]])),
+      },
+    });
+    emit({ event: 'TURN_CHANGED', player: back });
     setGame(prev.game);
     setHistory(h => h.slice(0, -1));
   }

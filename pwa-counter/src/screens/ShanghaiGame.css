@@ -257,7 +257,7 @@
 .sg__undo-placeholder { height: clamp(42px, 6svh, 48px); margin-bottom: 0; flex-shrink: 0; }
 
 /* ── Score table ────────────────────────────────────── */
-/* Remontée sous le joueur courant (comme .f51__scores / .cg__board-wrap) et
+/* Remontée sous le joueur courant (comme .f51__scores / .cg__board) et
    toujours visible : on voit le score de tous les joueurs à chaque instant.
    Hauteur bornée + overflow-y : au-delà de ~3 joueurs la liste scrolle en
    interne sans pousser les zones / SUIVANT hors écran. */

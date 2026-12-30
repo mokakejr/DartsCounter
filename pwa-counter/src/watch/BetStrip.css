@@ -1,0 +1,48 @@
+/* Hauteur fixe : passer d'une question à l'autre ne fait rien bouger. */
+.bet {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  min-height: 92px;
+  padding-top: var(--sp-1);
+}
+.bet__title { display: flex; justify-content: space-between; gap: var(--sp-2); font-size: var(--fs-md); font-weight: 600; }
+.bet__purse { flex-shrink: 0; color: var(--ck-accent); }
+.bet__options, .bet__sides { display: flex; gap: 6px; }
+.bet__sides { overflow-x: auto; }
+.bet__option, .bet__side {
+  flex: 1;
+  min-height: 52px;
+  padding: 4px 6px;
+  border: 2px solid transparent;
+  border-radius: var(--r-md);
+  background: var(--raised);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  line-height: 1.2;
+}
+.bet__option small { display: block; font-size: var(--fs-sm); color: var(--ck-accent); }
+.bet__option:active { background: var(--ck-press); }
+.bet__option:disabled { opacity: 0.4; cursor: default; }
+.bet__option--placed:disabled { opacity: 1; border-color: var(--ck-accent); }
+.bet__option--main { flex: none; background: var(--ck-accent); color: var(--ck-ink); font-family: var(--font-display); font-size: var(--fs-md); font-weight: 400; letter-spacing: 0.03em; }
+.bet__side { flex: 1 0 auto; border-color: var(--side); font-size: var(--fs-md); padding: 4px 12px; }
+.bet__running { font-size: var(--fs-sm); color: var(--ck-soft); }
+
+.bet__big { font-family: var(--font-display); font-size: 34px; line-height: 1.1; animation: bet-pop 0.4s var(--ease-out); }
+.bet--won .bet__big { color: var(--ck-accent); }
+.bet--lost .bet__big { color: var(--ck-soft); }
+@keyframes bet-pop { from { transform: scale(0.6); } 60% { transform: scale(1.12); } to { transform: scale(1); } }
+[data-reduce-animations] .bet__big { animation: none; }
+
+@media (max-width: 767px) and (max-height: 760px) {
+  .bet { min-height: 78px; gap: var(--sp-1); }
+  .bet__option, .bet__side { min-height: 48px; }
+  .bet__running { display: none; }
+}
+@media (min-width: 768px) and (min-height: 600px) {
+  .bet { min-height: 100px; }
+  .bet__title { font-size: var(--fs-lg); }
+  .bet__option, .bet__side { min-height: 60px; font-size: var(--fs-md); }
+}

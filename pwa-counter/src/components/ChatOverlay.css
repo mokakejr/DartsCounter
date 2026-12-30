@@ -1,26 +1,42 @@
 .chat-overlay {
   position: fixed;
-  left: 16px;
-  right: 16px;
-  bottom: 14px;
+  left: var(--sp-3);
+  bottom: calc(var(--sp-3) + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--sp-1);
   pointer-events: none;
   z-index: 45;
 }
 
 .chat-overlay__msg {
-  margin: 0;
-  font-size: 14px;
-  color: #fff;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9), 0 0 12px rgba(0, 0, 0, 0.7);
-  animation: chat-overlay-fade 5s ease forwards;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  animation: chat-overlay-pop 5s var(--ease-out) forwards;
 }
-.chat-overlay__msg b { color: #ffd23c; margin-right: 4px; }
+.chat-overlay__msg .mascot { flex: 0 0 48px; width: 48px; }
+.chat-overlay__msg p {
+  margin: 0 0 var(--sp-3);
+  padding: 7px 12px;
+  max-width: 64vw;
+  border-radius: 14px 14px 14px 4px;
+  background: var(--fan-paper);
+  color: var(--fan-ink);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  line-height: 1.25;
+}
+.chat-overlay__msg b { display: block; font-size: var(--fs-xs); opacity: 0.7; }
 
-@keyframes chat-overlay-fade {
-  0% { opacity: 0; transform: translateY(6px); }
-  6%, 80% { opacity: 1; transform: translateY(0); }
-  100% { opacity: 0; }
+@keyframes chat-overlay-pop {
+  0% { opacity: 0; transform: translateY(40px); }
+  6%, 88% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(20px); }
+}
+[data-reduce-animations] .chat-overlay__msg { animation: none; }
+
+@media (min-width: 768px) and (min-height: 600px) {
+  .chat-overlay__msg .mascot { flex-basis: 72px; width: 72px; }
+  .chat-overlay__msg p { font-size: var(--fs-lg); }
 }

@@ -57,6 +57,25 @@
   --cat-7: #FDBA74; /* 11,73 */
   --cat-8: #FF6B6B; /*  7,13 */
 
+  /* ── Cricket — une teinte par ligne du tableau (20 → BULL, puis DBL, TRP,
+   * BED), toujours sous --ck-ink. Réservé aux écrans de Cricket : c'est la
+   * couleur d'un numéro, jamais celle d'un joueur (voir --cat-*).
+   */
+  --ck-1:  #FF4D8D;
+  --ck-2:  #FF7A2F;
+  --ck-3:  #FFC21F;
+  --ck-4:  #7FD13B;
+  --ck-5:  #17CDB0;
+  --ck-6:  #2FB4FF;
+  --ck-7:  #A869FF;
+  --ck-8:  #FF5AC8;
+  --ck-9:  #FF5A4F;
+  --ck-10: #7C7BFF;
+  --ck-ink:   #07141F; /* texte sur une teinte, et fond de l'écran */
+  --ck-cell:  #0B1A27; /* case d'un joueur qui attend, teintée par la ligne */
+  --ck-off:   #1A2A37; /* numéro fermé par tout le monde */
+  --ck-paper: #FFFAF0; /* colonne du joueur en cours */
+
   /* ── Podium — métaux désaturés, UNIQUEMENT le classement ─────────────── */
   --rank-1: #C9A227;
   --rank-2: #9CA3AF;

@@ -19,10 +19,11 @@ import { useLiveMatch } from '../useLiveMatch.js';
 import { clearResume, loadResume, saveResume } from '../resume.js';
 import VictoryOverlay from '../components/VictoryOverlay.jsx';
 import { censorName } from '../censor.js';
+import CricketMark from '../components/CricketMark.jsx';
 import './CricketGame.css';
 
 const CRICKET_LABELS = ['20', '19', '18', '17', '16', '15', 'BULL'];
-const SC_LABELS = [...CRICKET_LABELS, 'DBL', 'TRP', 'BED'];
+const SC_LABELS = [...CRICKET_LABELS, 'DOUBLE', 'TRIPLE', 'BED'];
 
 const NUMBER_GRID = Array.from({ length: 4 }, (_, r) =>
   Array.from({ length: 5 }, (_, c) => r * 5 + c + 1)
@@ -39,19 +40,6 @@ function playSound(name) {
     ? `/sounds/mexicaine${Math.random() < 0.5 ? 1 : 2}.wav`
     : `/sounds/${name}.wav`;
   new Audio(src).play().catch(() => {});
-}
-
-function markSym(m) {
-  if (!m) return ' ';
-  if (m === 1) return '/';
-  if (m === 2) return 'X';
-  return '●';
-}
-
-function markSymClass(m, globClosed) {
-  if (m >= 3 && globClosed) return 'cg__mark--glob-closed';
-  if (m >= 3) return 'cg__mark--closed';
-  return '';
 }
 
 function NumberPickerModal({ title, includeBull, bullLabel = 'BULL — 50 pts', onSelect, onDismiss }) {
@@ -432,7 +420,7 @@ export default function CricketGame() {
   }
 
   return (
-    <div className={`cg${isSC ? ' cg--sc' : ''}`}>
+    <div className={`cg${isSC ? ' cg--sc' : ''}`} style={{ '--rows': labels.length, '--players': players.length }}>
       <ExitConfirmModal
         open={showExit}
         onConfirm={() => {
@@ -526,7 +514,7 @@ export default function CricketGame() {
               <th className="cg__th-lbl" />
               {players.map((name, i) => (
                 <th key={name} className={`cg__th${i === player ? ' cg__th--active' : ''}`}>
-                  {censorName(name)}
+                  <span>{censorName(name)}</span>
                 </th>
               ))}
             </tr>
@@ -538,7 +526,6 @@ export default function CricketGame() {
                 : isGloballyClosed(game, tIdx);
               // APK mode: no dartsUsed limit — unlimited clicks
               const canTap = isAPK && phase === 'playing' && !globClosed && myTurn;
-              const isSpecial = isSC && tIdx >= 7;
               return (
                 <Fragment key={lbl}>
                   {isSC && tIdx === 7 && (
@@ -546,13 +533,12 @@ export default function CricketGame() {
                       <td colSpan={players.length + 1} />
                     </tr>
                   )}
-                  <tr className={globClosed ? 'cg__row--closed' : ''}>
-                    <td className={`cg__td-lbl${isSpecial ? ' cg__td-lbl--special' : ''}`}>{lbl}</td>
+                  <tr className={globClosed ? 'cg__row--closed' : ''} style={{ '--row-color': `var(--ck-${tIdx + 1})` }}>
+                    <td className={`cg__td-lbl${tIdx >= 6 ? ' cg__td-lbl--word' : ''}`}>{lbl}</td>
                     {players.map((_, pIdx) => {
                       const isCurrentPlayer = pIdx === player;
                       const tappable = canTap && isCurrentPlayer;
                       const m = game.marks[pIdx][tIdx];
-                      const scSpecialClosed = isSpecial && m >= 3 && !globClosed;
                       return (
                         <td
                           key={pIdx}
@@ -560,13 +546,10 @@ export default function CricketGame() {
                             'cg__td-mark',
                             isCurrentPlayer ? 'cg__td-mark--active' : '',
                             tappable ? 'cg__td-mark--tappable' : '',
-                            scSpecialClosed ? 'cg__td-mark--sc-special-closed' : '',
                           ].filter(Boolean).join(' ')}
                           onClick={tappable ? () => tapCell(tIdx) : undefined}
                         >
-                          <span className={markSymClass(m, globClosed)}>
-                            {markSym(m)}
-                          </span>
+                          <CricketMark marks={m} />
                         </td>
                       );
                     })}
@@ -640,6 +623,7 @@ export default function CricketGame() {
                 <button
                   key={lbl}
                   className="cg__tgt"
+                  style={{ '--row-color': `var(--ck-${tIdx + 1})` }}
                   onClick={() => tapTarget(tIdx)}
                   disabled={dartsUsed >= 3 || !myTurn}
                 >

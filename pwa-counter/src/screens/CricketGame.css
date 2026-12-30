@@ -6,7 +6,16 @@
   height: 100svh;
   display: flex;
   flex-direction: column;
-  background: var(--bg);
+  /* Taille d'une ligne et d'une marque : déduites de la hauteur du tableau
+     (cqh), du nombre de lignes et de joueurs. Voir « Score board ». */
+  --gap: 4px;
+  --glass: color-mix(in srgb, white 9%, transparent);
+  --glass-2: color-mix(in srgb, white 18%, transparent);
+  background:
+    radial-gradient(70% 60% at 100% 0%, color-mix(in srgb, var(--ck-1) 30%, transparent), transparent 65%),
+    radial-gradient(60% 60% at 60% 110%, color-mix(in srgb, var(--ck-5) 34%, transparent), transparent 70%),
+    radial-gradient(60% 70% at 0% 100%, color-mix(in srgb, var(--ck-6) 24%, transparent), transparent 70%),
+    var(--ck-ink);
   padding: 0 16px 16px;
   overflow-y: auto;
   overflow-x: hidden;
@@ -25,22 +34,22 @@
 .cg__back {
   width: 36px; height: 36px;
   display: grid; place-items: center;
-  background: none;
-  border: 1px solid var(--border);
+  background: var(--glass);
+  border: none;
   border-radius: 8px;
   font-size: 18px; color: var(--text);
   cursor: pointer; font-family: inherit;
   flex-shrink: 0;
 }
-.cg__back:hover { border-color: var(--muted); }
+.cg__back:hover { background: var(--glass-2); }
 .cg__title-wrap { display: flex; flex-direction: column; align-items: center; gap: 1px; }
 .cg__title {
   font-size: 12px; letter-spacing: 0.18em;
-  text-transform: uppercase; color: var(--muted);
+  text-transform: uppercase; color: var(--text);
 }
 .cg__title-sub {
   font-size: 9px; letter-spacing: 0.14em;
-  text-transform: uppercase; color: #E57373;
+  text-transform: uppercase; color: var(--ck-3);
 }
 .cg__dart-slots { display: flex; gap: 6px; }
 .cg__dart-slot {
@@ -62,7 +71,13 @@
   flex-shrink: 0;
 }
 .cg__player-name { font-size: 22px; font-weight: 700; }
-.cg__player-pts { font-size: 14px; color: var(--muted); }
+.cg__player-pts {
+  font-size: 14px;
+  background: linear-gradient(100deg, var(--ck-1), var(--ck-2) 45%, var(--ck-3));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
 
 /* ── View toggle ────────────────────────────────────── */
 .cg__view-toggle {
@@ -74,99 +89,144 @@
 .cg__view-btn {
   flex: 1;
   padding: 7px 10px;
-  background: var(--surface);
-  border: 1.5px solid var(--border);
+  background: var(--glass);
+  border: none;
   border-radius: 8px;
   font-family: inherit;
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.06em;
-  color: var(--muted);
+  color: var(--muted-2);
   cursor: pointer;
-  transition: border-color 0.12s, color 0.12s, background 0.12s;
+  transition: color 0.12s, background 0.12s;
 }
-.cg__view-btn--on {
-  border-color: var(--primary);
-  color: var(--primary);
-  background: color-mix(in srgb, var(--primary) 10%, var(--surface));
-}
+.cg__view-btn--on { background: white; color: var(--ck-ink); }
 
 /* ── Score board ────────────────────────────────────── */
 .cg__board-wrap {
   flex: 1;
   min-height: 0;
-  /* auto, pas hidden : sur desktop le tableau SC (10 lignes) dépasse la
-     part flex — hidden rendait BULL/DBL/TRP/BED inatteignables (pas de
-     scroll, partie infinissable). Sur téléphone tout tient : identique. */
+  /* Les lignes se calent sur la hauteur disponible (cqh). En dessous de
+     28 px elles ne rétrécissent plus et le tableau défile : sur une fenêtre
+     courte, BULL/DOUBLE/TRIPLE/BED doivent rester atteignables. */
+  container-type: size;
   overflow-y: auto;
   overflow-x: hidden;
+  padding-right: 2px; /* le liseré de la dernière colonne active */
   margin-bottom: 6px;
 }
 .cg__board {
+  /* 44 px : les noms et le filet du Super Cricket. +1 ligne : les points. */
+  --row: max(28px, calc((100cqh - 44px - var(--gap) * (var(--rows) + 4)) / (var(--rows) + 1)));
+  --mark: min(calc(var(--row) * 0.84), calc(64cqw / var(--players)));
   width: 100%;
   height: 100%;
-  border-collapse: collapse;
-  font-size: clamp(12px, 3.5vw, 15px);
+  border-collapse: separate;
+  border-spacing: 0 var(--gap);
   table-layout: fixed;
+  font-family: var(--font-display);
+  line-height: 1;
 }
-.cg__th-lbl { width: 52px; }
+/* Safari < 16 ne connaît pas cqh : tailles fixes, le tableau défile. */
+@supports not (height: 1cqh) {
+  .cg__board { --row: 44px; --mark: 34px; }
+}
+.cg__th-lbl { width: 15%; }
 .cg__th {
-  padding: 5px 8px;
-  font-weight: 600;
-  color: var(--muted);
-  border-bottom: 1px solid var(--border);
+  padding: 0 3px;
+  font-size: clamp(12px, calc(13.5cqw / var(--players)), 26px);
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  color: var(--muted-2);
+}
+.cg__th span {
+  display: block;
+  padding: 6px 4px;
+  border-radius: var(--r-pill);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.cg__th--active { color: var(--text); border-bottom-color: var(--primary); }
+.cg__th--active span { background: white; color: var(--ck-ink); }
 
-/* Rows: table distributes height automatically via height:100% on .cg__board — no fixed px heights */
-.cg__row-sc-divider { height: 4px !important; }
-
+/* Chaque ligne porte sa teinte (--row-color, posée dans CricketGame.jsx). */
 .cg__td-lbl {
-  padding: 2% 4px;
-  font-size: clamp(10px, 2.8vmin, 13px);
-  letter-spacing: 0.06em;
-  color: var(--muted);
-  font-weight: 600;
+  padding: 0;
+  text-align: center;
   vertical-align: middle;
   white-space: nowrap;
+  font-size: calc(var(--mark) * 0.74);
+  color: var(--ck-ink);
+  background: var(--row-color);
+  border-radius: 18px 6px 6px 18px;
 }
-.cg__td-mark {
-  padding: 2% 8px;
-  text-align: center;
-  font-size: clamp(14px, 4vmin, 20px);
-  font-weight: 700;
-  color: var(--muted);
-  border-bottom: 1px solid var(--border);
-  vertical-align: middle;
-}
-.cg__td-mark--active { color: var(--text); background: color-mix(in srgb, var(--primary) 6%, transparent); }
+.cg__td-lbl--word { font-size: min(calc(var(--mark) * 0.54), 4.5cqw); }
 
-.cg__row--closed .cg__td-lbl,
-.cg__row--closed .cg__td-mark { opacity: 0.35; }
+.cg__td-mark {
+  --mark-on: var(--row-color);
+  --mark-off: color-mix(in srgb, var(--row-color) 26%, var(--ck-cell));
+  --mark-check: white;
+  height: var(--row);
+  padding: 0;
+  vertical-align: middle;
+  background: color-mix(in srgb, var(--row-color) 17%, var(--ck-cell));
+}
+.cg__td-mark:last-child { border-radius: 0 18px 18px 0; }
+
+/* Colonne du joueur en cours : claire, un peu plus grande que la ligne. */
+.cg__td-mark.cg__td-mark--active {
+  --mark-on: color-mix(in oklab, var(--row-color) 84%, var(--ck-ink));
+  --mark-off: color-mix(in srgb, var(--row-color) 24%, var(--ck-paper));
+  position: relative;
+  background: var(--ck-paper);
+  border-radius: 12px;
+  box-shadow: 0 0 0 2px var(--ck-paper), 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+/* Fermé par tout le monde : la ligne s'éteint, y compris chez le joueur en cours. */
+.cg__row--closed { --row-color: var(--ck-off) !important; }
+.cg__row--closed .cg__td-lbl { color: var(--muted); }
+.cg__row--closed .cg__td-mark {
+  --mark-on: var(--ck-off);
+  --mark-off: var(--ck-off);
+  --mark-check: var(--muted);
+}
+.cg__row--closed .cg__td-mark.cg__td-mark--active {
+  --mark-on: var(--ck-off);
+  background: color-mix(in srgb, var(--row-color) 17%, var(--ck-cell));
+  border-radius: 0;
+  box-shadow: none;
+}
+.cg__row--closed .cg__td-mark.cg__td-mark--active:last-child { border-radius: 0 18px 18px 0; }
 
 .cg__row-pts .cg__td-lbl {
-  font-size: 11px; letter-spacing: 0.16em;
+  font-size: calc(var(--mark) * 0.32);
+  letter-spacing: 0.08em;
+  color: var(--muted-2);
+  background: none;
 }
 .cg__td-pts {
-  padding: 6px 8px;
+  height: calc(var(--row) * 0.9);
+  padding: 0;
   text-align: center;
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--muted);
   vertical-align: middle;
+  font-size: min(calc(var(--mark) * 0.72), calc(30cqw / var(--players)));
+  color: var(--muted-2);
 }
-.cg__td-pts--active { color: var(--text); }
+.cg__td-pts--active { color: white; }
+
+/* Super Cricket : un espace sépare DOUBLE / TRIPLE / BED des numéros. */
+.cg__row-sc-divider td { height: 4px; padding: 0; }
 
 /* ── APK mode: tappable cells ───────────────────────── */
 .cg__td-mark--tappable {
   cursor: pointer;
-  background: color-mix(in srgb, var(--primary) 10%, transparent);
   transition: background 0.1s, transform 0.08s;
 }
-.cg__td-mark--tappable:active { transform: scale(0.88); }
+.cg__td-mark--tappable.cg__td-mark--active:active {
+  transform: scale(0.93);
+  background: color-mix(in srgb, var(--row-color) 30%, white);
+}
 
 /* ── Controls wrapper */
 .cg__controls {
@@ -186,7 +246,9 @@
   flex: 1;
   height: clamp(42px, 7vmin, 54px);
   border-radius: 10px;
-  border: 1px solid;
+  border: none;
+  color: var(--ck-ink);
+  box-shadow: inset 0 -5px 0 rgba(0, 0, 0, 0.18);
   font-family: var(--font-display);
   font-size: clamp(11px, 3vmin, 13px);
   font-weight: 700;
@@ -196,29 +258,9 @@
   transition: opacity 0.1s, transform 0.08s;
 }
 .cg__sound-btn:active { transform: scale(0.94); opacity: 0.8; }
-.cg__sound-btn--miss   { background: #2A0A0A; border-color: #CC2222; color: #FF4444; }
-.cg__sound-btn--mex    { background: #061428; border-color: #1565C0; color: #42A5F5; }
-.cg__sound-btn--gaufre { background: #1A1200; border-color: #997700; color: #FFCC00; }
-
-/* ── Mark symbol colors (APK-accurate) ─────────────── */
-.cg__mark--closed      { color: #4CAF50; }
-.cg__mark--glob-closed { color: #2C2C2C; }
-
-/* ── Super Cricket gold accents ─────────────────────── */
-.cg--sc .cg__player-pts       { color: #FFD700; }
-.cg--sc .cg__td-pts--active   { color: #FFD700; }
-.cg__td-lbl--special          { color: #FFD700; }
-
-/* SC gold divider between standard and special targets */
-.cg__row-sc-divider td {
-  border-top: 2px solid #3A3010;
-  padding: 0;
-  height: 2px;
-  background: transparent;
-}
-
-/* SC special cell — closed but not globally closed: gold tint */
-.cg__td-mark--sc-special-closed { background: #1E1A06; }
+.cg__sound-btn--miss   { background: color-mix(in srgb, var(--ck-9) 88%, white); }
+.cg__sound-btn--mex    { background: var(--ck-6); }
+.cg__sound-btn--gaufre { background: var(--ck-3); }
 
 /* ── Confirm ────────────────────────────────────────── */
 .cg__confirm { }
@@ -234,10 +276,13 @@
   cursor: pointer;
   transition: opacity 0.15s;
 }
-.cg__btn--primary { background: var(--primary); color: var(--accent-ink); }
+.cg__btn--primary {
+  background: white;
+  color: var(--ck-ink);
+  box-shadow: inset 0 -5px 0 color-mix(in srgb, var(--ck-ink) 14%, transparent);
+}
 .cg__btn--secondary {
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: var(--glass);
   color: var(--text);
 }
 .cg__btn--wide { width: 100%; }
@@ -248,30 +293,24 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  border-top: 1px solid var(--border);
-  padding-top: 8px;
 }
 
 .cg__mult-row { display: flex; gap: 8px; }
 .cg__mult {
   flex: 1;
   padding: 10px;
-  background: var(--surface);
-  border: 1.5px solid var(--border);
+  background: var(--glass);
+  border: none;
   border-radius: 8px;
   font-family: inherit;
   font-size: 15px;
   font-weight: 700;
-  color: var(--muted);
+  color: var(--muted-2);
   cursor: pointer;
-  transition: border-color 0.12s, color 0.12s, background 0.12s;
+  transition: color 0.12s, background 0.12s;
 }
-.cg__mult--on {
-  border-color: var(--primary);
-  color: var(--primary);
-  background: color-mix(in srgb, var(--primary) 10%, var(--surface));
-}
-.cg__mult:hover:not(.cg__mult--on) { border-color: var(--muted); color: var(--text); }
+.cg__mult--on { background: white; color: var(--ck-ink); }
+.cg__mult:hover:not(.cg__mult--on) { background: var(--glass-2); color: var(--text); }
 
 .cg__tgt-row {
   display: grid;
@@ -280,21 +319,20 @@
 }
 .cg__tgt {
   padding: 12px 4px;
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: var(--row-color);
+  border: none;
   border-radius: 8px;
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  color: var(--ck-ink);
   cursor: pointer;
   touch-action: manipulation;
-  transition: background 0.1s, border-color 0.1s, transform 0.08s;
+  transition: opacity 0.1s, transform 0.08s;
 }
 .cg__tgt:active:not(:disabled) { transform: scale(0.92); }
-.cg__tgt:hover:not(:disabled) { border-color: var(--muted); background: var(--surface-2); }
 .cg__tgt:disabled { opacity: 0.25; cursor: not-allowed; }
-.cg__tgt--miss { color: var(--muted); }
+.cg__tgt--miss { background: var(--glass); color: var(--text); }
 
 /* ── Annuler button (APK style) ─────────────────────── */
 .cg__undo-wrap { }
@@ -302,23 +340,18 @@
 .cg__btn--undo {
   width: 100%;
   height: 48px;
-  background: var(--surface);
-  border: 1px solid #333333;
+  background: var(--glass);
+  border: none;
   border-radius: 8px;
   font-family: inherit;
   font-size: 13px;
   font-weight: 500;
-  color: #888888;
+  color: var(--text);
   cursor: pointer;
-  transition: color 0.12s, border-color 0.12s;
+  transition: color 0.12s, background 0.12s;
 }
-.cg__btn--undo:not(:disabled):hover { color: #B6B6BB; border-color: #555; }
-.cg__btn--undo:disabled {
-  background: #141414;
-  border-color: #1A1A1A;
-  color: #333333;
-  cursor: not-allowed;
-}
+.cg__btn--undo:not(:disabled):hover { background: var(--glass-2); }
+.cg__btn--undo:disabled { opacity: 0.4; cursor: not-allowed; }
 
 /* ── Super Cricket scoring dialogs (DBL/TRP/BED) ────── */
 .cg__dlg-overlay {
@@ -332,7 +365,7 @@
   padding: 16px;
 }
 .cg__dlg {
-  background: #1E1E1E;
+  background: var(--ck-off);
   border-radius: 16px;
   padding: 20px;
   width: min(420px, 95vw);
@@ -345,11 +378,11 @@
   font-size: 16px;
   font-weight: 700;
   letter-spacing: 0.04em;
-  color: #FFD700;
+  color: var(--text);
   text-align: center;
   margin: 0 0 8px;
 }
-.cg__dlg-sub { font-size: 13px; color: #888888; text-align: center; margin: 0 0 12px; }
+.cg__dlg-sub { font-size: 13px; color: var(--muted-2); text-align: center; margin: 0 0 12px; }
 .cg__dlg-grid {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
@@ -360,20 +393,20 @@
   height: 50px;
   border-radius: 10px;
   border: none;
-  background: #2A2A2A;
-  color: #E0E0E0;
+  background: var(--glass);
+  color: var(--text);
   font-family: inherit;
   font-size: 17px;
   font-weight: 700;
   cursor: pointer;
 }
-.cg__dlg-num:hover { background: #333333; }
+.cg__dlg-num:hover { background: var(--glass-2); }
 .cg__dlg-mult {
   height: 70px;
   border-radius: 10px;
   border: none;
-  background: #2A2A2A;
-  color: #E0E0E0;
+  background: var(--glass);
+  color: var(--text);
   font-family: inherit;
   display: flex;
   flex-direction: column;
@@ -382,22 +415,22 @@
   gap: 4px;
   cursor: pointer;
 }
-.cg__dlg-mult:hover { background: #333333; }
+.cg__dlg-mult:hover { background: var(--glass-2); }
 .cg__dlg-mult-x { font-size: 20px; font-weight: 700; }
-.cg__dlg-mult-pts { font-size: 12px; color: #888888; }
+.cg__dlg-mult-pts { font-size: 12px; color: var(--muted-2); }
 .cg__dlg-bull {
   height: 50px;
   margin-top: 4px;
   border-radius: 10px;
   border: none;
-  background: #2A2A2A;
-  color: #E0E0E0;
+  background: var(--glass);
+  color: var(--text);
   font-family: inherit;
   font-size: 15px;
   font-weight: 700;
   cursor: pointer;
 }
-.cg__dlg-bull:hover { background: #333333; }
+.cg__dlg-bull:hover { background: var(--glass-2); }
 .cg__dlg-actions { display: flex; gap: 8px; margin-top: 4px; }
 .cg__dlg-cancel {
   flex: 1;
@@ -407,10 +440,10 @@
   font-family: inherit;
   font-size: 14px;
   font-weight: 600;
-  color: #888888;
+  color: var(--muted-2);
   cursor: pointer;
 }
-.cg__dlg-cancel:hover { color: #B6B6BB; }
+.cg__dlg-cancel:hover { color: var(--text); }
 
 /* ── Finished screen ────────────────────────────────── */
 .cg--finished {
@@ -429,8 +462,8 @@
 .cg__podium-row {
   display: flex; align-items: center; gap: 14px;
   padding: 16px 20px;
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: var(--glass);
+  border: 1px solid transparent;
   border-radius: 12px;
 }
 .cg__podium-row--first {
@@ -453,19 +486,19 @@
   gap: 2px;
   padding: 8px 12px;
   margin-bottom: 8px;
-  border: 1px solid var(--border);
   border-radius: 10px;
-  background: rgba(10, 10, 14, 0.6);
+  background: var(--glass);
   text-align: center;
 }
 .cg__remote-title { font-size: 15px; font-weight: 900; }
-.cg__remote-sub { color: #9a9aa3; font-size: 12px; }
+.cg__remote-sub { color: var(--muted-2); font-size: 12px; }
 
 /* ── Vue tablette ───────────────────────────────────────── */
-/* Le tableau (.cg__board et ses cases) reste tel quel : seul ce qui l'entoure
+/* Le tableau se cale tout seul sur la place disponible : seul ce qui l'entoure
    change de taille et de place. La hauteur minimale écarte les téléphones
    couchés, dont l'affichage ne change pas. */
 @media (min-width: 768px) and (min-height: 600px) {
+  .cg { --gap: 6px; }
   .cg:not(.cg--finished) { padding: 0 var(--sp-5) var(--sp-4); }
   .cg__header { padding: var(--sp-3) 0; }
   .cg__back { width: var(--tap-min); height: var(--tap-min); border-radius: var(--r-md); font-size: var(--fs-xl); }
@@ -477,7 +510,7 @@
 
   .cg__player { align-items: center; justify-content: space-between; gap: var(--sp-4); margin-bottom: var(--sp-3); }
   .cg__player-name { font-size: 44px; line-height: 1.05; min-width: 0; overflow-wrap: anywhere; }
-  .cg__player-pts { flex-shrink: 0; font-family: var(--font-display); font-size: 44px; line-height: 1; color: var(--accent); }
+  .cg__player-pts { flex-shrink: 0; font-family: var(--font-display); font-size: 44px; line-height: 1; }
 
   .cg__board-wrap { margin-bottom: var(--sp-3); }
 
@@ -518,6 +551,13 @@
    n'est plus coupée), les commandes à droite, sous le pouce. */
 @media (min-width: 1024px) and (min-height: 600px) and (orientation: landscape) {
   .cg:not(.cg--finished) {
+    /* Un grand anneau, à peine visible, entoure le joueur en cours. */
+    background:
+      radial-gradient(circle at 80.5% 37%, transparent 19vmin, color-mix(in srgb, var(--ck-1) 16%, transparent) calc(19vmin + 1px) 30vmin, transparent calc(30vmin + 1px)),
+      radial-gradient(70% 60% at 100% 0%, color-mix(in srgb, var(--ck-1) 30%, transparent), transparent 65%),
+      radial-gradient(60% 60% at 60% 110%, color-mix(in srgb, var(--ck-5) 34%, transparent), transparent 70%),
+      radial-gradient(60% 70% at 0% 100%, color-mix(in srgb, var(--ck-6) 24%, transparent), transparent 70%),
+      var(--ck-ink);
     display: grid;
     column-gap: var(--sp-5);
     grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);

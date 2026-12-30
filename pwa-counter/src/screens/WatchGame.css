@@ -142,25 +142,16 @@
   cursor: pointer;
 }
 
-/* ── Tableau Cricket (avancée cible par cible) ────────── */
+/* ── Cricket : le tableau des joueurs, en lecture seule ── */
+.watch--cricket { background: var(--ck-bg); }
+/* Le tableau se cale sur la hauteur qu'on lui donne ici. */
 .watch__cricket {
+  flex-shrink: 0;
   width: 100%;
-  max-width: 420px;
+  max-width: 480px;
+  height: calc(44px + 42px * (var(--rows) + 1));
   margin: 0 auto;
-  border-collapse: collapse;
-  font-size: 14px;
 }
-.watch__cricket th,
-.watch__cricket td {
-  padding: 6px 8px;
-  text-align: center;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-}
-.watch__cricket thead th { color: #9a9aa3; font-size: 12px; }
-.watch__cricket tbody th { color: #fff; font-weight: 800; text-align: left; }
-.watch__cricket td { font-size: 17px; font-weight: 800; color: #ffd23c; }
-.watch__cricket td.watch__cricket-closed { color: #4caf50; }
-.watch__cricket th.watch__cricket-active { color: #e61e2a; }
 
 /* ── Identité avant d'entrer aux gradins ───────────────── */
 .watch__identity {
@@ -217,8 +208,9 @@
   /* Les pétales et la neige dépassent de la cible. */
   .watch__board { padding-top: var(--sp-4); }
   .watch__board .svgboard { width: min(84vw, 52svh); }
-  .watch:has(.watch__cricket) .svgboard { width: min(84vw, 36svh); }
-  .watch__cricket { max-width: 640px; }
+  .watch--cricket .svgboard { width: min(84vw, 36svh); }
+  /* La hauteur qui reste sous la cible, au-dessus des emotes. */
+  .watch__cricket { max-width: 720px; height: max(calc(64svh - 230px), calc(44px + 38px * (var(--rows) + 1))); }
   .watch__scores { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); align-content: start; max-width: 680px; }
   .watch__score-row { align-items: center; padding: var(--sp-3) var(--sp-4); font-size: var(--fs-xl); }
   .watch__score-row b { font-family: var(--font-display); font-weight: 400; font-size: 34px; line-height: 1; }
@@ -235,14 +227,14 @@
     grid-template-areas:
       "board header"
       "board status"
-      "board detail"
       "board scores";
-    grid-template-rows: auto auto auto 1fr;
+    grid-template-rows: auto auto 1fr;
   }
   .watch__header { grid-area: header; }
   .watch__status { grid-area: status; text-align: left; }
   .watch__board { grid-area: board; }
   .watch__board .svgboard { width: 100%; }
-  .watch__cricket { grid-area: detail; }
-  .watch__scores { grid-area: scores; }
+  .watch__scores, .watch__cricket { grid-area: scores; }
+  /* Toute la colonne de droite. */
+  .watch__cricket { max-width: none; height: auto; min-height: calc(44px + 34px * (var(--rows) + 1)); }
 }

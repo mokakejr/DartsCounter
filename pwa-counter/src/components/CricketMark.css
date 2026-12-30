@@ -30,3 +30,5 @@
   .cmark__part { transition: none; }
   .cmark__closed { animation: none; }
 }
+[data-reduce-animations] .cmark__part { transition: none; }
+[data-reduce-animations] .cmark__closed { animation: none; }

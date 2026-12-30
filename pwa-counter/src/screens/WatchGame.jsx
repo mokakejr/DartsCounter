@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import CricketBoard from '../components/CricketBoard.jsx';
 import SvgBoard from '../components/SvgBoard.jsx';
 import useTargetSpin from '../components/useTargetSpin.js';
 import { connectLive } from '../live.js';
@@ -17,39 +18,6 @@ const SPECTATOR_NAME_KEY = 'dartsSpectatorName';
 
 function anonymousName() {
   return `Spectateur-${Math.floor(100 + Math.random() * 900)}`;
-}
-
-// Notation cricket classique : 0 = rien, 1 = /, 2 = ✕, 3+ = fermé.
-const MARKS = ['', '/', '✕', '⊗'];
-
-function CricketTable({ detail, players, turnPlayer }) {
-  return (
-    <table className="watch__cricket">
-      <thead>
-        <tr>
-          <th />
-          {players.map(p => (
-            <th key={p} className={p === turnPlayer ? 'watch__cricket-active' : ''}>{censorName(p)}</th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {detail.labels.map((label, t) => (
-          <tr key={label}>
-            <th>{label}</th>
-            {players.map((p, i) => {
-              const n = detail.marks?.[i]?.[t] ?? 0;
-              return (
-                <td key={p} className={n >= 3 ? 'watch__cricket-closed' : ''}>
-                  {MARKS[Math.min(n, 3)]}
-                </td>
-              );
-            })}
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
 }
 
 // score_hit {multiplier, zone} -> marqueur SvgBoard {value, ring}
@@ -94,7 +62,7 @@ export default function WatchGame() {
         if ((detail.marks[i][t] ?? 0) > (prev[i]?.[t] ?? 0)) {
           const label = detail.labels?.[t];
           const value = label === 'BULL' ? 25 : parseInt(label, 10);
-          return Number.isFinite(value) ? value : null; // DBL/TRP/BED : pas une case de la cible
+          return Number.isFinite(value) ? value : null; // DOUBLE/TRIPLE/BED : pas une case de la cible
         }
       }
     }
@@ -250,10 +218,11 @@ export default function WatchGame() {
     );
   }
 
+  const isCricket = match.detail?.kind === 'cricket';
   const scores = match.players.map(p => ({ name: p, score: match.scores?.[p] ?? 0 }));
 
   return (
-    <div className="watch">
+    <div className={`watch${isCricket ? ' watch--cricket' : ''}`}>
       <div className="watch__header">
         <button className="watch__leave" onClick={() => navigate('/')}>←</button>
         <span className="watch__live">
@@ -280,19 +249,26 @@ export default function WatchGame() {
         />
       </div>
 
-      {/* Cricket : l'avancée cible par cible, pas juste les points. */}
-      {match.detail?.kind === 'cricket' && (
-        <CricketTable detail={match.detail} players={match.players} turnPlayer={match.turn_player} />
+      {/* Cricket : le même tableau que les joueurs, points compris. */}
+      {isCricket ? (
+        <CricketBoard
+          className="watch__cricket"
+          labels={match.detail.labels}
+          players={match.players}
+          marks={match.detail.marks ?? []}
+          points={scores.map(s => s.score)}
+          current={match.finished ? -1 : match.players.indexOf(match.turn_player)}
+        />
+      ) : (
+        <div className="watch__scores">
+          {scores.map(({ name: p, score }) => (
+            <div key={p} className={`watch__score-row${p === match.turn_player ? ' watch__score-row--active' : ''}`}>
+              <span>{censorName(p)}</span>
+              <b>{score}</b>
+            </div>
+          ))}
+        </div>
       )}
-
-      <div className="watch__scores">
-        {scores.map(({ name: p, score }) => (
-          <div key={p} className={`watch__score-row${p === match.turn_player ? ' watch__score-row--active' : ''}`}>
-            <span>{censorName(p)}</span>
-            <b>{score}</b>
-          </div>
-        ))}
-      </div>
 
       {/* Chat éphémère (14.2): pas de fond opaque, fondu après 5 s. */}
       <div className="watch__chat">

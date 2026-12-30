@@ -1,8 +1,8 @@
-import { useState, useEffect, useRef, Fragment } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   initialCricketState, addHit, nextPlayer,
-  CRICKET_TARGETS, CRICKET_MODE, isGloballyClosed,
+  CRICKET_TARGETS, CRICKET_MODE,
 } from '../modes/cricket.js';
 import {
   initialSuperCricketState, addStandardHit, addSpecialMark, addSpecialScoring,
@@ -19,7 +19,7 @@ import { useLiveMatch } from '../useLiveMatch.js';
 import { clearResume, loadResume, saveResume } from '../resume.js';
 import VictoryOverlay from '../components/VictoryOverlay.jsx';
 import { censorName } from '../censor.js';
-import CricketMark from '../components/CricketMark.jsx';
+import CricketBoard from '../components/CricketBoard.jsx';
 import './CricketGame.css';
 
 const CRICKET_LABELS = ['20', '19', '18', '17', '16', '15', 'BULL'];
@@ -420,7 +420,7 @@ export default function CricketGame() {
   }
 
   return (
-    <div className={`cg${isSC ? ' cg--sc' : ''}`} style={{ '--rows': labels.length, '--players': players.length }}>
+    <div className={`cg${isSC ? ' cg--sc' : ''}`}>
       <ExitConfirmModal
         open={showExit}
         onConfirm={() => {
@@ -507,67 +507,16 @@ export default function CricketGame() {
       </div>
 
       {/* Score board */}
-      <div className="cg__board-wrap">
-        <table className="cg__board">
-          <thead>
-            <tr>
-              <th className="cg__th-lbl" />
-              {players.map((name, i) => (
-                <th key={name} className={`cg__th${i === player ? ' cg__th--active' : ''}`}>
-                  <span>{censorName(name)}</span>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {labels.map((lbl, tIdx) => {
-              const globClosed = isSC
-                ? players.every((_, p) => game.marks[p][tIdx] >= 3)
-                : isGloballyClosed(game, tIdx);
-              // APK mode: no dartsUsed limit — unlimited clicks
-              const canTap = isAPK && phase === 'playing' && !globClosed && myTurn;
-              return (
-                <Fragment key={lbl}>
-                  {isSC && tIdx === 7 && (
-                    <tr className="cg__row-sc-divider">
-                      <td colSpan={players.length + 1} />
-                    </tr>
-                  )}
-                  <tr className={globClosed ? 'cg__row--closed' : ''} style={{ '--row-color': `var(--ck-${tIdx + 1})` }}>
-                    <td className={`cg__td-lbl${tIdx >= 6 ? ' cg__td-lbl--word' : ''}`}>{lbl}</td>
-                    {players.map((_, pIdx) => {
-                      const isCurrentPlayer = pIdx === player;
-                      const tappable = canTap && isCurrentPlayer;
-                      const m = game.marks[pIdx][tIdx];
-                      return (
-                        <td
-                          key={pIdx}
-                          className={[
-                            'cg__td-mark',
-                            isCurrentPlayer ? 'cg__td-mark--active' : '',
-                            tappable ? 'cg__td-mark--tappable' : '',
-                          ].filter(Boolean).join(' ')}
-                          onClick={tappable ? () => tapCell(tIdx) : undefined}
-                        >
-                          <CricketMark marks={m} />
-                        </td>
-                      );
-                    })}
-                  </tr>
-                </Fragment>
-              );
-            })}
-            <tr className="cg__row-pts">
-              <td className="cg__td-lbl">PTS</td>
-              {players.map((_, pIdx) => (
-                <td key={pIdx} className={`cg__td-pts${pIdx === player ? ' cg__td-pts--active' : ''}`}>
-                  {game.points[pIdx]}
-                </td>
-              ))}
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <CricketBoard
+        className="cg__board"
+        labels={labels}
+        players={players}
+        marks={game.marks}
+        points={game.points}
+        current={player}
+        // APK mode: no dartsUsed limit — unlimited clicks
+        onTap={isAPK && phase === 'playing' && myTurn ? tapCell : undefined}
+      />
 
       {/* Controls — fixed min-height via CSS keeps board height stable on view switch */}
       <div className="cg__controls">

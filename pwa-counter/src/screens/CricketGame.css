@@ -6,16 +6,9 @@
   height: 100svh;
   display: flex;
   flex-direction: column;
-  /* Taille d'une ligne et d'une marque : déduites de la hauteur du tableau
-     (cqh), du nombre de lignes et de joueurs. Voir « Score board ». */
-  --gap: 4px;
   --glass: color-mix(in srgb, white 9%, transparent);
   --glass-2: color-mix(in srgb, white 18%, transparent);
-  background:
-    radial-gradient(70% 60% at 100% 0%, color-mix(in srgb, var(--ck-1) 30%, transparent), transparent 65%),
-    radial-gradient(60% 60% at 60% 110%, color-mix(in srgb, var(--ck-5) 34%, transparent), transparent 70%),
-    radial-gradient(60% 70% at 0% 100%, color-mix(in srgb, var(--ck-6) 24%, transparent), transparent 70%),
-    var(--ck-ink);
+  background: var(--ck-bg);
   padding: 0 16px 16px;
   overflow-y: auto;
   overflow-x: hidden;
@@ -103,129 +96,10 @@
 .cg__view-btn--on { background: white; color: var(--ck-ink); }
 
 /* ── Score board ────────────────────────────────────── */
-.cg__board-wrap {
+.cg__board {
   flex: 1;
   min-height: 0;
-  /* Les lignes se calent sur la hauteur disponible (cqh). En dessous de
-     28 px elles ne rétrécissent plus et le tableau défile : sur une fenêtre
-     courte, BULL/DOUBLE/TRIPLE/BED doivent rester atteignables. */
-  container-type: size;
-  overflow-y: auto;
-  overflow-x: hidden;
-  padding-right: 2px; /* le liseré de la dernière colonne active */
   margin-bottom: 6px;
-}
-.cg__board {
-  /* 44 px : les noms et le filet du Super Cricket. +1 ligne : les points. */
-  --row: max(28px, calc((100cqh - 44px - var(--gap) * (var(--rows) + 4)) / (var(--rows) + 1)));
-  --mark: min(calc(var(--row) * 0.84), calc(64cqw / var(--players)));
-  width: 100%;
-  height: 100%;
-  border-collapse: separate;
-  border-spacing: 0 var(--gap);
-  table-layout: fixed;
-  font-family: var(--font-display);
-  line-height: 1;
-}
-/* Safari < 16 ne connaît pas cqh : tailles fixes, le tableau défile. */
-@supports not (height: 1cqh) {
-  .cg__board { --row: 44px; --mark: 34px; }
-}
-.cg__th-lbl { width: 15%; }
-.cg__th {
-  padding: 0 3px;
-  font-size: clamp(12px, calc(13.5cqw / var(--players)), 26px);
-  font-weight: 400;
-  letter-spacing: 0.03em;
-  color: var(--muted-2);
-}
-.cg__th span {
-  display: block;
-  padding: 6px 4px;
-  border-radius: var(--r-pill);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.cg__th--active span { background: white; color: var(--ck-ink); }
-
-/* Chaque ligne porte sa teinte (--row-color, posée dans CricketGame.jsx). */
-.cg__td-lbl {
-  padding: 0;
-  text-align: center;
-  vertical-align: middle;
-  white-space: nowrap;
-  font-size: calc(var(--mark) * 0.74);
-  color: var(--ck-ink);
-  background: var(--row-color);
-  border-radius: 18px 6px 6px 18px;
-}
-.cg__td-lbl--word { font-size: min(calc(var(--mark) * 0.54), 4.5cqw); }
-
-.cg__td-mark {
-  --mark-on: var(--row-color);
-  --mark-off: color-mix(in srgb, var(--row-color) 26%, var(--ck-cell));
-  --mark-check: white;
-  height: var(--row);
-  padding: 0;
-  vertical-align: middle;
-  background: color-mix(in srgb, var(--row-color) 17%, var(--ck-cell));
-}
-.cg__td-mark:last-child { border-radius: 0 18px 18px 0; }
-
-/* Colonne du joueur en cours : claire, un peu plus grande que la ligne. */
-.cg__td-mark.cg__td-mark--active {
-  --mark-on: color-mix(in oklab, var(--row-color) 84%, var(--ck-ink));
-  --mark-off: color-mix(in srgb, var(--row-color) 24%, var(--ck-paper));
-  position: relative;
-  background: var(--ck-paper);
-  border-radius: 12px;
-  box-shadow: 0 0 0 2px var(--ck-paper), 0 6px 18px rgba(0, 0, 0, 0.35);
-}
-
-/* Fermé par tout le monde : la ligne s'éteint, y compris chez le joueur en cours. */
-.cg__row--closed { --row-color: var(--ck-off) !important; }
-.cg__row--closed .cg__td-lbl { color: var(--muted); }
-.cg__row--closed .cg__td-mark {
-  --mark-on: var(--ck-off);
-  --mark-off: var(--ck-off);
-  --mark-check: var(--muted);
-}
-.cg__row--closed .cg__td-mark.cg__td-mark--active {
-  --mark-on: var(--ck-off);
-  background: color-mix(in srgb, var(--row-color) 17%, var(--ck-cell));
-  border-radius: 0;
-  box-shadow: none;
-}
-.cg__row--closed .cg__td-mark.cg__td-mark--active:last-child { border-radius: 0 18px 18px 0; }
-
-.cg__row-pts .cg__td-lbl {
-  font-size: calc(var(--mark) * 0.32);
-  letter-spacing: 0.08em;
-  color: var(--muted-2);
-  background: none;
-}
-.cg__td-pts {
-  height: calc(var(--row) * 0.9);
-  padding: 0;
-  text-align: center;
-  vertical-align: middle;
-  font-size: min(calc(var(--mark) * 0.72), calc(30cqw / var(--players)));
-  color: var(--muted-2);
-}
-.cg__td-pts--active { color: white; }
-
-/* Super Cricket : un espace sépare DOUBLE / TRIPLE / BED des numéros. */
-.cg__row-sc-divider td { height: 4px; padding: 0; }
-
-/* ── APK mode: tappable cells ───────────────────────── */
-.cg__td-mark--tappable {
-  cursor: pointer;
-  transition: background 0.1s, transform 0.08s;
-}
-.cg__td-mark--tappable.cg__td-mark--active:active {
-  transform: scale(0.93);
-  background: color-mix(in srgb, var(--row-color) 30%, white);
 }
 
 /* ── Controls wrapper */
@@ -498,7 +372,6 @@
    change de taille et de place. La hauteur minimale écarte les téléphones
    couchés, dont l'affichage ne change pas. */
 @media (min-width: 768px) and (min-height: 600px) {
-  .cg { --gap: 6px; }
   .cg:not(.cg--finished) { padding: 0 var(--sp-5) var(--sp-4); }
   .cg__header { padding: var(--sp-3) 0; }
   .cg__back { width: var(--tap-min); height: var(--tap-min); border-radius: var(--r-md); font-size: var(--fs-xl); }
@@ -512,7 +385,7 @@
   .cg__player-name { font-size: 44px; line-height: 1.05; min-width: 0; overflow-wrap: anywhere; }
   .cg__player-pts { flex-shrink: 0; font-family: var(--font-display); font-size: 44px; line-height: 1; }
 
-  .cg__board-wrap { margin-bottom: var(--sp-3); }
+  .cg__board { margin-bottom: var(--sp-3); }
 
   .cg__controls { gap: var(--sp-3); }
   .cg__sound-row { gap: var(--sp-3); }
@@ -554,10 +427,7 @@
     /* Un grand anneau, à peine visible, entoure le joueur en cours. */
     background:
       radial-gradient(circle at 80.5% 37%, transparent 19vmin, color-mix(in srgb, var(--ck-1) 16%, transparent) calc(19vmin + 1px) 30vmin, transparent calc(30vmin + 1px)),
-      radial-gradient(70% 60% at 100% 0%, color-mix(in srgb, var(--ck-1) 30%, transparent), transparent 65%),
-      radial-gradient(60% 60% at 60% 110%, color-mix(in srgb, var(--ck-5) 34%, transparent), transparent 70%),
-      radial-gradient(60% 70% at 0% 100%, color-mix(in srgb, var(--ck-6) 24%, transparent), transparent 70%),
-      var(--ck-ink);
+      var(--ck-bg);
     display: grid;
     column-gap: var(--sp-5);
     grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
@@ -572,7 +442,7 @@
   .cg__header { grid-area: header; }
   .cg__view-toggle { grid-area: toggle; }
   .cg__remote-banner { grid-area: banner; }
-  .cg__board-wrap { grid-area: board; margin: var(--sp-3) 0 0; }
+  .cg__board { grid-area: board; margin: var(--sp-3) 0 0; }
   .cg__player { grid-area: player; flex-direction: column; justify-content: center; gap: var(--sp-3); text-align: center; }
   .cg__player-name { font-size: 48px; min-width: auto; }
   .cg__player-pts { font-size: 84px; }

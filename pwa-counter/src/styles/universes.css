@@ -20,3 +20,8 @@
 [data-game="halveIt"] { --u-accent: var(--accent); }
 [data-game="bob27"] { --u-ground: color-mix(in srgb, var(--win) 14%, var(--bg)); --u-glow: color-mix(in srgb, var(--win) 46%, var(--bg)); --u-accent: var(--win); }
 [data-game="roundTheClock"] { --u-ground: color-mix(in srgb, var(--hot) 13%, var(--bg)); --u-glow: color-mix(in srgb, var(--hot) 50%, var(--bg)); --u-accent: var(--hot); }
+
+/* Le bouton qui lance, à la couleur du jeu. */
+.u-go { flex-shrink: 0; width: 100%; min-height: 64px; padding: 0 var(--sp-4); border: none; border-radius: 20px; background: var(--u-accent); color: var(--u-ink); font: 400 26px/1.1 var(--font-display); text-transform: uppercase; cursor: pointer; }
+.u-go:active { transform: scale(0.98); }
+.u-go:disabled { opacity: 0.5; }

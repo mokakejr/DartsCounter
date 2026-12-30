@@ -6,15 +6,21 @@ import './ModeArt.css';
 
 const Board = props => <div className="art__board"><SvgBoard interactive={false} {...props} /></div>;
 
-// Trois lignes du vrai tableau, chacune à la couleur de son numéro.
-const MARKS = [[1, 3, 2], [3, 2, 3], [2, 3, 1]];
-
-// Dix cibles à fermer : dix anneaux en trois parts, du citron à l'océan.
-const RINGS = Array.from({ length: 10 }, (_, i) => ({ r: 96 - i * 8.6, color: `var(--ck-${i + 1})`, turn: i * 23 }));
-const third = (r, from) => {
-  const at = deg => [Math.sin(deg * Math.PI / 180) * r, -Math.cos(deg * Math.PI / 180) * r].map(n => n.toFixed(1)).join(' ');
-  return `M ${at(from + 5)} A ${r} ${r} 0 0 1 ${at(from + 115)}`;
+// Le vrai tableau, penché : libellé, couleur de sa ligne, touches des joueurs.
+const TABLE = {
+  cricket: [['20', 1, [3, 1, 3]], ['19', 2, [2, 3, 0]], ['18', 3, [3, 0, 2]], ['17', 4, [1, 2, 3]]],
+  superCricket: [['Bull', 7, [3, 2, 1]], ['Double', 8, [1, 3, 3]], ['Triple', 9, [3, 1, 0]], ['Bed', 10, [2, 3, 1]]],
 };
+const Tableau = ({ rows }) => (
+  <div className="art__table">
+    {rows.map(([label, color, marks]) => (
+      <div key={label} style={{ '--mark-on': `var(--ck-${color})` }}>
+        <b>{label}</b>
+        {marks.map((n, i) => <CricketMark key={i} marks={n} />)}
+      </div>
+    ))}
+  </div>
+);
 
 // On compte 51 de cinq en cinq, à la craie : dix paquets, et le dernier trait.
 const Tally = ({ x, y, k }) => (
@@ -25,22 +31,8 @@ const Tally = ({ x, y, k }) => (
 );
 
 const ART = {
-  cricket: () => (
-    <div className="art__marks">
-      {MARKS.map((row, r) => row.map((n, c) => (
-        <span key={`${r}${c}`} style={{ '--mark-on': `var(--ck-${r * 2 + 1})` }}><CricketMark marks={n} /></span>
-      )))}
-    </div>
-  ),
-  superCricket: () => (
-    <svg className="art__rings" viewBox="-100 -100 200 200">
-      {RINGS.map(({ r, color, turn }) => (
-        <g key={r} stroke={color} transform={`rotate(${turn})`}>
-          {[0, 120, 240].map(from => <path key={from} d={third(r, from)} />)}
-        </g>
-      ))}
-    </svg>
-  ),
+  cricket: () => <Tableau rows={TABLE.cricket} />,
+  superCricket: () => <Tableau rows={TABLE.superCricket} />,
   mexicain: () => <><Board theme="muertos" /><PapelPicado className="art__papel" /></>,
   x501: () => <Board darts={[{ value: 19, ring: 'T' }, { value: 7, ring: 'T' }, { value: 16, ring: 'D' }]} />,
   fiftyOne: () => (

@@ -2,6 +2,7 @@ import { postGameToServer } from './api/games.js';
 import { enqueueGame } from './offlineQueue.js';
 import { registerBackgroundSync } from './sync.js';
 import { clearResume } from './resume.js';
+import { LAST_GAME_KEY } from './replay.js';
 
 /**
  * Send a finished game to the backend. If the network is down, queue it in
@@ -23,10 +24,6 @@ import { clearResume } from './resume.js';
  * @param {string}   [opts.liveId]   – id du match live, pour que le backend poste le
  *                                     résultat en réponse à la carte « ça commence »
  */
-// Dernier match joué sur cet appareil — nourrit la "Revanche Rapide" 1-clic
-// du PlayHome (Epics 5.1 / 7.4).
-export const LAST_GAME_KEY = 'dartsLastGame';
-
 export async function postGame({ mode, variant, players, scores, winner, startedAt, isCasual = false, extra, liveId }) {
   const now = Date.now();
   clearResume(); // partie terminee : plus rien a reprendre apres un reload

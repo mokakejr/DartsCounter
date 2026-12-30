@@ -1,6 +1,5 @@
 import { Routes, Route } from 'react-router-dom';
 import PlayHome from './screens/PlayHome.jsx';
-import ModeSelect from './screens/ModeSelect.jsx';
 import PlaySetup from './screens/PlaySetup.jsx';
 import ShanghaiGame from './screens/ShanghaiGame.jsx';
 import CricketGame from './screens/CricketGame.jsx';
@@ -13,14 +12,13 @@ import X01Game from './screens/X01Game.jsx';
 import MexicainGame from './screens/MexicainGame.jsx';
 import WatchGame from './screens/WatchGame.jsx';
 import RemoteLobby from './screens/RemoteLobby.jsx';
-import Maquettes from './screens/maquettes/Maquettes.jsx';
+import Choix from './screens/maquettes/Choix.jsx';
 import TournamentAttempt from './screens/TournamentAttempt.jsx';
 
 export default function App() {
   return (
     <Routes>
       <Route path="/" element={<PlayHome />} />
-      <Route path="/modes" element={<ModeSelect />} />
       <Route path="/setup" element={<PlaySetup />} />
       <Route path="/shanghai" element={<ShanghaiGame />} />
       <Route path="/cricket" element={<CricketGame />} />
@@ -36,7 +34,7 @@ export default function App() {
       <Route path="/watch/:matchId" element={<WatchGame />} />
       <Route path="/lobby/:matchId" element={<RemoteLobby />} />
       <Route path="/essai/:tournamentId" element={<TournamentAttempt />} />
-      <Route path="/maquettes/:vue" element={<Maquettes />} />
+      <Route path="/maquettes/joueurs/:vue" element={<Choix />} />
       <Route path="*" element={<PlayHome />} />
     </Routes>
   );

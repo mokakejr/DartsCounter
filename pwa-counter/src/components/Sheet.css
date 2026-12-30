@@ -1,0 +1,37 @@
+/* Prend les couleurs du jeu qui l'ouvre (universes.css), sinon le Lagon. */
+.sheet {
+  --sheet-text: var(--u-text, var(--ck-text));
+  --sheet-ground: var(--u-ground, var(--ck-ink));
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.5);
+  color: var(--sheet-text);
+}
+:where(.sheet) :where(p, ol, ul, h2, h3) { margin: 0; padding: 0; }
+:where(.sheet) :where(li) { list-style: none; }
+:where(.sheet) :where(button) { font-family: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+.sheet__panel {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  width: min(100%, 620px);
+  max-height: 86svh;
+  padding: var(--sp-2) var(--sp-4) calc(var(--sp-4) + env(safe-area-inset-bottom));
+  border-radius: 22px 22px 0 0;
+  background: color-mix(in srgb, var(--sheet-text) 9%, var(--sheet-ground));
+  animation: sheet-up 0.25s var(--ease-out);
+}
+@keyframes sheet-up { from { transform: translateY(60%); } to { transform: none; } }
+[data-reduce-animations] .sheet__panel { animation: none; }
+.sheet__head { display: flex; justify-content: space-between; align-items: center; }
+.sheet__head h2 { font-family: var(--font-display); font-size: var(--fs-xl); font-weight: 400; }
+.sheet__close { width: var(--tap-min); height: var(--tap-min); margin-right: -12px; background: none; border: none; font-size: var(--fs-lg); }
+.sheet__action { min-height: var(--tap-min); margin-left: auto; padding: 0 var(--sp-3); border: none; border-radius: var(--r-md); background: color-mix(in srgb, var(--sheet-text) 12%, transparent); font-size: var(--fs-sm); font-weight: 600; }
+@media (max-height: 760px) {
+  .sheet__panel { gap: var(--sp-2); max-height: 92svh; }
+}

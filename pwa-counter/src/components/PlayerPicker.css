@@ -1,0 +1,20 @@
+.picker__search { display: flex; flex-shrink: 0; gap: var(--sp-2); }
+.picker__search input { flex: 1; min-width: 0; min-height: 52px; padding: 0 var(--sp-4); border: none; border-radius: var(--r-md); background: color-mix(in srgb, var(--u-text) 12%, transparent); color: var(--u-text); font: inherit; font-size: 16px; }
+.picker__search input::placeholder { color: var(--u-soft); }
+.picker__search button { padding: 0 var(--sp-4); border: none; border-radius: var(--r-md); background: var(--u-accent); color: var(--u-ink); font-size: var(--fs-md); font-weight: 600; }
+
+.picker__faces { --face: 62px; display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: var(--sp-3) var(--sp-1); min-height: 100px; padding: 4px 0; overflow-y: auto; overscroll-behavior: contain; }
+.picker__faces button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; padding: 0; border: none; background: none; }
+.picker__faces .face { transition: transform 0.15s var(--ease-out); }
+.picker__faces button:active .face { transform: scale(0.9); }
+.picker__faces span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm); font-weight: 600; color: var(--u-soft); }
+.picker__faces [aria-pressed="true"] span:last-child { color: var(--u-text); }
+/* L'ordre de jeu, posé sur la pastille. */
+.picker__faces b { position: absolute; top: -4px; left: calc(50% + 14px); display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--u-text); color: var(--u-ground); font: 400 14px/1 var(--font-display); }
+.picker__none { color: var(--u-soft); font-size: var(--fs-md); }
+
+@media (min-width: 768px) and (min-height: 600px) {
+  .picker__faces { --face: 76px; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: var(--sp-4) var(--sp-2); }
+  .picker__faces b { left: calc(50% + 20px); }
+  .picker__faces span:last-child { font-size: var(--fs-md); }
+}

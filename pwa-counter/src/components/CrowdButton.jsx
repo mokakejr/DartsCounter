@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { censorName } from '../censor.js';
-import { ChatForm, ChatList, Sheet } from '../watch/Chat.jsx';
+import Sheet from './Sheet.jsx';
+import { ChatForm, ChatList } from '../watch/Chat.jsx';
 import Mascot, { mascotFor } from '../watch/Mascot.jsx';
 import { comebacks } from '../watch/commentary.js';
 import { campColor, online, plural } from '../watch/labels.js';
@@ -46,7 +47,7 @@ function CrowdSheet({ crowd, current, me, muted, onToggle, emit, onClose }) {
   return (
     <Sheet
       title={here.length ? 'Ils vous regardent' : 'Personne dans les gradins'}
-      action={<button className="chat__mute" aria-pressed={muted} onClick={onToggle}>{muted ? 'Remettre' : 'Couper'}</button>}
+      action={<button className="sheet__action" aria-pressed={muted} onClick={onToggle}>{muted ? 'Remettre' : 'Couper'}</button>}
       onClose={onClose}
     >
       {camps.length > 0 && (

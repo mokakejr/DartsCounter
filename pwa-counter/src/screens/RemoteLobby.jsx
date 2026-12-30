@@ -4,6 +4,7 @@ import { apiGet, apiPost } from '../api/client.js';
 import { connectLive } from '../live.js';
 import { MODE_ROUTE } from '../modes/registry.js';
 import { censorName } from '../censor.js';
+import { rememberGame } from '../setup.js';
 import './RemoteLobby.css';
 
 /**
@@ -50,19 +51,16 @@ export default function RemoteLobby() {
           // /51 pour un match créé par un ancien front (sans options).
           const opts = match.options ?? {};
           const modeId = opts.mode ?? 'fiftyOne';
+          const game = {
+            mode: modeId,
+            players: match.players,
+            variant: opts.variant ?? match.variant ?? undefined,
+            isCasual: opts.isCasual ?? false,
+            lives: opts.lives,
+          };
+          rememberGame(game);
           navigate(MODE_ROUTE[modeId] ?? '/51', {
-            state: {
-              mode: modeId,
-              players: match.players,
-              variant: opts.variant ?? match.variant ?? undefined,
-              isCasual: opts.isCasual ?? false,
-              lives: opts.lives,
-              targets: opts.targets,
-              numbers: opts.numbers,
-              liveId: matchId,
-              remote: true,
-              me,
-            },
+            state: { ...game, targets: opts.targets, numbers: opts.numbers, liveId: matchId, remote: true, me },
             replace: true,
           });
         }

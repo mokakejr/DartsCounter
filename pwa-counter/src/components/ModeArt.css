@@ -1,16 +1,17 @@
 /* Le dessin se cale en haut à droite et déborde ; le texte reste en bas à
    gauche. --art : diamètre du dessin. */
 .art { --art: 118%; position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.art__board, .art__rings { position: absolute; top: 0; right: 0; width: var(--art); transform: translate(36%, -34%); }
-.art .svgboard { width: 100%; max-width: none; }
+.art__board, .art .svgboard { width: 100%; max-width: none; }
 .art .hiver__snow { display: none; }
-.art .svgboard__glow, .art .cmark__closed { animation: none; }
+.art .svgboard__glow { animation: none; }
 .art .svgboard__num { font-size: 13px; }
 
-.art__marks { --mark: 100%; --mark-off: var(--ck-off); --mark-check: var(--ck-check); position: absolute; top: -6%; right: -10%; width: 78%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 7%; transform: rotate(-9deg); }
-.art__marks span { aspect-ratio: 1; }
-
-.art__rings { fill: none; stroke-width: 6.2; stroke-linecap: round; }
+.art__table { --mark: 2.6em; --mark-off: var(--ck-off); --mark-check: var(--ck-check); position: absolute; top: -5%; left: 3%; width: max-content; display: grid; gap: 0.4em; font-size: var(--art-em, 14px); transform: rotate(-8deg); }
+.art__table div { display: grid; grid-template-columns: 4.6em repeat(3, 3.3em); align-items: center; height: 3.4em; padding: 0 0.8em 0 1em; border-radius: 1em; background: color-mix(in srgb, var(--ck-text) 10%, transparent); }
+.art__table b { font: 400 2.1em/1 var(--font-display); text-transform: uppercase; color: var(--ck-text); }
+.art--superCricket .art__table b { font-size: 1.4em; }
+.art--superCricket .art__table div { grid-template-columns: 5em repeat(3, 3.3em); }
+.art .cmark__closed { animation: none; }
 .art__papel { position: absolute; top: 0; left: -4%; width: 108%; }
 
 .art__tally { position: absolute; top: 7%; right: -7%; width: 98%; fill: none; stroke: var(--accent); stroke-width: 4; stroke-linecap: round; opacity: 0.92; }

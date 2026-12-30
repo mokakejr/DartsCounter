@@ -1,70 +1,102 @@
-import { useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import Face from '../components/Face.jsx';
+import ModeArt from '../components/ModeArt.jsx';
+import PlayerPicker from '../components/PlayerPicker.jsx';
+import { gameOf, gamesFor } from '../modes/catalog.js';
+import { MODE_LABEL } from '../modes/registry.js';
+import morph from '../morph.js';
 import { lastGame, replayTarget } from '../replay.js';
 import { loadAnyResume } from '../resume.js';
-import { censorName } from '../censor.js';
+import { rememberGame } from '../setup.js';
+import useSetup from '../useSetup.js';
 import './PlayHome.css';
 
 const DASHBOARD_URL = import.meta.env.VITE_DASHBOARD_URL || 'http://localhost:5174';
+const MAX_NAMES = 4; // au-delà, les pastilles suffisent
 
-// The 3 top-level entry points — each routes to /modes with a category that
-// filters which game modes show up next (see ModeSelect.jsx).
-const CATEGORIES = [
-  { id: 'ranked', label: 'Classé', desc: 'Compte pour le classement Elo' },
-  { id: 'casual', label: 'Amical', desc: 'Partie normale, hors classement' },
-  { id: 'solo', label: 'Entraînement solo', desc: "Bob's 27 · Round the Clock" },
-];
+/** Relancer sans rien choisir : la partie interrompue, sinon la revanche. */
+function quickStart() {
+  const paused = loadAnyResume();
+  if (paused) return { title: 'Reprendre', route: paused.route, state: paused.data.nav };
+  const replay = replayTarget(lastGame());
+  return replay && { title: 'Revanche', route: replay.route, state: replay.state };
+}
 
 export default function PlayHome() {
   const navigate = useNavigate();
-  // Revanche instantanée (7.4): 1 clic = même mode, mêmes joueurs, direct
-  // sur l'écran de score — si une partie a eu lieu dans les dernières 24 h.
-  const replay = replayTarget(lastGame());
-  // Partie interrompue (< 1 h) : on propose d'y revenir (Epic Persistance).
-  const paused = loadAnyResume();
+  const { state } = useLocation();
+  const { setup, update, names, add, label, avatar } = useSetup();
+  const [picking, setPicking] = useState(false);
+  const [hero, setHero] = useState(state?.from); // la brique qui se transforme en en-tête
+  const [quick] = useState(quickStart);
+  const { players } = setup;
+  const games = gamesFor(players.length);
+
+  function open(game) {
+    setHero(game.id);
+    morph(() => navigate('/setup', { state: { mode: game.id } }));
+  }
+  function relaunch() {
+    rememberGame(quick.state);
+    navigate(quick.route, { state: quick.state });
+  }
 
   return (
-    <div className="play-home">
-      <h1 className="play-home__title">JOUER</h1>
+    <main className="home" data-game="home">
+      <header className="home__top">
+        <h1>Jouer</h1>
+        <a href={DASHBOARD_URL}>Classement</a>
+      </header>
 
-      {paused && (
-        <button
-          className="play-home__instant play-home__instant--resume"
-          onClick={() => navigate(paused.route, { state: paused.data.nav })}
-        >
-          <span className="play-home__instant-tag">&#9208;&#65039; PARTIE EN PAUSE</span>
-          <span className="play-home__instant-label">
-            Reprendre : {paused.players.split('|').map(censorName).join(' vs ')}
+      <button className="home__team" onClick={() => setPicking(true)}>
+        {players.length > 0 && (
+          <span className="home__faces">
+            {players.map((p, i) => <Face key={p} label={label(p)} avatar={avatar(p)} seat={i} />)}
+          </span>
+        )}
+        <span className="home__names">
+          {players.length === 0 ? 'Qui joue ?' : players.length > MAX_NAMES ? `${players.length} joueurs` : players.map(label).join(', ')}
+        </span>
+        <span className="home__edit">{players.length ? 'Changer' : 'Choisir'}</span>
+      </button>
+
+      {quick && (
+        <button className="home__quick" data-game={gameOf(quick.state.mode).id} onClick={relaunch}>
+          <ModeArt game={gameOf(quick.state.mode).id} />
+          <span>
+            <b>{quick.title}</b>
+            {MODE_LABEL[quick.state.mode]}, {quick.state.players.map(label).join(', ')}
           </span>
         </button>
       )}
 
-      {replay && (
-        <button
-          className="play-home__instant"
-          onClick={() => navigate(replay.route, { state: replay.state })}
-        >
-          <span className="play-home__instant-tag">⚡ REVANCHE</span>
-          <span className="play-home__instant-label">
-            {replay.label} — {replay.state.players.map(censorName).join(' vs ')}
-          </span>
-        </button>
-      )}
-
-      <div className="play-home__modes">
-        {CATEGORIES.map(c => (
+      <div className={`home__grid${games.length > 8 ? ' home__grid--ten' : ''}`}>
+        {games.map(g => (
           <button
-            key={c.id}
-            className="play-home__mode"
-            onClick={() => navigate('/modes', { state: { category: c.id } })}
+            key={g.id}
+            className="brick"
+            data-game={g.id}
+            style={g.id === hero ? { viewTransitionName: 'game' } : undefined}
+            onClick={() => open(g)}
           >
-            <span className="play-home__mode-label">{c.label}</span>
-            <span className="play-home__mode-desc">{c.desc}</span>
+            <ModeArt game={g.id} />
+            <span className="brick__text"><b>{g.label}</b>{g.pitch}</span>
           </button>
         ))}
       </div>
-      <a className="play-home__dashboard-link" href={DASHBOARD_URL}>
-        Voir le tableau de bord →
-      </a>
-    </div>
+
+      {picking && (
+        <PlayerPicker
+          players={players}
+          names={names}
+          label={label}
+          avatar={avatar}
+          onChange={list => update({ players: list })}
+          onAdd={add}
+          onClose={() => setPicking(false)}
+        />
+      )}
+    </main>
   );
 }

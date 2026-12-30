@@ -4,7 +4,7 @@ import { BULL } from './shanghai.js';
 
 const NUMBERS = Array.from({ length: 20 }, (_, i) => i + 1); // 1..20
 
-function shuffle(arr) {
+export function shuffle(arr) {
   const a = arr.slice();
   for (let i = a.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));

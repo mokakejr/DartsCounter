@@ -58,24 +58,3 @@ export function ChatForm({ lines, placeholder, onSend }) {
     </>
   );
 }
-
-/** Le panneau qui monte du bas ; un tap à côté le referme. */
-export function Sheet({ title, action, onClose, children }) {
-  useEffect(() => {
-    const esc = e => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', esc);
-    return () => window.removeEventListener('keydown', esc);
-  }, [onClose]);
-  return (
-    <div className="chat" onClick={onClose}>
-      <section className="chat__sheet" role="dialog" aria-label={title} onClick={e => e.stopPropagation()}>
-        <header className="chat__head">
-          <h2>{title}</h2>
-          {action}
-          <button className="chat__close" aria-label="Fermer" onClick={onClose}>✕</button>
-        </header>
-        {children}
-      </section>
-    </div>
-  );
-}

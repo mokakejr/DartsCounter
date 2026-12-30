@@ -1,0 +1,14 @@
+.face {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: var(--face, 36px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--u-text) 16%, var(--u-ground));
+  color: var(--u-text);
+  font: 400 calc(var(--face, 36px) * 0.46)/1 var(--font-display);
+}
+.face--on { background: var(--seat); color: var(--bg); }
+.face img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.face--on img { width: 86%; height: 86%; }

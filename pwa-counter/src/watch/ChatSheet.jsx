@@ -1,5 +1,6 @@
 import { censorName } from '../censor.js';
-import { ChatForm, ChatList, Sheet } from './Chat.jsx';
+import Sheet from '../components/Sheet.jsx';
+import { ChatForm, ChatList } from './Chat.jsx';
 import { taunts } from './commentary.js';
 
 /** Côté spectateur : des vannes prêtes selon ce qui vient de se passer. */

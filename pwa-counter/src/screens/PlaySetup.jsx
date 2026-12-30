@@ -1,461 +1,146 @@
-import { useState, useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
-import { fetchPlayers } from '../api/players.js';
-import { apiGet } from '../api/client.js';
+import { useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import Face from '../components/Face.jsx';
+import ModeArt from '../components/ModeArt.jsx';
+import Pick from '../components/Pick.jsx';
+import PlayerPicker from '../components/PlayerPicker.jsx';
 import { createLiveMatch } from '../live.js';
-import { MODE_ROUTE, MODE_LABEL } from '../modes/registry.js';
+import { gameOf } from '../modes/catalog.js';
 import { assignNumbers } from '../modes/killer.js';
-import { TARGET_GENERATOR } from '../modes/shanghaiVariants.js';
 import { drawTargets } from '../modes/mexicain.js';
-import { censorName } from '../censor.js';
+import { MODE_LABEL, MODE_ROUTE } from '../modes/registry.js';
+import { TARGET_GENERATOR, shuffle } from '../modes/shanghaiVariants.js';
+import morph from '../morph.js';
+import { settingsOf } from '../setup.js';
+import useSetup from '../useSetup.js';
 import './PlaySetup.css';
 
-// Two separate caches, so a backend rename can't leave a ghost chip behind:
-// - LOCAL_KEY: names typed in via "+" with no matching backend account (e.g.
-//   a one-off guest). Never pruned — there's no server signal to know if/when
-//   those should disappear.
-// - SERVER_KEY: a snapshot of the last successful GET /players. Replaced
-//   wholesale on every successful fetch (not merged), so a rename or removal
-//   on the backend drops the old name immediately. Still persisted so the
-//   list survives an offline reload between visits.
-const LOCAL_KEY = 'dartsKnownPlayers';
-const SERVER_KEY = 'dartsServerPlayers';
-
-function loadNames(key) {
-  try { return JSON.parse(localStorage.getItem(key) || '[]'); }
-  catch { return []; }
-}
-
-function saveNames(key, names) {
-  localStorage.setItem(key, JSON.stringify(names));
-}
-
-function norm(s) {
-  return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-}
-
-function mergeNames(...lists) {
-  const all = new Set(lists.flat());
-  return [...all].sort((a, b) => a.localeCompare(b, 'fr'));
-}
-
-const CRICKET_FAMILY = new Set(['cricket', 'superCricket']);
-const X01_FAMILY = new Set(['x301', 'x501']);
-// Solo/training modes: 1 player, always casual — no reorder list, no
-// casual/competitive toggle (they never touch Elo regardless).
-const SOLO_MODES = new Set(['bob27', 'roundTheClock']);
-// Party modes: multiplayer, but never Elo-eligible regardless of the
-// category the player came from (only reachable via "Amical" anyway).
-const ALWAYS_CASUAL_MODES = new Set([...SOLO_MODES, 'killer', 'halveIt']);
-
-const SHANGHAI_VARIANTS = [
-  { id: 'classic', label: 'CLASSIQUE' },
-  { id: 'bull', label: 'BULL' },
-  { id: 'random', label: 'RANDOM' },
-  { id: 'crazy', label: 'CRAZY' },
-];
-const SHANGHAI_VARIANT_IDS = new Set(SHANGHAI_VARIANTS.map(v => v.id));
-
-const KILLER_VARIANTS = [
-  { id: 'any', label: 'ANY HIT' },
-  { id: 'double', label: 'DOUBLE ONLY' },
-];
-const X01_VARIANTS = [
-  { id: 'double', label: 'DOUBLE OUT' },
-  { id: 'single', label: 'SIMPLE OUT' },
-];
-const HALVEIT_VARIANTS = [
-  { id: 'standard', label: 'STANDARD · 9' },
-  { id: 'short', label: 'COURT · 6' },
+const MAX_LIVES = 9;
+const OPTION_NAME = { start: 'Départ', variant: 'Variante' };
+const RANKED = [{ id: false, label: 'Classé' }, { id: true, label: 'Amical' }];
+const WHERE = [
+  { id: false, label: 'Même écran' },
+  { id: true, label: 'À distance', hint: 'Un lien à envoyer à l’autre joueur t’attend juste après.' },
 ];
 
 export default function PlaySetup() {
   const navigate = useNavigate();
   const { state } = useLocation();
-  const mode = state?.mode ?? 'shanghai';
-  const isCricketFamily = CRICKET_FAMILY.has(mode);
-  const isShanghaiFamily = mode === 'shanghai';
-  const isSolo = SOLO_MODES.has(mode);
-  const isKiller = mode === 'killer';
-  const isHalveIt = mode === 'halveIt';
-  const isX01 = X01_FAMILY.has(mode);
-  // Decided upstream on the category screen (ranked/casual/solo) — no
-  // toggle here, just carried through to the game screen's postGame() call.
-  const isCasual = ALWAYS_CASUAL_MODES.has(mode) ? true : !!state?.isCasual;
-
-  const [localNames, setLocalNames] = useState(() => loadNames(LOCAL_KEY));
-  const [serverNames, setServerNames] = useState(() => loadNames(SERVER_KEY));
-  const [profiles, setProfiles] = useState({}); // name -> {display_name, avatar_url} — display only, selection stays keyed by canonical name
-  const [selected, setSelected] = useState([]);
-  const [search, setSearch] = useState('');
-  const [variant, setVariant] = useState(() => {
-    if (isShanghaiFamily) return SHANGHAI_VARIANT_IDS.has(state?.variant) ? state.variant : 'classic';
-    if (isKiller) return state?.variant === 'double' ? 'double' : 'any';
-    if (isHalveIt) return state?.variant === 'short' ? 'short' : 'standard';
-    if (isX01) return state?.variant === 'single' ? 'single' : 'double';
-    return state?.variant === 'cutthroat' ? 'cutthroat' : 'normal';
-  });
-  const [lives, setLives] = useState(() => (Number.isInteger(state?.lives) ? state.lives : 3));
-  const [topPlayers, setTopPlayers] = useState([]);
-  // Match à distance (Epic 13) — 2 joueurs / 2 écrans, tous les modes
-  // multijoueurs (les modes solo n'ont personne en face).
+  const game = gameOf(state?.mode);
+  const { setup, update, names, add, label, avatar } = useSetup();
+  const [picking, setPicking] = useState(false);
   const [remote, setRemote] = useState(false);
-  const remoteEligible = !isSolo;
+  const [launching, setLaunching] = useState(false);
+  const [offline, setOffline] = useState(false);
 
-  const known = mergeNames(localNames, serverNames);
+  const settings = settingsOf(setup, game);
+  const players = game.solo ? setup.players.slice(0, 1) : setup.players;
+  const isCasual = !!game.casual || setup.isCasual;
+  const set = patch => update({ games: { ...setup.games, [game.id]: { ...settings, ...patch } } });
+  const seat = list => update({ players: list });
 
-  // Enrich known players from the backend on mount (best-effort — offline-safe).
-  // The server list is replaced wholesale (not merged) so a rename or
-  // deletion on the backend is reflected immediately instead of leaving a
-  // stale name cached forever in localStorage.
-  useEffect(() => {
-    fetchPlayers()
-      .then(players => {
-        setProfiles(Object.fromEntries(players.map(p => [p.name, p])));
-        const names = players.map(p => p.name);
-        setServerNames(names);
-        saveNames(SERVER_KEY, names);
-      })
-      .catch(() => {});
-
-    apiGet('/stats/leaderboard')
-      .then(stats => {
-        const top = [...stats]
-          .sort((a, b) => b.games - a.games)
-          .slice(0, 5)
-          .map(p => p.name);
-        setTopPlayers(top);
-      })
-      .catch(() => {});
-  }, []);
-
-  function label(name) {
-    return censorName(profiles[name]?.display_name || name);
-  }
-
-  const q = search.trim();
-  const filtered = q ? known.filter(n => norm(n).includes(norm(q))) : [];
-  const exactMatch = known.some(n => norm(n) === norm(q));
-  const canAdd = q.length > 0 && q.length <= 20 && !exactMatch;
-
-  function toggle(name) {
-    setSelected(prev => {
-      if (prev.includes(name)) return prev.filter(n => n !== name);
-      return isSolo ? [name] : [...prev, name]; // solo modes: picking replaces, not adds
-    });
-    setSearch('');
-  }
-
-  function addNew() {
-    if (!canAdd) return;
-    const updated = mergeNames(localNames, [q]);
-    setLocalNames(updated);
-    saveNames(LOCAL_KEY, updated);
-    setSelected(prev => (prev.includes(q) ? prev : isSolo ? [q] : [...prev, q]));
-    setSearch('');
-  }
+  // Ce qui manque pour lancer : le bouton le dit, et ouvre le choix des joueurs.
+  const missing = players.length === 0 ? 'Choisis qui joue'
+    : !game.solo && players.length === 1 ? 'Ajoute un joueur'
+      : remote && players.length > 2 ? 'À distance, à deux'
+        : null;
 
   async function start() {
-    // À distance (Epic 13): la room attend les deux « Prêt » dans le sas.
-    if (remoteEligible && remote && selected.length === 2) {
-      // Tout ce que le rejoignant doit connaître transite par le serveur :
-      // l'id de mode front (routage du sas), les réglages, et l'aléatoire
-      // tiré UNE fois ici pour que les deux écrans jouent la même partie.
+    setLaunching(true);
+    setOffline(false);
+    const mode = settings.start ?? game.id;
+    const { variant, lives } = settings;
+    const match = { mode: MODE_LABEL[mode], players, variant };
+    if (remote) {
+      // Tout ce que le rejoignant doit connaître transite par le serveur : le
+      // mode, ses réglages, et l'aléatoire tiré UNE fois ici pour que les deux
+      // écrans jouent la même partie.
       const options = { mode, variant, isCasual, lives };
-      if (isShanghaiFamily) options.targets = TARGET_GENERATOR[variant]();
-      if (isKiller) options.numbers = assignNumbers(selected.length);
-      // Mexicain : les chiffres des manches, tirés une fois pour les deux écrans.
+      if (mode === 'shanghai') options.targets = TARGET_GENERATOR[variant]();
+      if (mode === 'killer') options.numbers = assignNumbers(players.length);
       if (mode === 'mexicain') options.targets = drawTargets();
-      const live = await createLiveMatch({
-        mode: MODE_LABEL[mode] ?? mode,
-        players: selected,
-        variant,
-        remote: true,
-        options,
-        timeoutMs: 8000, // ici le match live est indispensable, on patiente
-      });
-      if (!live) return; // pas de réseau, pas de match à distance
-      navigate(`/lobby/${live.id}`, { state: { me: selected[0] } });
+      const live = await createLiveMatch({ ...match, remote: true, options, timeoutMs: 8000 });
+      if (live) navigate(`/lobby/${live.id}`, { state: { me: players[0] } });
+      else { setOffline(true); setLaunching(false); }
       return;
     }
-    // Match live éphémère (Epic 11) — best-effort : hors-ligne ou backend
-    // sans /live, on joue exactement comme avant.
-    let liveId = null;
-    if (!isSolo && selected.length >= 2) {
-      const live = await createLiveMatch({
-        mode: MODE_LABEL[mode] ?? mode,
-        players: selected,
-        variant,
-        // Une partie amicale ne déclenche pas d'annonce de début côté webhook.
-        options: { isCasual, lives },
-      });
-      liveId = live?.id ?? null;
-    }
-    navigate(MODE_ROUTE[mode] ?? '/shanghai', {
-      state: { players: selected, variant, mode, isCasual, lives, liveId },
-    });
+    // Diffusion en direct, au mieux : hors-ligne, la partie démarre sans elle.
+    // Une partie amicale ne déclenche pas d'annonce de début côté webhook.
+    const live = game.solo ? null : await createLiveMatch({ ...match, options: { isCasual, lives } });
+    navigate(MODE_ROUTE[mode], { state: { players, variant, mode, isCasual, lives, liveId: live?.id ?? null } });
   }
 
   return (
-    <div className="play-setup">
-      <button
-        className="play-setup__back"
-        onClick={() =>
-          navigate('/modes', { state: { category: isSolo ? 'solo' : isCasual ? 'casual' : 'ranked' } })
-        }
-      >
-        ← {MODE_LABEL[mode]}
-      </button>
-
-      <h2 className="play-setup__title">Qui joue ?</h2>
-      {!isSolo && (
-        <p className="play-setup__type">{isCasual ? 'Partie amicale' : 'Partie classée'}</p>
-      )}
-
-      {/* Variant — Cricket / Super Cricket only */}
-      {isCricketFamily && (
-        <div className="play-setup__variant">
-          <p className="play-setup__variant-label">VARIANTE</p>
-          <div className="play-setup__variant-row">
-            <button
-              className={`play-setup__variant-btn${variant === 'normal' ? ' play-setup__variant-btn--on' : ''}`}
-              onClick={() => setVariant('normal')}
-            >
-              NORMAL
-            </button>
-            <button
-              className={`play-setup__variant-btn${variant === 'cutthroat' ? ' play-setup__variant-btn--on' : ''}`}
-              onClick={() => setVariant('cutthroat')}
-            >
-              CUT THROAT
-            </button>
-          </div>
+    <main className="prep" data-game={game.id}>
+      <header className="prep__hero">
+        <ModeArt game={game.id} />
+        <button className="prep__back" aria-label="Retour" onClick={() => morph(() => navigate('/', { state: { from: game.id } }))}>←</button>
+        <div>
+          <h1>{settings.start ? MODE_LABEL[settings.start] : game.label}</h1>
+          <p>{game.rule}</p>
         </div>
-      )}
+      </header>
 
-      {/* Variant — Shanghai only */}
-      {isShanghaiFamily && (
-        <div className="play-setup__variant">
-          <p className="play-setup__variant-label">VARIANTE</p>
-          <div className="play-setup__variant-row play-setup__variant-row--grid4">
-            {SHANGHAI_VARIANTS.map(v => (
-              <button
-                key={v.id}
-                className={`play-setup__variant-btn${variant === v.id ? ' play-setup__variant-btn--on' : ''}`}
-                onClick={() => setVariant(v.id)}
-              >
-                {v.label}
-              </button>
-            ))}
+      <div className="prep__form">
+        {Object.entries(game.options ?? {}).map(([key, items]) => (
+          <Pick key={key} name={OPTION_NAME[key]} items={items} value={settings[key]} onChange={v => set({ [key]: v })} />
+        ))}
+        {game.lives && (
+          <div className="prep__lives" role="group" aria-label="Vies">
+            <button aria-label="Une vie de moins" disabled={settings.lives <= 1} onClick={() => set({ lives: settings.lives - 1 })}>−</button>
+            <span aria-live="polite"><b>{settings.lives}</b> {settings.lives > 1 ? 'vies' : 'vie'} chacun</span>
+            <button aria-label="Une vie de plus" disabled={settings.lives >= MAX_LIVES} onClick={() => set({ lives: settings.lives + 1 })}>+</button>
           </div>
-        </div>
-      )}
-
-      {/* Variant — Killer only, plus a lives stepper */}
-      {isKiller && (
-        <>
-          <div className="play-setup__variant">
-            <p className="play-setup__variant-label">VARIANTE</p>
-            <div className="play-setup__variant-row">
-              {KILLER_VARIANTS.map(v => (
-                <button
-                  key={v.id}
-                  className={`play-setup__variant-btn${variant === v.id ? ' play-setup__variant-btn--on' : ''}`}
-                  onClick={() => setVariant(v.id)}
-                >
-                  {v.label}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="play-setup__variant">
-            <p className="play-setup__variant-label">VIES</p>
-            <div className="play-setup__stepper">
-              <button
-                className="play-setup__stepper-btn"
-                disabled={lives <= 1}
-                onClick={() => setLives(l => Math.max(1, l - 1))}
-              >
-                −
-              </button>
-              <span className="play-setup__stepper-val">{lives}</span>
-              <button
-                className="play-setup__stepper-btn"
-                disabled={lives >= 9}
-                onClick={() => setLives(l => Math.min(9, l + 1))}
-              >
-                +
-              </button>
-            </div>
-          </div>
-        </>
-      )}
-
-      {/* Variant — Halve It only */}
-      {isHalveIt && (
-        <div className="play-setup__variant">
-          <p className="play-setup__variant-label">VARIANTE</p>
-          <div className="play-setup__variant-row">
-            {HALVEIT_VARIANTS.map(v => (
-              <button
-                key={v.id}
-                className={`play-setup__variant-btn${variant === v.id ? ' play-setup__variant-btn--on' : ''}`}
-                onClick={() => setVariant(v.id)}
-              >
-                {v.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Variant — 301 / 501 : règle de sortie */}
-      {isX01 && (
-        <div className="play-setup__variant">
-          <p className="play-setup__variant-label">SORTIE</p>
-          <div className="play-setup__variant-row">
-            {X01_VARIANTS.map(v => (
-              <button
-                key={v.id}
-                className={`play-setup__variant-btn${variant === v.id ? ' play-setup__variant-btn--on' : ''}`}
-                onClick={() => setVariant(v.id)}
-              >
-                {v.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Search / add input */}
-      <div className="play-setup__search-row">
-        <input
-          className="play-setup__input"
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-          onKeyDown={e => e.key === 'Enter' && addNew()}
-          placeholder="Rechercher ou ajouter…"
-          maxLength={20}
-          autoComplete="off"
-          autoCorrect="off"
-          spellCheck={false}
-        />
-        {canAdd && (
-          <button className="play-setup__add-btn" onClick={addNew}>+</button>
         )}
+
+        <section className="prep__table">
+          <header>
+            <h2>{game.solo ? 'Qui joue ?' : 'Dans l’ordre de jeu'}</h2>
+            {players.length > 1 && <button onClick={() => seat(shuffle(players))}>Mélanger</button>}
+          </header>
+          <ol>
+            {players.map((p, i) => (
+              <li key={p}>
+                <Face label={label(p)} avatar={avatar(p)} seat={i} />
+                <span>{label(p)}</span>
+                {!game.solo && <button aria-label={`Retirer ${label(p)}`} onClick={() => seat(players.filter(n => n !== p))}>✕</button>}
+              </li>
+            ))}
+            <li className="prep__add">
+              <button onClick={() => setPicking(true)}>
+                {game.solo && players.length ? 'Changer de joueur' : players.length ? 'Ajouter un joueur' : 'Choisir les joueurs'}
+              </button>
+            </li>
+          </ol>
+        </section>
+
+        <div className="prep__last">
+          {!game.solo && (
+            <div className="prep__pair">
+              {!game.casual && <Pick name="Type de partie" items={RANKED} value={isCasual} onChange={v => update({ isCasual: v })} />}
+              <Pick name="Où" items={WHERE} value={remote} onChange={setRemote} />
+            </div>
+          )}
+          {game.casual && <p className="prep__note">Ce jeu ne compte jamais pour le classement.</p>}
+          {offline && <p className="prep__note" role="alert">Pas de réseau : impossible de créer la partie à distance.</p>}
+          <button className="u-go" disabled={launching} onClick={missing ? () => setPicking(true) : start}>
+            {missing ?? 'Jouer'}
+          </button>
+        </div>
       </div>
 
-      {/* Quick-pick — top 5 most-played players */}
-      {topPlayers.length > 0 && !search && (
-        <div className="play-setup__quick">
-          <p className="play-setup__quick-label">FRÉQUENTS</p>
-          <div className="play-setup__chips">
-            {topPlayers.map(name => (
-              <button
-                key={name}
-                className={`play-setup__chip${selected.includes(name) ? ' play-setup__chip--on' : ''}`}
-                onClick={() => toggle(name)}
-              >
-                {profiles[name]?.avatar_url && (
-                  <span
-                    className="play-setup__chip-avatar"
-                    style={{ backgroundImage: `url(${profiles[name].avatar_url})` }}
-                  />
-                )}
-                {selected.includes(name) && <span className="play-setup__check">✓</span>}
-                {label(name)}
-              </button>
-            ))}
-          </div>
-        </div>
+      {picking && (
+        <PlayerPicker
+          players={players}
+          names={names}
+          label={label}
+          avatar={avatar}
+          single={game.solo}
+          onChange={seat}
+          onAdd={add}
+          onClose={() => setPicking(false)}
+        />
       )}
-
-      {/* Player chips — always visible, filtered live by the search box */}
-      {filtered.length > 0 && (
-        <div className="play-setup__chips">
-          {filtered.map(name => (
-            <button
-              key={name}
-              className={`play-setup__chip${selected.includes(name) ? ' play-setup__chip--on' : ''}`}
-              onClick={() => toggle(name)}
-            >
-              {profiles[name]?.avatar_url && (
-                <span
-                  className="play-setup__chip-avatar"
-                  style={{ backgroundImage: `url(${profiles[name].avatar_url})` }}
-                />
-              )}
-              {selected.includes(name) && <span className="play-setup__check">✓</span>}
-              {label(name)}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {q && !exactMatch && filtered.length === 0 && (
-        <p className="play-setup__no-results">
-          Appuie sur + pour ajouter <strong>{q}</strong>
-        </p>
-      )}
-
-      {/* Play order — meaningless for a 1-player solo mode */}
-      {!isSolo && selected.length > 0 && (
-        <div className="play-setup__order">
-          <div className="play-setup__order-header">
-            <p className="play-setup__order-label">Ordre de jeu</p>
-            <button
-              className="play-setup__shuffle"
-              disabled={selected.length < 2}
-              onClick={() => setSelected(s => [...s].sort(() => Math.random() - 0.5))}
-            >
-              ⇄
-            </button>
-          </div>
-          <div className="play-setup__order-list">
-            {selected.map((name, i) => (
-              <div key={name} className="play-setup__order-item">
-                <span className="play-setup__order-num">{i + 1}</span>
-                <span className="play-setup__order-name">{label(name)}</span>
-                <button className="play-setup__order-remove" onClick={() => toggle(name)}>×</button>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {remoteEligible && (
-        <div className="play-setup__variant">
-          <p className="play-setup__variant-label">OÙ ÊTES-VOUS ?</p>
-          <div className="play-setup__variant-row">
-            <button
-              className={`play-setup__variant-btn${!remote ? ' play-setup__variant-btn--on' : ''}`}
-              onClick={() => setRemote(false)}
-            >
-              LOCAL (MÊME ÉCRAN)
-            </button>
-            <button
-              className={`play-setup__variant-btn${remote ? ' play-setup__variant-btn--on' : ''}`}
-              onClick={() => setRemote(true)}
-            >
-              À DISTANCE (2 ÉCRANS)
-            </button>
-          </div>
-          {remote && (
-            <p className="play-setup__remote-hint">
-              Choisis 2 joueurs — tu es le premier de l'ordre de jeu. Un lien à
-              partager sera généré dans le sas d'attente.
-            </p>
-          )}
-        </div>
-      )}
-
-      <button
-        className="play-setup__start"
-        disabled={selected.length < (isSolo ? 1 : 2) || (remoteEligible && remote && selected.length !== 2)}
-        onClick={start}
-      >
-        JOUER →
-      </button>
-    </div>
+    </main>
   );
 }

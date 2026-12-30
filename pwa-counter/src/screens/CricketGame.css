@@ -40,7 +40,9 @@
   flex-shrink: 0;
 }
 .cg__back:hover { background: var(--glass-2); }
-.cg__title-wrap { flex: 1; display: flex; align-items: baseline; justify-content: flex-start; gap: 10px; padding-left: 4px; }
+/* Les mascottes restent au milieu : l'en-tête garde toute la largeur. */
+.cg:has(> .crowd-side) .cg__header { margin-right: -26px; }
+.cg__title-wrap { white-space: nowrap; flex: 1; display: flex; align-items: baseline; justify-content: flex-start; gap: 10px; padding-left: 4px; }
 .cg__title {
   font-family: var(--font-display); font-size: 16px; letter-spacing: 0.06em;
   text-transform: uppercase; color: var(--text);

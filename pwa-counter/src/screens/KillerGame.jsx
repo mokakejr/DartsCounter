@@ -6,8 +6,8 @@ import ExitConfirmModal from './ExitConfirmModal.jsx';
 import ElapsedTimer from '../components/ElapsedTimer.jsx';
 import SvgBoard from '../components/SvgBoard.jsx';
 import EmoteSplash from '../components/EmoteSplash.jsx';
-import ChatOverlay from '../components/ChatOverlay.jsx';
 import CrowdButton from '../components/CrowdButton.jsx';
+import CrowdOverlay from '../components/CrowdOverlay.jsx';
 import Tribunes from '../components/Tribunes.jsx';
 import { useLiveMatch } from '../useLiveMatch.js';
 import { censorName } from '../censor.js';
@@ -230,7 +230,7 @@ export default function KillerGame() {
       />
 
       <EmoteSplash emote={focusMode ? null : emote} />
-      <ChatOverlay message={focusMode ? null : chatMessage} />
+      <CrowdOverlay crowd={crowd} message={chatMessage} current={thrower.name} muted={focusMode} />
 
       {/* Verrouillage hors tour (13.2) — même overlay que le 51. */}
       {remote && !myTurn && (
@@ -246,7 +246,7 @@ export default function KillerGame() {
 
       <div className="kg__header">
         <button className="kg__back" onClick={() => setShowExit(true)}>←</button>
-        {liveId && <CrowdButton className="kg__back" crowd={crowd} muted={focusMode} onToggle={toggleFocus} />}
+        {liveId && <CrowdButton className="kg__back" crowd={crowd} current={thrower.name} me={remote ? me : null} muted={focusMode} onToggle={toggleFocus} emit={emit} />}
         <span className="kg__title">KILLER{isDoubleOnly ? ' · DOUBLE' : ''}</span>
         <ElapsedTimer startedAt={startedAt.current} />
       </div>

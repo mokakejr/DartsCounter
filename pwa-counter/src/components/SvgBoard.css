@@ -1,6 +1,7 @@
 .svgboard {
   position: relative;
   width: min(92vw, 420px);
+  max-width: 100%;
   margin: 0 auto;
   touch-action: manipulation;
   user-select: none;

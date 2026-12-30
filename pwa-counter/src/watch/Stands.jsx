@@ -3,19 +3,18 @@ import { censorName } from '../censor.js';
 import { reduced } from '../juice.js';
 import Mascot, { mascotFor } from './Mascot.jsx';
 import { HYPE_GOAL } from './useStands.js';
+import { online } from './labels.js';
 import './Stands.css';
 
-const MAX_BUBBLES = 3;
+const MAX_BUBBLES = 2; // une par étage ; le reste est dans l'historique
 const NAMED = 12; // au-delà, les noms ne se liraient plus
 
 /** Les gradins : la foule derrière sa barrière, qui parle, lance et réagit.
  *  La barrière se remplit quand ça s'agite ; pleine, c'est la ola. */
 export default function Stands({ me, fans, chat, gauge, ola, colorOf, moodOf }) {
-  const seated = Object.entries(fans)
-    .filter(([, f]) => f.online)
-    .sort(([a], [b]) => (b === me) - (a === me));
+  const seated = online(fans).sort(([a], [b]) => (b === me) - (a === me));
   // Une bulle par personne : la dernière chose qu'elle a dite.
-  const talking = new Map(chat.filter(m => m.fresh).slice(-MAX_BUBBLES).map(m => [m.sender_id, m]));
+  const talking = new Map(chat.filter(m => m.fresh && !m.from_player).slice(-MAX_BUBBLES).map(m => [m.sender_id, m]));
   const lanes = [...talking.keys()]; // une bulle sur deux monte d'un cran
 
   return (

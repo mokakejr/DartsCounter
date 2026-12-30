@@ -86,6 +86,16 @@ export function taunts(player, level, shuffle, count = 5) {
     .filter((line, i, all) => line.length <= 60 && all.indexOf(line) === i);
 }
 
+// Ce que les joueurs répondent aux gradins.
+const COMEBACKS = [
+  'C’était voulu', 'Merci le public !', 'Chut, je vise', 'Regarde et apprends', 'Viens le faire, toi',
+  'J’ai eu du soleil', 'Tu paries contre moi ??', 'C’est l’échauffement', 'La prochaine est pour toi',
+  'Je t’ai entendu', 'Remets une tournée', 'On en reparle à la fin', 'Trop de vent ici', 'Notez bien celle-là',
+  'Même pas mal', 'Continuez, j’adore',
+];
+export const comebacks = (shuffle, count = 4) =>
+  Array.from({ length: count }, (_, i) => pick(COMEBACKS, shuffle * count + i));
+
 export const AWARDS = {
   oracle: { title: 'L’Oracle', text: n => `${n} jetons, tout était écrit` },
   girouette: { title: 'La Girouette', text: n => `écharpe retournée ${n} fois` },

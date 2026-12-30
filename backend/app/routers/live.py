@@ -114,14 +114,17 @@ async def live_room(
 
     # Snapshot so late joiners render immediately.
     state = live.to_dict(match, include_chat=role == live.ROLE_SPECTATOR)
-    await websocket.send_json({"event": "STATE", "match": {**state, "fans": match.fans}})
+    await websocket.send_json({"event": "STATE", "match": {**state, "fans": match.fans, "chat": list(match.chat)}})
 
     try:
         while True:
             data = await websocket.receive_json()
             etype = data.get("event")
 
-            if role == live.ROLE_PLAYER and etype in live.PLAYER_EVENTS:
+            if etype == "CHAT_MESSAGE":
+                await _relay_chat(match, websocket, role, name, data)
+
+            elif role == live.ROLE_PLAYER and etype in live.PLAYER_EVENTS:
                 accepted = live.apply_player_event(match, name, data)
                 if not accepted and etype == "DART_THROWN":
                     continue  # remote match: not this player's turn
@@ -144,28 +147,7 @@ async def live_room(
                         await dispatch_game_abandoned(match)
 
             elif role == live.ROLE_SPECTATOR and etype in live.SPECTATOR_EVENTS:
-                if etype == "CHAT_MESSAGE":
-                    message = live.check_chat(match, name, str(data.get("message", "")))
-                    if message is None:
-                        await websocket.send_json({"event": "CHAT_REJECTED", "reason": "rate_limit"})
-                        continue
-                    fan = match.fans.get(name, {})
-                    fan["messages"] = fan.get("messages", 0) + 1
-                    entry = {
-                        "sender_id": name,
-                        "avatar": fan.get("avatar"),
-                        "message": message,
-                        "timestamp": int(time.time()),
-                    }
-                    match.chat.append(entry)
-                    # Décision produit (recette Théo) : le chat s'affiche aussi
-                    # chez les joueurs — en overlay fugace — sauf Mode Focus.
-                    await live.broadcast(
-                        match,
-                        {"event": "CHAT_MESSAGE", "match_id": match.id, **entry},
-                        respect_dnd=True,
-                    )
-                elif etype == "EMOTE":
+                if etype == "EMOTE":
                     if not live.check_emote(match, name):
                         continue
                     if name in match.fans:
@@ -222,6 +204,33 @@ async def live_room(
             if name in match.fans:
                 match.fans[name]["online"] = False
                 await _broadcast_fan(match, name)
+
+
+async def _relay_chat(match, websocket: WebSocket, role: str, name: str, data: dict) -> None:
+    """Spectators heckle, players answer back: one chat, everyone reads it.
+    A player in Focus mode still gets it: their screen stays quiet, but the
+    history they open later is complete."""
+    from_player = role == live.ROLE_PLAYER
+    sender = name
+    # Local matches share one phone: the event says which player answers.
+    if from_player and not match.remote and data.get("player") in match.players:
+        sender = data["player"]
+    message = live.check_chat(match, sender, str(data.get("message", "")))
+    if message is None:
+        await websocket.send_json({"event": "CHAT_REJECTED", "reason": "rate_limit"})
+        return
+    fan = {} if from_player else match.fans.get(name, {})
+    if fan:
+        fan["messages"] += 1
+    entry = {
+        "sender_id": sender,
+        "from_player": from_player,
+        "avatar": fan.get("avatar"),
+        "message": message,
+        "timestamp": int(time.time()),
+    }
+    match.chat.append(entry)
+    await live.broadcast(match, {"event": "CHAT_MESSAGE", "match_id": match.id, **entry})
 
 
 async def _broadcast_fan(match, name: str) -> None:

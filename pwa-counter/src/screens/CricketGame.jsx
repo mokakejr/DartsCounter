@@ -13,7 +13,6 @@ import { postGame } from '../postGame.js';
 import ExitConfirmModal from './ExitConfirmModal.jsx';
 import ElapsedTimer from '../components/ElapsedTimer.jsx';
 import EmoteSplash from '../components/EmoteSplash.jsx';
-import ChatOverlay from '../components/ChatOverlay.jsx';
 import CrowdButton from '../components/CrowdButton.jsx';
 import CrowdOverlay from '../components/CrowdOverlay.jsx';
 import Tribunes from '../components/Tribunes.jsx';
@@ -450,8 +449,7 @@ export default function CricketGame() {
       )}
 
       <EmoteSplash emote={focusMode ? null : emote} />
-      <ChatOverlay message={focusMode ? null : chatMessage} />
-      <CrowdOverlay crowd={crowd} current={players[player]} muted={focusMode} />
+      <CrowdOverlay crowd={crowd} message={chatMessage} current={players[player]} muted={focusMode} />
 
       {/* Verrouillage hors tour (13.2) — bandeau fin plutôt qu'un overlay :
           on regarde les marques adverses tomber en direct. */}
@@ -467,7 +465,7 @@ export default function CricketGame() {
       {/* Header */}
       <div className="cg__header">
         <button className="cg__back" onClick={() => setShowExit(true)}>&larr;</button>
-        {liveId && <CrowdButton className="cg__back" crowd={crowd} muted={focusMode} onToggle={toggleFocus} />}
+        {liveId && <CrowdButton className="cg__back" crowd={crowd} current={players[player]} me={remote ? me : null} muted={focusMode} onToggle={toggleFocus} emit={emit} />}
         <div className="cg__title-wrap">
           <span className="cg__title">{isSC ? 'SUPER CRICKET' : 'CRICKET'}</span>
           {variant === 'cutthroat' && <span className="cg__title-sub">CUT THROAT</span>}

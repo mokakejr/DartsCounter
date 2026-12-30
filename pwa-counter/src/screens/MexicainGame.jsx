@@ -10,8 +10,8 @@ import ElapsedTimer from '../components/ElapsedTimer.jsx';
 import SvgBoard from '../components/SvgBoard.jsx';
 import VictoryOverlay from '../components/VictoryOverlay.jsx';
 import EmoteSplash from '../components/EmoteSplash.jsx';
-import ChatOverlay from '../components/ChatOverlay.jsx';
 import CrowdButton from '../components/CrowdButton.jsx';
+import CrowdOverlay from '../components/CrowdOverlay.jsx';
 import Tribunes from '../components/Tribunes.jsx';
 import { PapelPicado } from '../components/MuertosDecor.jsx';
 import useTargetSpin from '../components/useTargetSpin.js';
@@ -335,7 +335,7 @@ export default function MexicainGame() {
       />
 
       <EmoteSplash emote={focusMode ? null : emote} />
-      <ChatOverlay message={focusMode ? null : chatMessage} />
+      <CrowdOverlay crowd={crowd} message={chatMessage} current={thrower.name} muted={focusMode} />
 
       {/* Récap de fin de manche */}
       {phase === 'recap' && last && (
@@ -386,7 +386,7 @@ export default function MexicainGame() {
 
       <div className="sg__header">
         <button className="sg__back" onClick={() => setShowExit(true)}>←</button>
-        {liveId && <CrowdButton className="sg__back" crowd={crowd} muted={focusMode} onToggle={toggleFocus} />}
+        {liveId && <CrowdButton className="sg__back" crowd={crowd} current={thrower.name} me={remote ? me : null} muted={focusMode} onToggle={toggleFocus} emit={emit} />}
         <div className="sg__round-badge">
           MANCHE <span className="sg__round-num">{game.rounds.length + 1}</span>
         </div>

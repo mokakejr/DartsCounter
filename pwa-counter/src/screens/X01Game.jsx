@@ -12,7 +12,6 @@ import ElapsedTimer from '../components/ElapsedTimer.jsx';
 import SvgBoard from '../components/SvgBoard.jsx';
 import VictoryOverlay from '../components/VictoryOverlay.jsx';
 import EmoteSplash from '../components/EmoteSplash.jsx';
-import ChatOverlay from '../components/ChatOverlay.jsx';
 import CrowdButton from '../components/CrowdButton.jsx';
 import CrowdOverlay from '../components/CrowdOverlay.jsx';
 import Tribunes from '../components/Tribunes.jsx';
@@ -308,13 +307,12 @@ export default function X01Game() {
           {start}
           <span className="x01__rule">{outRule === 'double' ? 'DOUBLE OUT' : 'SIMPLE OUT'}</span>
         </span>
-        {liveId && <CrowdButton className="f51__back" crowd={crowd} muted={focusMode} onToggle={toggleFocus} />}
+        {liveId && <CrowdButton className="f51__back" crowd={crowd} current={players[player]} me={remote ? me : null} muted={focusMode} onToggle={toggleFocus} emit={emit} />}
         <ElapsedTimer startedAt={startedAt.current} />
       </div>
 
       <EmoteSplash emote={focusMode ? null : emote} />
-      <ChatOverlay message={focusMode ? null : chatMessage} />
-      <CrowdOverlay crowd={crowd} current={players[player]} muted={focusMode} />
+      <CrowdOverlay crowd={crowd} message={chatMessage} current={players[player]} muted={focusMode} />
 
       {remote && !myTurn && (
         <div className="f51__remote-overlay">

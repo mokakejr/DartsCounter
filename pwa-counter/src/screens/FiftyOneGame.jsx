@@ -11,8 +11,8 @@ import ElapsedTimer from '../components/ElapsedTimer.jsx';
 import SvgBoard from '../components/SvgBoard.jsx';
 import VictoryOverlay from '../components/VictoryOverlay.jsx';
 import EmoteSplash from '../components/EmoteSplash.jsx';
-import ChatOverlay from '../components/ChatOverlay.jsx';
 import CrowdButton from '../components/CrowdButton.jsx';
+import CrowdOverlay from '../components/CrowdOverlay.jsx';
 import Tribunes from '../components/Tribunes.jsx';
 import { useLiveMatch } from '../useLiveMatch.js';
 import { clearResume, loadResume, saveResume } from '../resume.js';
@@ -280,12 +280,12 @@ export default function FiftyOneGame() {
       <div className="f51__header">
         <button className="f51__back" onClick={() => setShowExit(true)}>←</button>
         <span className="f51__title">51</span>
-        {liveId && <CrowdButton className="f51__back" crowd={crowd} muted={focusMode} onToggle={toggleFocus} />}
+        {liveId && <CrowdButton className="f51__back" crowd={crowd} current={players[player]} me={remote ? me : null} muted={focusMode} onToggle={toggleFocus} emit={emit} />}
         <ElapsedTimer startedAt={startedAt.current} />
       </div>
 
       <EmoteSplash emote={focusMode ? null : emote} />
-      <ChatOverlay message={focusMode ? null : chatMessage} />
+      <CrowdOverlay crowd={crowd} message={chatMessage} current={players[player]} muted={focusMode} />
 
       {remote && !myTurn && (
         <div className="f51__remote-overlay">

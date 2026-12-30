@@ -13,3 +13,8 @@ export function scoreLabel(story, score) {
   if (story.kind === 'fiftyOne') return `${score} / 51`;
   return plural(score, 'point');
 }
+/** La couleur d'un camp : celle du joueur supporté, dans l'ordre du match. */
+export const campColor = (players, name) =>
+  (players.includes(name) ? `var(--cat-${(players.indexOf(name) % 8) + 1})` : null);
+/** Les spectateurs présents : [[nom, fan], …]. */
+export const online = fans => Object.entries(fans).filter(([, f]) => f.online);

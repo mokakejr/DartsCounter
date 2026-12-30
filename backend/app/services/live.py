@@ -20,7 +20,7 @@ ROLE_SPECTATOR = "spectator"
 
 # Events players may emit / spectators may emit.
 PLAYER_EVENTS = {"DART_THROWN", "TURN_CHANGED", "SCORE_UPDATED", "MATCH_FINISHED", "MOMENT", "DND", "READY"}
-SPECTATOR_EVENTS = {"CHAT_MESSAGE", "EMOTE", "FAN", "BET"}
+SPECTATOR_EVENTS = {"EMOTE", "FAN", "BET"}  # CHAT_MESSAGE: both roles
 
 # Le journal du match : ce qu'un spectateur doit rejouer pour tout savoir,
 # même en arrivant en retard. Le serveur ne l'interprète pas.

@@ -17,6 +17,12 @@ body {
 
 a { color: inherit; text-decoration: none; }
 
+/* Tablette : la même condition que les vues iPad de chaque écran de jeu. La
+   hauteur minimale écarte les téléphones couchés. */
+@media (min-width: 768px) and (min-height: 600px) {
+  :root { --timer-size: 17px; }
+}
+
 ::selection { background: var(--primary); color: var(--accent-ink); }
 
 .eyebrow {

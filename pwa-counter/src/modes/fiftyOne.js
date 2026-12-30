@@ -15,6 +15,15 @@ export function initialFiftyOneState(playerNames) {
   };
 }
 
+// Dernière fléchette du tour : les simples (et le 25) qui font tomber le total
+// sur un multiple de 5 sans dépasser 51.
+export function closingNumbers(turnTotal, currentFives) {
+  return [...Array.from({ length: 20 }, (_, i) => i + 1), 25].filter(n => {
+    const total = turnTotal + n;
+    return total % 5 === 0 && currentFives + total / 5 <= FIFTY_ONE_TARGET;
+  });
+}
+
 export function scoreTurn(s, player, turnTotal) {
   const fives = s.fives.slice();
   if (turnTotal > 0 && turnTotal % 5 === 0) {

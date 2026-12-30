@@ -12,7 +12,7 @@ export default function ElapsedTimer({ startedAt }) {
   const mm = String(Math.floor(s / 60)).padStart(2, '0');
   const ss = String(s % 60).padStart(2, '0');
   return (
-    <span style={{ fontSize: '11px', color: 'var(--muted)', letterSpacing: '0.08em', fontVariantNumeric: 'tabular-nums' }}>
+    <span style={{ fontSize: 'var(--timer-size, 11px)', color: 'var(--muted)', letterSpacing: '0.08em', fontVariantNumeric: 'tabular-nums' }}>
       {mm}:{ss}
     </span>
   );

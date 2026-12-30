@@ -44,7 +44,7 @@
   display: flex; align-items: center; justify-content: space-between;
   padding: 14px 16px;
   background: var(--surface); border: 1.5px solid var(--border);
-  border-radius: 10px; font-family: inherit;
+  border-radius: 10px; font-family: inherit; color: var(--text);
   cursor: pointer; touch-action: manipulation;
   transition: background 0.1s, border-color 0.1s, transform 0.08s, opacity 0.15s;
 }
@@ -151,3 +151,85 @@
   margin: 0;
 }
 .kg__remote-sub { color: #9a9aa3; margin: 0; }
+
+.kg__board { display: none; }
+
+/* ── Vue tablette ───────────────────────────────────────── */
+/* La cible s'ajoute à l'écran et montre la zone à toucher. La hauteur minimale
+   écarte les téléphones couchés, dont l'affichage ne change pas. */
+@media (min-width: 768px) and (min-height: 600px) {
+  .kg:not(.kg--finished) {
+    --board: min(70vw, max(260px, calc(100svh - 300px - var(--target-rows, 1) * 84px - var(--list-rows, 2) * 54px)));
+    display: grid;
+    align-items: stretch;
+    gap: var(--sp-3) var(--sp-5);
+    padding: 0 var(--sp-5) max(var(--sp-4), env(safe-area-inset-bottom));
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr auto auto auto;
+    grid-template-areas:
+      "header header"
+      "player player"
+      "board board"
+      "targets targets"
+      "status status"
+      "undo undo";
+  }
+
+  .kg__header { grid-area: header; padding: var(--sp-3) 0 0; }
+  .kg__back { width: var(--tap-min); height: var(--tap-min); border-radius: var(--r-md); font-size: var(--fs-xl); }
+  .kg__title { font-size: 28px; }
+  .kg__board { grid-area: board; place-self: center; display: block; }
+  .kg__board .svgboard { width: var(--board); }
+  .kg__player { grid-area: player; margin: 0; }
+  .kg__player-name { font-size: 44px; line-height: 1.05; overflow-wrap: anywhere; }
+  .kg__player-sub { font-size: var(--fs-xl); color: var(--muted-2); }
+  .kg__targets { grid-area: targets; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: var(--sp-3); margin: 0; }
+  .kg__target { min-height: 72px; border-radius: var(--r-lg); }
+  .kg__target--miss { font-size: var(--fs-lg); }
+  .kg__target-name { font-size: 20px; text-align: left; }
+  .kg__target-num { font-family: var(--font-display); font-size: 34px; line-height: 1; color: var(--accent); }
+  .kg__status { grid-area: status; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--sp-2); margin: 0; }
+  .kg__status-row { padding: var(--sp-2) var(--sp-4); font-size: var(--fs-lg); border-radius: var(--r-md); }
+  .kg__status-lives { font-size: var(--fs-xl); }
+  .kg__undo { grid-area: undo; height: 60px; margin: 0; font-size: var(--fs-lg); border-radius: var(--r-md); }
+
+  .kg__remote-title { font-size: var(--fs-3xl); }
+  .kg__remote-sub { font-size: var(--fs-xl); }
+
+  .kg--finished { align-items: center; padding: var(--sp-6); }
+  .kg__fin-eyebrow { font-size: var(--fs-md); }
+  .kg__podium, .kg__fin-actions { max-width: 640px; }
+  .kg__podium-row { padding: var(--sp-5); }
+  .kg__podium-rank { font-size: var(--fs-lg); }
+  .kg__podium-name { font-size: 28px; }
+  .kg__btn { min-height: 64px; font-size: var(--fs-xl); }
+}
+
+@media (min-width: 1024px) and (min-height: 600px) and (orientation: landscape) {
+  .kg:not(.kg--finished) {
+    --board: min(58vw, 96svh);
+    grid-template-columns: var(--board) minmax(0, 1fr);
+    grid-template-rows: auto auto auto minmax(110px, 1fr) auto;
+    grid-template-areas:
+      "board header"
+      "board player"
+      "board targets"
+      "board status"
+      "board undo";
+  }
+  .kg__targets { grid-template-columns: repeat(var(--target-cols, 1), minmax(0, 1fr)); gap: var(--sp-2); }
+  .kg__target { min-height: clamp(var(--tap-min), calc(84px - var(--players) * 5px), 60px); }
+  .kg__player-name { font-size: 36px; }
+  .kg__player-sub { font-size: var(--fs-lg); }
+  .kg__target { gap: var(--sp-2); }
+  .kg__target-name { font-size: max(15px, calc(30px - var(--players) * 2.4px)); min-width: 0; overflow-wrap: anywhere; }
+  .kg__target-num { font-size: 28px; }
+  .kg__status { display: flex; gap: var(--sp-1); min-height: 0; overflow-y: auto; }
+  .kg__status-row {
+    --row-pad: clamp(4px, calc(16px - var(--players) * 2px), 12px);
+    flex-shrink: 0;
+    padding-top: var(--row-pad);
+    padding-bottom: var(--row-pad);
+  }
+  .kg__status-row:first-child { margin-top: auto; }
+}

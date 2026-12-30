@@ -460,3 +460,84 @@
 }
 .cg__remote-title { font-size: 15px; font-weight: 900; }
 .cg__remote-sub { color: #9a9aa3; font-size: 12px; }
+
+/* ── Vue tablette ───────────────────────────────────────── */
+/* Le tableau (.cg__board et ses cases) reste tel quel : seul ce qui l'entoure
+   change de taille et de place. La hauteur minimale écarte les téléphones
+   couchés, dont l'affichage ne change pas. */
+@media (min-width: 768px) and (min-height: 600px) {
+  .cg:not(.cg--finished) { padding: 0 var(--sp-5) var(--sp-4); }
+  .cg__header { padding: var(--sp-3) 0; }
+  .cg__back { width: var(--tap-min); height: var(--tap-min); border-radius: var(--r-md); font-size: var(--fs-xl); }
+  .cg__title { font-size: var(--fs-lg); }
+  .cg__title-sub { font-size: var(--fs-sm); }
+
+  .cg__view-toggle { gap: var(--sp-2); margin-bottom: var(--sp-3); }
+  .cg__view-btn { min-height: 52px; font-size: var(--fs-md); border-radius: var(--r-md); }
+
+  .cg__player { align-items: center; justify-content: space-between; gap: var(--sp-4); margin-bottom: var(--sp-3); }
+  .cg__player-name { font-size: 44px; line-height: 1.05; min-width: 0; overflow-wrap: anywhere; }
+  .cg__player-pts { flex-shrink: 0; font-family: var(--font-display); font-size: 44px; line-height: 1; color: var(--accent); }
+
+  .cg__board-wrap { margin-bottom: var(--sp-3); }
+
+  .cg__controls { gap: var(--sp-3); }
+  .cg__sound-row { gap: var(--sp-3); }
+  .cg__sound-btn { height: 72px; border-radius: var(--r-lg); font-size: var(--fs-lg); }
+  .cg__confirm .cg__btn { min-height: 76px; border-radius: var(--r-lg); font-size: 28px; }
+  .cg__btn--undo { height: 60px; border-radius: var(--r-md); font-size: var(--fs-lg); }
+
+  .cg__input { gap: var(--sp-3); padding-top: var(--sp-3); }
+  .cg__mult-row, .cg__tgt-row { gap: var(--sp-3); }
+  .cg__mult { min-height: 60px; font-size: var(--fs-xl); border-radius: var(--r-md); }
+  .cg__tgt { min-height: 68px; font-size: var(--fs-xl); border-radius: var(--r-md); }
+
+  .cg__dlg { width: 600px; gap: var(--sp-3); padding: var(--sp-5); }
+  .cg__dlg-title { font-size: 28px; }
+  .cg__dlg-sub { font-size: var(--fs-lg); }
+  .cg__dlg-grid { gap: var(--sp-3); }
+  .cg__dlg-num, .cg__dlg-bull { height: 72px; font-size: 28px; }
+  .cg__dlg-mult { height: 96px; }
+  .cg__dlg-mult-x { font-size: 34px; }
+  .cg__dlg-mult-pts { font-size: var(--fs-md); }
+  .cg__dlg-cancel { min-height: 60px; font-size: var(--fs-lg); }
+
+  .cg__remote-title { font-size: var(--fs-xl); }
+  .cg__remote-sub { font-size: var(--fs-md); }
+
+  .cg--finished { align-items: center; padding: var(--sp-6); }
+  .cg__eyebrow { font-size: var(--fs-md); }
+  .cg__podium, .cg__fin-actions { width: 100%; max-width: 640px; }
+  .cg__podium-row { padding: var(--sp-5); }
+  .cg__podium-rank { font-size: var(--fs-lg); }
+  .cg__podium-name, .cg__podium-pts { font-size: 28px; }
+  .cg__fin-actions .cg__btn { min-height: 64px; font-size: var(--fs-xl); }
+}
+
+/* Tablette couchée : le tableau à gauche sur toute la hauteur (la ligne PTS
+   n'est plus coupée), les commandes à droite, sous le pouce. */
+@media (min-width: 1024px) and (min-height: 600px) and (orientation: landscape) {
+  .cg:not(.cg--finished) {
+    display: grid;
+    column-gap: var(--sp-5);
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+    grid-template-rows: auto auto auto 1fr auto;
+    grid-template-areas:
+      "board header"
+      "board toggle"
+      "board banner"
+      "board player"
+      "board controls";
+  }
+  .cg__header { grid-area: header; }
+  .cg__view-toggle { grid-area: toggle; }
+  .cg__remote-banner { grid-area: banner; }
+  .cg__board-wrap { grid-area: board; margin: var(--sp-3) 0 0; }
+  .cg__player { grid-area: player; flex-direction: column; justify-content: center; gap: var(--sp-3); text-align: center; }
+  .cg__player-name { font-size: 48px; min-width: auto; }
+  .cg__player-pts { font-size: 84px; }
+  .cg__controls { grid-area: controls; }
+  .cg__sound-row { flex-wrap: wrap; }
+  .cg__sound-btn { flex: 1 1 40%; }
+  .cg__sound-btn--miss { flex-basis: 100%; }
+}

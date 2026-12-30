@@ -12,6 +12,7 @@ import VictoryOverlay from '../components/VictoryOverlay.jsx';
 import EmoteSplash from '../components/EmoteSplash.jsx';
 import ChatOverlay from '../components/ChatOverlay.jsx';
 import Tribunes from '../components/Tribunes.jsx';
+import { PapelPicado } from '../components/MuertosDecor.jsx';
 import useTargetSpin from '../components/useTargetSpin.js';
 import { useLiveMatch } from '../useLiveMatch.js';
 import { clearResume, loadResume, saveResume } from '../resume.js';
@@ -165,7 +166,6 @@ export default function MexicainGame() {
 
   const target = currentTarget(game);
   const isBullRound = isBullTarget(target);
-  const zones = isBullRound ? BULL_ZONES : ZONES;
   const playerIdx = currentPlayerIndex(game);
   const thrower = game.players[playerIdx];
   const turnPts = turnPoints(target, darts);
@@ -174,6 +174,9 @@ export default function MexicainGame() {
 
   // Roulette du tirage : en attente pendant le récap, lancée à sa fermeture.
   const spin = useTargetSpin(target, game.round, phase === 'recap');
+  // Pendant le tirage, rien ne doit trahir le chiffre avant l'arrivée.
+  const zones = isBullRound && !spin.spinning ? BULL_ZONES : ZONES;
+  const shown = spin.spinning ? spin.value : target;
   const canThrow = phase === 'playing' && darts.length < 3 && myTurn && !spin.spinning;
 
   function pushHistory() {
@@ -308,7 +311,7 @@ export default function MexicainGame() {
   const last = game.lastRound;
 
   return (
-    <div className="sg mex">
+    <div className="sg mex" style={{ '--players': players.length, '--list-rows': Math.ceil(players.length / 3) }}>
       <ExitConfirmModal
         open={showExit}
         onConfirm={() => {
@@ -386,16 +389,18 @@ export default function MexicainGame() {
         <ElapsedTimer startedAt={startedAt.current} />
       </div>
 
+      <PapelPicado className="mex__papel" />
+
       {/* Cible : roulette du tirage, puis le chiffre allumé (tap direct
           possible, hors chiffre = MISS). */}
       <div className="sg__board">
         {['left', 'right'].map(side => (
           <span
             key={side}
-            className={`sg__board-flank sg__board-flank--${side}${isBullRound ? ' sg__board-flank--bull' : ''}${spin.spinning ? ' mex__flank--spin' : ' mex__flank--pop'}`}
+            className={`sg__board-flank sg__board-flank--${side}${shown != null && isBullTarget(shown) ? ' sg__board-flank--bull' : ''}${spin.spinning ? ' mex__flank--spin' : ' mex__flank--pop'}`}
             aria-hidden="true"
           >
-            {spin.spinning ? '?' : targetLabel(target)}
+            {shown == null ? '' : targetLabel(shown)}
           </span>
         ))}
         <SvgBoard
@@ -429,7 +434,7 @@ export default function MexicainGame() {
           return (
             <div
               key={p.name}
-              className={`mex__row${i === playerIdx && !p.eliminated ? ' mex__row--active' : ''}${p.eliminated ? ' mex__row--out' : ''}`}
+              className={`mex__row${i === playerIdx && !p.eliminated ? ' mex__row--active' : ''}${p.eliminated ? ' mex__row--out' : ''}${pts != null && pts === toBeat ? ' mex__row--danger' : ''}`}
             >
               <span className="mex__row-name">{censorName(p.name)}</span>
               <span className="mex__row-lives">{p.eliminated ? '☠️' : `${'♥'.repeat(p.lives)}${'♡'.repeat(MEX_LIVES - p.lives)}`}</span>
@@ -454,13 +459,13 @@ export default function MexicainGame() {
 
       <div className="sg__turn-pts">
         {darts.length > 0
-          ? <span>{turnPts} pt{turnPts !== 1 ? 's' : ''} ce tour</span>
+          ? <span>{turnPts} pt{turnPts !== 1 ? 's' : ''}<span className="sg__turn-unit"> ce tour</span></span>
           : <span className="sg__turn-hint">{spin.spinning ? 'Tirage du chiffre…' : 'Tap pour lancer'}</span>}
       </div>
 
-      <div className={`sg__zones${isBullRound ? ' sg__zones--bull' : ''}`}>
+      <div className={`sg__zones${zones === BULL_ZONES ? ' sg__zones--bull' : ''}`}>
         {zones.map(({ zone, label }) => {
-          const pts = zone === 0 ? 0 : zone * target;
+          const pts = zone === 0 || spin.spinning ? 0 : zone * target;
           return (
             <button
               key={zone}

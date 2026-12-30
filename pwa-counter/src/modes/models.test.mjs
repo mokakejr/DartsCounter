@@ -141,6 +141,11 @@ test('marque uniquement si divisible par 5', () => {
   s = f51.scoreTurn(s, 0, 25); // +5 cinqs
   assert.equal(s.fives[0], 5);
 });
+test('closingNumbers : dernière fléchette → multiple de 5 sans bust', () => {
+  assert.deepEqual(f51.closingNumbers(37, 0), [3, 8, 13, 18]);
+  assert.deepEqual(f51.closingNumbers(20, 0), [5, 10, 15, 20, 25]);
+  assert.deepEqual(f51.closingNumbers(37, 42), [3, 8]); // 13 → 10 cinqs, 52 = bust
+});
 test('bust si dépasse 51', () => {
   let s = f51.initialFiftyOneState(['A']);
   s = f51.scoreTurn(s, 0, 250 * 0 + 50 * 5); // 250 -> 50 cinqs

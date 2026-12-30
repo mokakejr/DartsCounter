@@ -2,6 +2,8 @@ import { useRef, useState } from 'react';
 import { BULL, RADII, SECTORS, hitLabel, sectorPath, sectorMidAngle } from '../modes/board.js';
 import { bigHit, smallHit, vibrate } from '../juice.js';
 import { Calavera, MUERTOS, Marigolds, PetalBurst, SectorMotif } from './MuertosDecor.jsx';
+import { FrozenBull, HIVER, Icicles, SnowCap, Snowfall } from './WinterDecor.jsx';
+import { seasonalTheme } from '../season.js';
 import './SvgBoard.css';
 
 const DARK = '#1b1b1f';
@@ -25,7 +27,13 @@ function polar(angleDeg, r) {
  * props:
  *  - onHit({value, ring}) : fléchette validée
  *  - highlightTarget      : numéro (ou 25) mis en surbrillance rouge fluo,
- *                           le reste assombri (flow Shanghai, Epic 4.3)
+ *                           le reste assombri (flow Shanghai, Epic 4.3) ;
+ *                           ou plusieurs numéros à la fois (Killer)
+ *  - labels               : { numéro: texte } écrit dans la zone allumée
+ *  - highlightRing        : 'D' ou 'T' = n'allume que les doubles / triples,
+ *                           du numéro visé ou de toute la cible sans numéro
+ *  - hints                : numéros conseillés, cerclés de vert (vue
+ *                           tablette uniquement, cf. SvgBoard.css)
  *  - interactive          : false = cible purement visuelle
  *  - darts                : [{value, ring}] fléchettes du tour, plantées en
  *                           marqueurs visuels
@@ -34,14 +42,16 @@ function polar(angleDeg, r) {
  *  - landed               : la roulette vient de se poser — « pop » du
  *                           secteur tiré + onde de choc
  *  - theme                : 'muertos' = habillage Día de los Muertos
- *                           (Mexicain), sinon cible classique
+ *                           (Mexicain), 'hiver' = neige et glace, null =
+ *                           cible classique. Par défaut : celui de la saison
  */
 export default function SvgBoard({
-  onHit, highlightTarget = null, interactive = true, darts = [], spinning = false, landed = false,
-  theme = null,
+  onHit, highlightTarget = null, highlightRing = null, labels = {}, hints = [], interactive = true, darts = [],
+  spinning = false, landed = false, theme = seasonalTheme(),
 }) {
   const muertos = theme === 'muertos';
-  const colors = muertos ? MUERTOS : CLASSIC;
+  const hiver = theme === 'hiver';
+  const colors = muertos ? MUERTOS : hiver ? HIVER : CLASSIC;
   const canTap = interactive && !spinning;
   const wrapRef = useRef(null);
   // { sector, x, y } — x/y en % du conteneur pour positionner l'overlay.
@@ -79,15 +89,21 @@ export default function SvgBoard({
     onHit?.(hit);
   }
 
-  const dimmed = (value) => highlightTarget !== null && value !== highlightTarget;
+  const targets = highlightTarget === null ? [] : [highlightTarget].flat();
+  const isTarget = value => targets.includes(value);
+  const dimmed = value => highlightRing !== null || (targets.length > 0 && !isTarget(value));
+  const lit = (targets.length ? targets : [null]).flatMap(value => zoneShapes(value, highlightRing));
 
   return (
     <div
-      className={`svgboard${spinning ? ' svgboard--spinning' : ''}${landed ? ' svgboard--landed' : ''}${muertos ? ' svgboard--muertos' : ''}`}
+      className={`svgboard${spinning ? ' svgboard--spinning' : ''}${landed ? ' svgboard--landed' : ''}${Array.isArray(highlightTarget) ? ' svgboard--multi' : ''}${theme ? ` svgboard--${theme}` : ''}`}
       ref={wrapRef}
     >
-      <svg viewBox="-110 -110 220 220" className="svgboard__svg">
+      {hiver && <Snowfall />}
+      {/* Un peu de marge en hiver : la neige et les glaçons dépassent du disque. */}
+      <svg viewBox={hiver ? '-115 -115 230 230' : '-110 -110 220 220'} className="svgboard__svg">
         {muertos && <Marigolds />}
+        {hiver && <Icicles />}
 
         {/* Couronne MISS */}
         <circle
@@ -101,8 +117,8 @@ export default function SvgBoard({
           const cls =
             `svgboard__sector` +
             (dimmed(value) ? ' svgboard__sector--dim' : '') +
-            (highlightTarget === value ? ' svgboard__sector--target' : '') +
-            (picking?.sector === value ? ' svgboard__sector--picked' : '');
+            (isTarget(value) ? ' svgboard__sector--target' : '') +
+            (hints.includes(value) ? ' svgboard__sector--hint' : '');
           const ringFill = colors.ring(i);
           const singleFill = dark ? colors.dark : colors.light;
           return (
@@ -112,35 +128,47 @@ export default function SvgBoard({
               <path d={sectorPath(i, RADII.tripleOuter, RADII.doubleInner)} fill={singleFill} />
               <path d={sectorPath(i, RADII.doubleInner, RADII.doubleOuter)} fill={ringFill} />
               {muertos && <SectorMotif index={i} />}
-              {(() => {
-                const [tx, ty] = polar(sectorMidAngle(i), 104);
-                return (
-                  <text x={tx} y={ty} className="svgboard__num" textAnchor="middle" dominantBaseline="central">
-                    {value}
-                  </text>
-                );
-              })()}
+              {/* Celui de la cible est redessiné en grand par-dessus la lueur. */}
+              {!isTarget(value) && <SectorNumber index={i} />}
             </g>
           );
         })}
+
+        {hiver && <SnowCap />}
 
         {/* Bull */}
         <g
           className={
             'svgboard__sector svgboard__bull' +
             (dimmed(BULL) ? ' svgboard__sector--dim' : '') +
-            (highlightTarget === BULL ? ' svgboard__sector--target' : '') +
-            (picking?.sector === BULL ? ' svgboard__sector--picked' : '')
+            (isTarget(BULL) ? ' svgboard__sector--target' : '')
           }
           onPointerDown={e => tapSector(e, BULL)}
         >
-          {muertos ? <Calavera /> : (
+          {muertos ? <Calavera /> : hiver ? <FrozenBull /> : (
             <>
               <circle r={RADII.outerBull} fill={GREEN} />
               <circle r={RADII.innerBull} fill={RED} />
             </>
           )}
         </g>
+
+        {hints.map(value => zoneShapes(value).map(shape => (
+          <Shape key={value} shape={shape} className="svgboard__hint" />
+        )))}
+        {/* Anneau seul : ses cases sont repeintes à pleine couleur par-dessus
+            la cible assombrie. */}
+        {highlightRing && lit.map(shape => (
+          <Shape key={shape.key} shape={shape} fill={shape.i == null ? RED : colors.ring(shape.i)} pointerEvents="none" />
+        ))}
+        {lit.length > 0 && <Glow shapes={lit} />}
+        {SECTORS.map((value, i) => isTarget(value) && (
+          <g key={value} className="svgboard__target-num">
+            <SectorNumber index={i} />
+            {labels[value] && <SectorLabel index={i} text={labels[value]} />}
+          </g>
+        ))}
+        {picking && <Glow shapes={zoneShapes(picking.sector)} picked />}
 
         {/* Onde de choc à l'arrivée de la roulette (remontée à chaque tirage) */}
         {landed && <circle className="svgboard__shock" r={RADII.outerBull} />}
@@ -179,6 +207,62 @@ export default function SvgBoard({
         </div>
       )}
     </div>
+  );
+}
+
+// Tracés de la zone à allumer : un secteur entier, le bull, ou un anneau.
+function zoneShapes(value, ring = null) {
+  if (value === null && ring === null) return [];
+  if (value === BULL) return [{ key: 'bull', r: ring ? RADII.innerBull : RADII.outerBull }];
+  const [r0, r1] = ring === 'D' ? [RADII.doubleInner, RADII.doubleOuter]
+    : ring === 'T' ? [RADII.tripleInner, RADII.tripleOuter]
+      : [RADII.outerBull, RADII.doubleOuter];
+  return SECTORS
+    .map((v, i) => ({ key: v, i, v, d: sectorPath(i, r0, r1) }))
+    .filter(s => value === null || s.v === value);
+}
+
+function Shape({ shape, ...props }) {
+  return shape.d ? <path d={shape.d} {...props} /> : <circle r={shape.r} {...props} />;
+}
+
+// Lueur de la zone allumée, faite de vrais tracés superposés : Safari
+// (iPhone, iPad) ignore `filter` sur les éléments internes d'un SVG, une
+// lueur en drop-shadow y est donc invisible.
+function Glow({ shapes, picked = false }) {
+  return (
+    <g className={`svgboard__glow${picked ? ' svgboard__glow--picked' : ''}`}>
+      {['far', 'near', 'fill', 'edge'].map(layer => shapes.map(shape => (
+        <Shape key={`${layer}-${shape.key}`} shape={shape} className={`svgboard__glow-${layer}`} />
+      )))}
+    </g>
+  );
+}
+
+function SectorNumber({ index }) {
+  const [x, y] = polar(sectorMidAngle(index), 104);
+  return (
+    <text x={x} y={y} className="svgboard__num" textAnchor="middle" dominantBaseline="central">
+      {SECTORS[index]}
+    </text>
+  );
+}
+
+// Texte couché dans le secteur, toujours lisible de gauche à droite.
+function SectorLabel({ index, text }) {
+  const angle = sectorMidAngle(index);
+  const flip = angle > 180;
+  const short = text.length > 11 ? `${text.slice(0, 10)}…` : text;
+  return (
+    <text
+      x={flip ? -57 : 57}
+      transform={`rotate(${angle + (flip ? 90 : -90)})`}
+      className="svgboard__label"
+      textAnchor="middle"
+      dominantBaseline="central"
+    >
+      {short}
+    </text>
   );
 }
 

@@ -198,3 +198,81 @@
   margin: 0;
 }
 .hi__remote-sub { color: #9a9aa3; margin: 0; }
+
+.hi__board { display: none; }
+
+/* ── Vue tablette ───────────────────────────────────────── */
+/* La cible s'ajoute à l'écran et montre la zone à toucher. La hauteur minimale
+   écarte les téléphones couchés, dont l'affichage ne change pas. */
+@media (min-width: 768px) and (min-height: 600px) {
+  .hi:not(.hi--finished) {
+    --board: min(56vw, max(260px, calc(100svh - 660px)));
+    display: grid;
+    align-items: stretch;
+    gap: var(--sp-2) var(--sp-5);
+    padding: 0 var(--sp-5) max(var(--sp-4), env(safe-area-inset-bottom));
+    grid-template-columns: var(--board) minmax(0, 1fr);
+    /* La liste garde la place de 5 joueurs au plus, elle défile au-delà. */
+    grid-template-rows: auto auto auto minmax(calc(min(var(--players), 5) * 47px), 1fr) auto 1fr auto;
+    grid-template-areas:
+      "header header"
+      "board target"
+      "board player"
+      "board scores"
+      "display display"
+      "pad pad"
+      "undo undo";
+  }
+
+  .hi__header { grid-area: header; padding: var(--sp-3) 0 0; }
+  .hi__back { width: var(--tap-min); height: var(--tap-min); border-radius: var(--r-md); font-size: var(--fs-xl); }
+  .hi__round-badge { font-size: var(--fs-lg); }
+  .hi__round-num { font-family: var(--font-display); font-weight: 400; font-size: var(--fs-2xl); }
+  .hi__board { grid-area: board; place-self: center; display: block; }
+  .hi__board .svgboard { width: var(--board); }
+  .hi__target { grid-area: target; margin: 0; }
+  .hi__target-ring { height: auto; padding: var(--sp-2) var(--sp-5); }
+  .hi__target-num { font-size: 56px; }
+  .hi__target-label { display: none; }
+  .hi__player { grid-area: player; flex-direction: row; align-items: baseline; justify-content: space-between; margin: 0; }
+  .hi__player-name { font-size: 40px; line-height: 1.05; overflow-wrap: anywhere; }
+  .hi__player-total { font-size: var(--fs-xl); color: var(--muted-2); }
+  .hi__scores { grid-area: scores; gap: var(--sp-1); min-height: 0; max-height: none; margin: 0; }
+  .hi__row { padding: var(--sp-1) var(--sp-4); border-radius: var(--r-md); }
+  .hi__row--active { background: var(--accent-soft); }
+  .hi__row-name { font-size: 20px; }
+  .hi__row-val { font-family: var(--font-display); font-weight: 400; font-size: 28px; line-height: 1.2; }
+  .hi__display { grid-area: display; justify-content: center; margin: 0; border-radius: var(--r-lg); }
+  .hi__display-num { font-size: clamp(44px, 5.5svh, 72px); }
+  .hi__display-hint { font-size: var(--fs-lg); }
+  .hi__pad { grid-area: pad; grid-auto-rows: minmax(var(--tap-min), 1fr); gap: var(--sp-2); margin: 0; }
+  .hi__key { font-size: 34px; border-radius: var(--r-lg); }
+  .hi__key--back { font-size: 28px; }
+  .hi__undo { grid-area: undo; height: 56px; margin: 0; font-size: var(--fs-lg); border-radius: var(--r-md); }
+
+  .hi__remote-title { font-size: var(--fs-3xl); }
+  .hi__remote-sub { font-size: var(--fs-xl); }
+
+  .hi--finished { align-items: center; padding: var(--sp-6); }
+  .hi__fin-eyebrow { font-size: var(--fs-md); }
+  .hi__podium, .hi__fin-actions { max-width: 640px; }
+  .hi__podium-row { padding: var(--sp-5); }
+  .hi__podium-rank { font-size: var(--fs-lg); }
+  .hi__podium-name { font-size: 28px; }
+  .hi__btn { min-height: 64px; font-size: var(--fs-xl); }
+}
+
+@media (min-width: 1024px) and (min-height: 600px) and (orientation: landscape) {
+  .hi:not(.hi--finished) {
+    --board: min(44vw, calc(100svh - 130px - var(--players) * 48px));
+    grid-template-areas:
+      "board  header"
+      "board  target"
+      "board  display"
+      "board  pad"
+      "player pad"
+      "scores pad"
+      "scores undo";
+    grid-template-rows: auto auto auto 1fr auto auto auto;
+  }
+}

@@ -4,7 +4,7 @@ import {
   initialX01State, resolveDarts, resolveTotal, applyTurn, nextPlayer,
   pointsScored, threeDartAverage, suggestCheckout,
 } from '../modes/x01.js';
-import { hitLabel } from '../modes/board.js';
+import { BULL, hitLabel } from '../modes/board.js';
 import { postGame } from '../postGame.js';
 import { vibrate } from '../juice.js';
 import ExitConfirmModal from './ExitConfirmModal.jsx';
@@ -27,6 +27,9 @@ const INPUT_MODE_KEY = 'dartsInputMode';
 const RING_MULT = { S: 1, D: 2, T: 3, BULL: 1, DBULL: 2, MISS: 0 };
 // Libellés backend (Game.variant) de la règle de sortie.
 const VARIANT_LABEL = { double: 'Double Out', single: 'Straight Out' };
+
+// 'T20' → 20, 'BULL' → 25 : le secteur à cercler sur la cible.
+const checkoutNumber = label => (label === 'BULL' ? BULL : Number(label.replace(/\D/g, '')));
 
 export default function X01Game() {
   const { state, pathname } = useLocation();
@@ -274,7 +277,7 @@ export default function X01Game() {
     : preview.status === 'checkout' ? ' f51__display--ok' : '';
 
   return (
-    <div className="f51 x01">
+    <div className="f51 x01" style={{ '--players': players.length, '--list-rows': Math.ceil(players.length / 3) }}>
       <ExitConfirmModal
         open={showExit}
         onConfirm={() => {
@@ -363,7 +366,12 @@ export default function X01Game() {
               </span>
             ))}
           </div>
-          <SvgBoard onHit={onBoardHit} darts={boardDarts} interactive={!turnOver && myTurn} />
+          <SvgBoard
+            onHit={onBoardHit}
+            darts={boardDarts}
+            hints={checkout ? [checkoutNumber(checkout[0])] : []}
+            interactive={!turnOver && myTurn}
+          />
           <button
             className="f51__key f51__key--ok f51__key--confirm f51__key--ok-active"
             onClick={confirm}

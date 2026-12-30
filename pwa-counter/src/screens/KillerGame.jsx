@@ -4,6 +4,7 @@ import { assignNumbers, initialKillerState, canTarget, playDart, eliminationScor
 import { postGame } from '../postGame.js';
 import ExitConfirmModal from './ExitConfirmModal.jsx';
 import ElapsedTimer from '../components/ElapsedTimer.jsx';
+import SvgBoard from '../components/SvgBoard.jsx';
 import EmoteSplash from '../components/EmoteSplash.jsx';
 import ChatOverlay from '../components/ChatOverlay.jsx';
 import Tribunes from '../components/Tribunes.jsx';
@@ -103,6 +104,11 @@ export default function KillerGame() {
   }
 
   const thrower = game.players[game.currentPlayer];
+  // Numéros à toucher : le sien pour devenir killer, puis ceux des
+  // adversaires encore en vie.
+  const preys = thrower.isKiller
+    ? game.players.filter(p => !p.eliminated && p.name !== thrower.name)
+    : [thrower];
   // Handover (13.2): hors de mon tour, la saisie est verrouillée.
   const myTurn = !remote || thrower.name === me;
 
@@ -194,7 +200,15 @@ export default function KillerGame() {
   }
 
   return (
-    <div className="kg">
+    <div
+      className="kg"
+      style={{
+        '--players': players.length,
+        '--list-rows': Math.ceil(players.length / 2),
+        '--target-rows': Math.ceil((players.length + 1) / 3),
+        '--target-cols': players.length > 3 ? 2 : 1,
+      }}
+    >
       <ExitConfirmModal
         open={showExit}
         onConfirm={() => {
@@ -240,6 +254,17 @@ export default function KillerGame() {
         <span className="kg__player-sub">
           N°{thrower.number} · {thrower.isKiller ? 'Killer 🔪' : 'Pas encore killer'} · dart {game.dartsThisTurn + 1}/3
         </span>
+      </div>
+
+      {/* Vue tablette : son propre numéro tant qu'on n'est pas killer, puis
+          ceux des adversaires encore en vie. */}
+      <div className="kg__board">
+        <SvgBoard
+          interactive={false}
+          highlightTarget={preys.map(p => p.number)}
+          highlightRing={isDoubleOnly ? 'D' : null}
+          labels={Object.fromEntries(preys.map(p => [p.number, censorName(p.name)]))}
+        />
       </div>
 
       {/* Targets — MISS + one button per active player. Opponents are

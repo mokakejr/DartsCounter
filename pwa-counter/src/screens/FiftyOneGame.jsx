@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
-  initialFiftyOneState, scoreTurn, nextPlayer, FIFTY_ONE_TARGET,
+  initialFiftyOneState, scoreTurn, nextPlayer, closingNumbers, FIFTY_ONE_TARGET,
 } from '../modes/fiftyOne.js';
 import { hitPoints, hitLabel } from '../modes/board.js';
 import { apiPost } from '../api/client.js';
@@ -115,6 +115,8 @@ export default function FiftyOneGame() {
   const currentFives = game.fives[player];
   const wouldBust = divisible && currentFives + fivesScored > FIFTY_ONE_TARGET;
   const validScore = divisible && !wouldBust;
+  // Vue tablette : quoi viser avec la dernière fléchette.
+  const aim = inputMode === 'board' && boardDarts.length === 2 ? closingNumbers(boardTotal, currentFives) : [];
 
   function pressDigit(d) {
     setInput(prev => {
@@ -255,7 +257,7 @@ export default function FiftyOneGame() {
   }
 
   return (
-    <div className="f51">
+    <div className="f51" style={{ '--players': players.length, '--list-rows': Math.ceil(players.length / 3) }}>
       <ExitConfirmModal
         open={showExit}
         onConfirm={() => {
@@ -344,7 +346,10 @@ export default function FiftyOneGame() {
               </span>
             ))}
           </div>
-          <SvgBoard onHit={onBoardHit} darts={boardDarts} interactive={boardDarts.length < 3} />
+          <SvgBoard onHit={onBoardHit} darts={boardDarts} hints={aim} interactive={boardDarts.length < 3} />
+          <p className="f51__aim">
+            {aim.length > 0 && <>Pour valider&nbsp;: <b>{aim.join(' · ')}</b></>}
+          </p>
           <button
             className={`f51__key f51__key--ok f51__key--confirm${validScore ? ' f51__key--ok-active' : ''}`}
             onClick={confirm}

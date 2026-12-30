@@ -57,3 +57,56 @@
   display: block;
   font-size: 12px; font-weight: 500; color: var(--muted);
 }
+
+/* ── Vue tablette ───────────────────────────────────────── */
+/* Même grille que le 51 (FiftyOneGame.css) ; pas de bloc joueur, le grand
+   compteur porte déjà son nom. */
+@media (min-width: 768px) and (min-height: 600px) {
+  .x01:not(.f51--finished) {
+    --board: min(84vw, max(280px, calc(100svh - 400px - var(--list-rows, 1) * 80px)));
+    grid-template-rows: auto auto auto 1fr auto;
+    grid-template-areas:
+      "header header header  header"
+      "scores scores scores  scores"
+      "darts  darts  display display"
+      "board  board  board   board"
+      "toggle undo   confirm confirm";
+  }
+  .x01__rule { font-size: var(--fs-sm); }
+
+  .x01__scores {
+    grid-area: scores;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    grid-auto-rows: minmax(72px, auto);
+    margin: 0;
+    overflow-y: auto;
+  }
+  .x01__row { padding: var(--sp-2) var(--sp-4); border-radius: var(--r-md); }
+  .x01__row--active { background: var(--accent-soft); }
+  .x01__row-name { font-size: 20px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .x01__row-meta { font-size: var(--fs-md); color: var(--muted-2); }
+  .x01__row-left { font-size: 48px; }
+  .x01 .f51__board-darts { align-self: center; }
+  .x01__checkout { padding: var(--sp-2) var(--sp-4); font-size: var(--fs-xl); }
+}
+
+@media (min-width: 1024px) and (min-height: 600px) and (orientation: landscape) {
+  .x01:not(.f51--finished) {
+    --board: min(65vw, 96svh);
+    grid-template-rows: auto minmax(84px, 1fr) auto auto auto auto;
+    grid-template-areas:
+      "board header  header"
+      "board scores  scores"
+      "board display display"
+      "board darts   darts"
+      "board confirm confirm"
+      "board toggle  undo";
+  }
+  .x01__scores { grid-template-columns: 1fr; grid-auto-rows: minmax(44px, 100px); gap: var(--sp-1); }
+  .x01__row-meta { font-size: var(--fs-sm); }
+  .x01__checkout { padding: var(--sp-1) var(--sp-4); }
+  .x01__row { padding-top: 0; padding-bottom: 0; line-height: 1.15; }
+  .x01__row-name { font-size: calc(28px - var(--players) * 1.4px); }
+  .x01__row-left { font-size: calc(72px - var(--players) * 5px); }
+}

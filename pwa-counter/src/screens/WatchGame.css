@@ -207,3 +207,42 @@
   75% { transform: translate(-3px, 0) rotate(0.5deg); }
 }
 [data-reduce-animations] .watch__board--shake { animation: none; }
+
+/* ── Vue tablette ───────────────────────────────────────── */
+/* min-height : un téléphone couché est large mais trop bas, il garde
+   l'affichage normal. */
+@media (min-width: 768px) and (min-height: 600px) {
+  .watch__live { font-size: var(--fs-xl); }
+  .watch__status { font-size: var(--fs-xl); min-height: 30px; }
+  /* Les pétales et la neige dépassent de la cible. */
+  .watch__board { padding-top: var(--sp-4); }
+  .watch__board .svgboard { width: min(84vw, 52svh); }
+  .watch:has(.watch__cricket) .svgboard { width: min(84vw, 36svh); }
+  .watch__cricket { max-width: 640px; }
+  .watch__scores { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); align-content: start; max-width: 680px; }
+  .watch__score-row { align-items: center; padding: var(--sp-3) var(--sp-4); font-size: var(--fs-xl); }
+  .watch__score-row b { font-family: var(--font-display); font-weight: 400; font-size: 34px; line-height: 1; }
+  .watch__chat-msg { font-size: var(--fs-lg); }
+  .watch__emote { min-width: 64px; min-height: 64px; font-size: 30px; }
+}
+
+@media (min-width: 1024px) and (min-height: 600px) and (orientation: landscape) {
+  .watch:not(.watch--empty) {
+    display: grid;
+    align-content: start;
+    column-gap: var(--sp-5);
+    grid-template-columns: min(60vw, calc(100svh - 140px)) minmax(0, 1fr);
+    grid-template-areas:
+      "board header"
+      "board status"
+      "board detail"
+      "board scores";
+    grid-template-rows: auto auto auto 1fr;
+  }
+  .watch__header { grid-area: header; }
+  .watch__status { grid-area: status; text-align: left; }
+  .watch__board { grid-area: board; }
+  .watch__board .svgboard { width: 100%; }
+  .watch__cricket { grid-area: detail; }
+  .watch__scores { grid-area: scores; }
+}

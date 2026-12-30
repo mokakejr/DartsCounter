@@ -6,7 +6,8 @@ import ExitConfirmModal from './ExitConfirmModal.jsx';
 import ElapsedTimer from '../components/ElapsedTimer.jsx';
 import SvgBoard from '../components/SvgBoard.jsx';
 import EmoteSplash from '../components/EmoteSplash.jsx';
-import ChatOverlay from '../components/ChatOverlay.jsx';
+import CrowdButton from '../components/CrowdButton.jsx';
+import CrowdOverlay from '../components/CrowdOverlay.jsx';
 import Tribunes from '../components/Tribunes.jsx';
 import { useLiveMatch } from '../useLiveMatch.js';
 import { censorName } from '../censor.js';
@@ -60,7 +61,7 @@ export default function KillerGame() {
   }
 
   // Diffusion live (Epic 11) + Mode Focus (12.2) — comme 51/Cricket/Shanghai.
-  const { emit, emote, chatMessage } = useLiveMatch(liveId, remote ? me : players[0], {
+  const { emit, emote, chatMessage, crowd } = useLiveMatch(liveId, remote ? me : players[0], {
     onEvent(e) {
       if (!remote) return;
       if (e.player_id && e.player_id !== me) setOppLeft(false); // il est vivant
@@ -229,7 +230,7 @@ export default function KillerGame() {
       />
 
       <EmoteSplash emote={focusMode ? null : emote} />
-      <ChatOverlay message={focusMode ? null : chatMessage} />
+      <CrowdOverlay crowd={crowd} message={chatMessage} current={thrower.name} muted={focusMode} />
 
       {/* Verrouillage hors tour (13.2) — même overlay que le 51. */}
       {remote && !myTurn && (
@@ -245,15 +246,7 @@ export default function KillerGame() {
 
       <div className="kg__header">
         <button className="kg__back" onClick={() => setShowExit(true)}>←</button>
-        {liveId && (
-          <button
-            className="kg__back"
-            title={focusMode ? 'Emotes bloquées (Mode Focus)' : 'Bloquer les emotes des gradins'}
-            onClick={toggleFocus}
-          >
-            {focusMode ? '🔕' : '🔔'}
-          </button>
-        )}
+        {liveId && <CrowdButton className="kg__back" crowd={crowd} current={thrower.name} me={remote ? me : null} muted={focusMode} onToggle={toggleFocus} emit={emit} />}
         <span className="kg__title">KILLER{isDoubleOnly ? ' · DOUBLE' : ''}</span>
         <ElapsedTimer startedAt={startedAt.current} />
       </div>

@@ -16,7 +16,8 @@ import ElapsedTimer from '../components/ElapsedTimer.jsx';
 import SvgBoard from '../components/SvgBoard.jsx';
 import VictoryOverlay from '../components/VictoryOverlay.jsx';
 import EmoteSplash from '../components/EmoteSplash.jsx';
-import ChatOverlay from '../components/ChatOverlay.jsx';
+import CrowdButton from '../components/CrowdButton.jsx';
+import CrowdOverlay from '../components/CrowdOverlay.jsx';
 import Tribunes from '../components/Tribunes.jsx';
 import { useLiveMatch } from '../useLiveMatch.js';
 import { clearResume, loadResume, saveResume } from '../resume.js';
@@ -83,7 +84,7 @@ export default function ShanghaiGame() {
   // Fin à distance sans vainqueur (abandon/inactivité) — pas d'overlay.
   const [remoteAborted, setRemoteAborted] = useState(false);
   // Diffusion live (Epic 11) + Mode Focus (12.2).
-  const { emit, emote, chatMessage } = useLiveMatch(liveId, remote ? me : players[0], {
+  const { emit, emote, chatMessage, crowd } = useLiveMatch(liveId, remote ? me : players[0], {
     onEvent(e) {
       if (!remote) return;
       if (e.player_id && e.player_id !== me) setOppLeft(false); // il est vivant
@@ -368,7 +369,7 @@ export default function ShanghaiGame() {
       )}
 
       <EmoteSplash emote={focusMode ? null : emote} />
-      <ChatOverlay message={focusMode ? null : chatMessage} />
+      <CrowdOverlay crowd={crowd} message={chatMessage} current={players[player]} muted={focusMode} />
 
       {/* Verrouillage hors tour (13.2) — même overlay que le 51. */}
       {remote && !myTurn && (
@@ -385,15 +386,7 @@ export default function ShanghaiGame() {
       {/* Header */}
       <div className="sg__header">
         <button className="sg__back" onClick={() => setShowExit(true)}>←</button>
-        {liveId && (
-          <button
-            className="sg__back"
-            title={focusMode ? 'Emotes bloquées (Mode Focus)' : 'Bloquer les emotes des gradins'}
-            onClick={toggleFocus}
-          >
-            {focusMode ? '🔕' : '🔔'}
-          </button>
-        )}
+        {liveId && <CrowdButton className="sg__back" crowd={crowd} current={players[player]} me={remote ? me : null} muted={focusMode} onToggle={toggleFocus} emit={emit} />}
         <div className="sg__round-badge">
           R<span className="sg__round-num">{round + 1}</span>
           <span className="sg__round-sep">/</span>

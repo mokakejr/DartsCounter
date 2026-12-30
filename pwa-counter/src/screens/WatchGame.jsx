@@ -14,7 +14,7 @@ import { comment } from '../watch/commentary.js';
 import { computeMatchPoint } from '../watch/matchPoint.js';
 import { nextPlayer, readTurn, roundOf } from '../watch/story.js';
 import useFresh from '../watch/useFresh.js';
-import { plural } from '../watch/labels.js';
+import { campColor, online, plural } from '../watch/labels.js';
 import useStands from '../watch/useStands.js';
 import './WatchGame.css';
 
@@ -101,7 +101,7 @@ function Match({ stands, me, onLeave, onChangeFace }) {
 
   const side = fans[me]?.side ?? null;
   const colorOf = useCallback(
-    name => (story.players.includes(name) ? `var(--cat-${(story.players.indexOf(name) % 8) + 1})` : null),
+    name => campColor(story.players, name),
     [story.players],
   );
 
@@ -133,6 +133,8 @@ function Match({ stands, me, onLeave, onChangeFace }) {
   }
 
   // ── Son et commentateur ────────────────────────────────────────────────
+  const reply = chat.findLast(m => m.fresh && m.from_player) ?? null;
+  useEffect(() => { if (sound && reply) speak(`${censorName(reply.sender_id)} répond : ${reply.message}`); }, [reply?.key, sound]); // eslint-disable-line react-hooks/exhaustive-deps
   const toldTurn = useRef(story.turns.length);
   useEffect(() => {
     const isNew = story.turns.length > toldTurn.current;
@@ -177,7 +179,7 @@ function Match({ stands, me, onLeave, onChangeFace }) {
   }
   const support = name => send({ event: 'FAN', avatar: fans[me]?.avatar, side: name });
 
-  const count = Object.values(fans).filter(f => f.online).length;
+  const count = online(fans).length;
   const shout = partying ? { key: `ola-${ola}`, text: 'La ola !' } : shoutOf(story, live, matchPoint);
   const about = live.level > 0 || !last ? { player: story.turn.player, level: live.level } : { player: last.player, level: lastRead.level };
   const panels = {
@@ -204,7 +206,7 @@ function Match({ stands, me, onLeave, onChangeFace }) {
         </button>
       </header>
 
-      <NowPlaying ref={board} story={story} flash={flash} darts={darts} matchPoint={matchPoint} />
+      <NowPlaying ref={board} story={story} flash={flash} darts={darts} matchPoint={matchPoint} reply={reply} />
 
       {wide && <div className="watch__score">{panels.score}</div>}
 
@@ -238,7 +240,7 @@ function Match({ stands, me, onLeave, onChangeFace }) {
       {throws.map(t => <Projectile key={t.key} item={t} targetRef={board} onDone={landed} />)}
       {chatOpen && (
         <ChatSheet
-          chat={chat} fans={fans} me={me} about={about} colorOf={colorOf}
+          chat={chat} fans={fans} players={story.players} me={me} about={about}
           onSend={message => { send({ event: 'CHAT_MESSAGE', message }); setChatOpen(false); }}
           onClose={() => setChatOpen(false)}
         />

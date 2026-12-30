@@ -8,26 +8,5 @@
 }
 .tribunes__title { margin: 0; font-size: var(--fs-md); font-weight: 600; text-align: left; }
 
-.tribunes__list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  max-height: 240px;
-  margin: 0;
-  padding: 0;
-  overflow-y: auto;
-  list-style: none;
-}
-.tribunes__msg { display: flex; align-items: flex-end; gap: var(--sp-2); }
-.tribunes__msg .mascot { flex: 0 0 34px; width: 34px; }
-.tribunes__msg p {
-  margin: 0;
-  padding: 6px 12px;
-  border-radius: 14px 14px 14px 4px;
-  background: var(--fan-paper);
-  color: var(--fan-ink);
-  font-size: var(--fs-md);
-  line-height: 1.3;
-  text-align: left;
-}
-.tribunes__msg b { display: block; font-size: var(--fs-xs); opacity: 0.7; }
+.tribunes__chat { text-align: left; }
+.tribunes__chat .chat__list { max-height: 240px; }

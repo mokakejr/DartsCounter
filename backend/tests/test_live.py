@@ -125,7 +125,7 @@ def test_deltas_reach_spectator_and_update_state():
         assert state["round"] == 4
 
 
-def test_chat_reaches_everyone_but_dnd_and_is_rate_limited():
+def test_chat_reaches_everyone_and_is_rate_limited():
     with TestClient(app) as client:
         match = _create(client)
         with client.websocket_connect(f"/ws/live/{match['id']}?role=player&name=Leo") as leo, \
@@ -140,25 +140,59 @@ def test_chat_reaches_everyone_but_dnd_and_is_rate_limited():
             assert msg["event"] == "CHAT_MESSAGE"
             assert len(msg["message"]) <= 60  # length cap (14.4)
             assert bob.receive_json()["event"] == "CHAT_MESSAGE"  # own echo
-            # Players see the chat too (product decision) — unless Focus mode.
+            # Players see the chat too (product decision).
             assert leo.receive_json()["event"] == "CHAT_MESSAGE"
 
             # Second message within 3s: rejected.
             bob.send_json({"event": "CHAT_MESSAGE", "message": "spam"})
             assert bob.receive_json()["event"] == "CHAT_REJECTED"
 
-            # Cooldown passed + Leo in Focus mode: everyone but him gets it.
+            # Cooldown passed + Leo in Focus mode: his phone stays quiet, but the
+            # message still reaches him for the history he may open later.
             leo.send_json({"event": "DND", "enabled": True})
             time.sleep(3.1)
             bob.send_json({"event": "CHAT_MESSAGE", "message": "silence radio ?"})
             assert carl.receive_json()["event"] == "CHAT_MESSAGE"
-            # Leo (DND) skipped: his next frame is his own delta echo.
-            leo.send_json({"event": "DART_THROWN", "dart_index": 0, "score_hit": {"multiplier": 1, "zone": 5}})
-            assert leo.receive_json()["event"] == "DART_THROWN"
+            assert leo.receive_json()["event"] == "CHAT_MESSAGE"
 
         # Vestiaire (14.3): transcript readable after the fact.
         chat = client.get(f"/live/matches/{match['id']}?include=chat").json()["chat"]
         assert len(chat) == 2
+
+
+def test_players_answer_the_stands():
+    with TestClient(app) as client:
+        match = _create(client)
+        with client.websocket_connect(f"/ws/live/{match['id']}?role=player&name=Leo") as leo, \
+             client.websocket_connect(f"/ws/live/{match['id']}?role=spectator&name=Bob") as bob:
+            leo.receive_json(), bob.receive_json()  # STATE
+            leo.receive_json()  # SPECTATORS
+
+            # One shared phone: Theo answers through Leo's connection.
+            leo.send_json({"event": "CHAT_MESSAGE", "player": "Theo", "message": "C'était voulu"})
+            reply = bob.receive_json()
+            assert (reply["sender_id"], reply["from_player"]) == ("Theo", True)
+            assert leo.receive_json()["event"] == "CHAT_MESSAGE"
+
+            # A spectator cannot pass for a player.
+            bob.send_json({"event": "CHAT_MESSAGE", "player": "Leo", "from_player": True, "message": "Je suis nul"})
+            fake = leo.receive_json()
+            assert (fake["sender_id"], fake["from_player"]) == ("Bob", False)
+
+        # A player who reloads finds the crowd and the history again.
+        with client.websocket_connect(f"/ws/live/{match['id']}?role=player&name=Leo") as leo:
+            state = leo.receive_json()["match"]
+            assert [m["message"] for m in state["chat"]] == ["C'était voulu", "Je suis nul"]
+            assert "Bob" in state["fans"]
+
+
+def test_remote_player_answers_under_their_own_name():
+    with TestClient(app) as client:
+        match = _create(client, remote=True)
+        with client.websocket_connect(f"/ws/live/{match['id']}?role=player&name=Leo") as leo:
+            leo.receive_json()  # STATE
+            leo.send_json({"event": "CHAT_MESSAGE", "player": "Theo", "message": "Coucou"})
+            assert leo.receive_json()["sender_id"] == "Leo"
 
 
 def test_spectator_cannot_emit_game_events():

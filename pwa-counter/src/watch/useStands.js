@@ -132,7 +132,7 @@ export default function useStands(matchId, me, avatar) {
         case 'CHAT_MESSAGE': {
           const key = uid();
           setChat(list => [...list.slice(-199), { ...e, key, fresh: true }]);
-          setFans(f => (f[e.sender_id] ? { ...f, [e.sender_id]: { ...f[e.sender_id], messages: f[e.sender_id].messages + 1 } } : f));
+          setFans(f => (f[e.sender_id] && !e.from_player ? { ...f, [e.sender_id]: { ...f[e.sender_id], messages: f[e.sender_id].messages + 1 } } : f));
           later(() => setChat(list => list.map(m => (m.key === key ? { ...m, fresh: false } : m))), BUBBLE_MS);
           break;
         }

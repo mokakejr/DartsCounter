@@ -1,0 +1,63 @@
+/* Dès qu'il y a du public, l'écran de jeu lui laisse une marge à droite : on
+   voit les mascottes et elles ne cachent ni score ni bouton. */
+.crowd-side {
+  --head: 38px;
+  position: fixed;
+  z-index: var(--z-nav); /* sous les fenêtres */
+  top: 50%;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+div[class]:has(> .crowd-side) { padding-right: 42px; }
+
+.crowd-side li { position: relative; width: 0; height: calc(var(--head) * 1.05); }
+.crowd-side span {
+  position: absolute;
+  left: calc(var(--head) * -1.02);
+  width: var(--head);
+  transform: rotate(-8deg);
+  transition: transform 0.4s var(--ease-out);
+  animation: crowd-side-in 0.5s var(--ease-out);
+}
+.crowd-side .mascot { display: block; width: 100%; }
+.crowd-side__cheer span,
+.crowd-side__talk span { transform: translateX(-3px) rotate(-14deg) scale(1.12); }
+@keyframes crowd-side-in { from { left: 6px; } }
+
+.crowd-side p {
+  position: absolute;
+  right: calc(var(--head) * 1.16);
+  top: 50%;
+  z-index: 1;
+  width: max-content;
+  max-width: 56vw;
+  margin: 0;
+  padding: 7px 12px;
+  transform: translateY(-50%);
+  border-radius: 14px 14px 4px;
+  background: var(--fan-paper);
+  color: var(--fan-ink);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  animation: crowd-side-say 0.25s var(--ease-out);
+}
+.crowd-side p b { display: block; font-size: var(--fs-xs); opacity: 0.7; }
+@keyframes crowd-side-say { from { opacity: 0; transform: translate(20px, -50%); } }
+
+[data-reduce-animations] .crowd-side span,
+[data-reduce-animations] .crowd-side p { animation: none; transition: none; }
+
+@media (min-width: 768px) and (min-height: 600px) {
+  .crowd-side { --head: 60px; }
+  div[class]:has(> .crowd-side) { padding-right: 68px; }
+  .crowd-side p { max-width: 320px; font-size: var(--fs-lg); }
+}

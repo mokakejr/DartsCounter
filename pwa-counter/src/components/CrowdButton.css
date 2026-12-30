@@ -1,0 +1,32 @@
+.crowd-button { position: relative; }
+.crowd-button svg { width: 62%; }
+.crowd-button--muted svg { opacity: 0.6; }
+.crowd-button__count {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  box-sizing: border-box;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: var(--ck-accent);
+  color: var(--ck-ink);
+  font: 700 12px/20px var(--font-body);
+}
+
+/* Qui regarde, rangé par joueur supporté : les camps se suivent sur une ligne. */
+.camps { display: flex; flex-wrap: wrap; flex-shrink: 0; gap: var(--sp-3) var(--sp-5); max-height: 34svh; overflow-y: auto; }
+.camps h3 { margin-bottom: var(--sp-1); font-size: var(--fs-sm); font-weight: 600; color: var(--side); }
+.camps ul { display: flex; flex-wrap: wrap; gap: var(--sp-1); }
+.camps li { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 58px; font-size: var(--fs-xs); font-weight: 600; text-align: center; overflow-wrap: anywhere; }
+.camps li .mascot { width: 46px; }
+
+.camps__authors { display: flex; flex-shrink: 0; gap: var(--sp-2); overflow-x: auto; }
+.camps__authors button { flex: 1 0 auto; min-height: var(--tap-min); padding: 0 var(--sp-3); border: 2px solid var(--side); border-radius: var(--r-md); background: none; font-size: var(--fs-md); font-weight: 600; }
+.camps__authors button[aria-pressed="true"] { background: var(--side); color: var(--ck-ink); }
+
+@media (max-height: 760px) {
+  .camps { gap: var(--sp-2) var(--sp-4); max-height: 30svh; }
+  .camps li .mascot { width: 38px; }
+}

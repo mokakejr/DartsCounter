@@ -4,7 +4,7 @@ import SvgBoard from '../components/SvgBoard.jsx';
 import useTargetSpin from '../components/useTargetSpin.js';
 import { comment } from './commentary.js';
 import { formOf, nextPlayer, ranking, readTurn, roundOf, rulesOf } from './story.js';
-import { plural, scoreLabel, standing } from './labels.js';
+import { campColor, plural, scoreLabel, standing } from './labels.js';
 import './NowPlaying.css';
 
 // Les touches d'un même numéro se regroupent : 20 ×3.
@@ -20,7 +20,7 @@ function groupHits(hits) {
 }
 
 /** La scène : la cible en direct, qui joue, ce qu'il vient de faire. */
-const NowPlaying = forwardRef(function NowPlaying({ story, flash, darts, matchPoint }, boardRef) {
+const NowPlaying = forwardRef(function NowPlaying({ story, flash, darts, matchPoint, reply }, boardRef) {
   const { turn } = story;
   const mexicain = story.detail?.kind === 'mexicain' ? story.detail : null;
   const spin = useTargetSpin(mexicain?.target ?? null, mexicain?.round ?? -1);
@@ -63,8 +63,9 @@ const NowPlaying = forwardRef(function NowPlaying({ story, flash, darts, matchPo
             {!hits.length && <span className="now__wait">prépare son tour</span>}
           </p>
         )}
-        {story.finished && story.winner && <p className="now__line">{plural(roundOf(story), 'tour')}, {plural(form.best ?? 0, unit)} au meilleur</p>}
-        {story.finished ? null : matchPoint
+        {reply && <p key={reply.key} className="now__reply" style={{ '--side': campColor(story.players, reply.sender_id) }}><b>{censorName(reply.sender_id)}</b> {reply.message}</p>}
+        {!reply && story.finished && story.winner && <p className="now__line">{plural(roundOf(story), 'tour')}, {plural(form.best ?? 0, unit)} au meilleur</p>}
+        {reply || story.finished ? null : matchPoint
           ? <p className="now__point">{matchPoint.label}</p>
           : (told.hits.length > 0 || told.blank) && <p className="now__line">{line}</p>}
         {!story.finished && <p className="now__next">Ensuite : {censorName(nextPlayer(story))}</p>}

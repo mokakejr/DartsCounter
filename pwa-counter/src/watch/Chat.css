@@ -1,3 +1,9 @@
+/* La feuille de discussion, partagée par les spectateurs et les joueurs. */
+:where(.chat, .chat__list) :where(p, ol, ul, h2, h3) { margin: 0; padding: 0; }
+:where(.chat__list) { margin: 0; padding: 0; }
+:where(.chat, .chat__list) :where(li) { list-style: none; }
+:where(.chat) { color: var(--ck-text); }
+:where(.chat) :where(button) { font-family: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
 .chat { position: fixed; inset: 0; z-index: var(--z-modal); display: flex; align-items: flex-end; justify-content: center; background: rgba(0, 0, 0, 0.5); }
 .chat__sheet {
   box-sizing: border-box;
@@ -16,6 +22,7 @@
 .chat__head { display: flex; justify-content: space-between; align-items: center; }
 .chat__head h2 { font-family: var(--font-display); font-size: var(--fs-xl); font-weight: 400; }
 .chat__close { width: var(--tap-min); height: var(--tap-min); margin-right: -12px; background: none; border: none; font-size: var(--fs-lg); }
+.chat__mute { min-height: var(--tap-min); margin-left: auto; padding: 0 var(--sp-3); border: none; border-radius: var(--r-md); background: rgba(255, 255, 255, 0.12); font-size: var(--fs-sm); font-weight: 600; }
 
 .chat__list { display: flex; flex-direction: column; gap: var(--sp-2); min-height: 60px; overflow-y: auto; overscroll-behavior: contain; }
 .chat__msg { display: flex; align-items: flex-end; gap: var(--sp-2); }
@@ -24,6 +31,9 @@
 .chat__msg small { display: block; font-size: var(--fs-xs); opacity: 0.7; }
 .chat__msg--me { flex-direction: row-reverse; }
 .chat__msg--me p { border-radius: 14px 14px 4px; background: var(--ck-accent); }
+
+.chat__msg--player p { border-radius: 14px; background: var(--side); color: var(--ck-ink); }
+.chat__msg--player.chat__msg--me p { border-radius: 14px 14px 4px; background: var(--side); }
 
 .chat__taunts { display: flex; flex-wrap: wrap; gap: var(--sp-2); flex-shrink: 0; }
 .chat__taunt { min-height: var(--tap-min); padding: 6px 14px; border: none; border-radius: 24px; background: rgba(255, 255, 255, 0.12); font-size: var(--fs-md); font-weight: 600; text-align: left; }
@@ -35,3 +45,10 @@
 .chat__form input::placeholder { color: var(--ck-soft); }
 .chat__form button { min-width: 100px; border: none; border-radius: var(--r-md); background: var(--ck-accent); font-family: var(--font-display); font-size: var(--fs-md); color: var(--ck-ink); }
 .chat__form button:disabled { opacity: 0.4; }
+
+/* Petit téléphone : les répliques défilent sur une ligne, l'historique garde sa place. */
+@media (max-height: 760px) {
+  .chat__sheet { gap: var(--sp-2); max-height: 92svh; }
+  .chat__taunts { flex-wrap: nowrap; overflow-x: auto; }
+  .chat__taunt { flex: 0 0 auto; }
+}

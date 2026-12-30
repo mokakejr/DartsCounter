@@ -64,7 +64,7 @@
   letter-spacing: 0.04em;
 }
 .watch__title span { font-family: var(--font-body); font-size: var(--fs-sm); text-transform: none; letter-spacing: 0; color: var(--ck-soft); }
-.watch__count {
+.watch__count { min-width: var(--tap-min);
   min-height: var(--tap-min);
   padding: 0 var(--sp-1);
   background: none;

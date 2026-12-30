@@ -582,7 +582,7 @@
   .sg__darts { place-self: center start; }
   .sg__dart { width: clamp(44px, 6.8svh, 60px); height: clamp(44px, 6.8svh, 60px); }
   .sg__turn-pts { place-self: center end; }
-  .sg__turn-hint { font-size: var(--fs-md); }
+  .sg__turn-hint { display: block; width: min-content; font-size: var(--fs-md); text-align: right; }
   .sg__turn-unit { display: none; }
 
   /* Plus il y a de joueurs, plus les lignes se resserrent. */

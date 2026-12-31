@@ -103,15 +103,15 @@ export function NewsSheet({ league, token, onSave, onClose }) {
   const dirty = roomDirty || links.call_url !== (league.call_url ?? null);
   const wrong = link => !!link && !link.startsWith('https://');
   return (
-    <Sheet title="Annonces" onClose={onClose}>
-      <h2>Annonces</h2>
+    <Sheet title="Annonces et Meet" onClose={onClose}>
+      <h2>Annonces et Meet</h2>
       <p className="sheet__text">Un message par jour entre 9 h et 18 h 30, le reste dans son fil, et le récap du vendredi à 16 h. Uniquement les parties entre membres de la ligue.</p>
       <label className="field"><span>Adresse du salon</span>
         <input type="url" value={url} maxLength={500} placeholder="https://chat.googleapis.com/v1/spaces/…" onChange={e => { setUrl(e.target.value); setSaved(null); }} />
         <small>{wrong(links.webhook_url) ? 'L’adresse doit commencer par https://' : 'Un webhook Google Chat ou Discord. Vide : pas d’annonce.'}</small></label>
-      <label className="field"><span>Lien d’appel</span>
+      <label className="field"><span>Lien du Meet</span>
         <input type="url" value={call} maxLength={500} placeholder="https://meet.google.com/…" onChange={e => { setCall(e.target.value); setSaved(null); }} />
-        <small>{wrong(links.call_url) ? 'Le lien doit commencer par https://' : 'Un Google Meet, toujours le même. Quand une partie à distance se lance, le salon reçoit un bouton pour le rejoindre.'}</small></label>
+        <small>{wrong(links.call_url) ? 'Le lien doit commencer par https://' : 'Toujours le même. Pour une partie à distance, le bouton Meet s’affiche dans la salle d’attente, pendant le jeu et dans le salon.'}</small></label>
       {error && <p className="fail">{error}</p>}{saved && <p className="done">{saved}</p>}
       <button type="button" className="go" disabled={busy || !dirty || wrong(links.webhook_url) || wrong(links.call_url)} onClick={async () => { if (await run(() => onSave(links))) setSaved('C’est enregistré.'); }}>Enregistrer</button>
       <button type="button" className="go go--calm" disabled={busy || !league.webhook_url || roomDirty} onClick={async () => { if (await run(() => api.testLeagueWebhook(token, league.id))) setSaved('Message envoyé. Regarde le salon.'); }}>Envoyer un essai</button>

@@ -1,0 +1,118 @@
+from tests.test_leagues import _create_league, _signup
+
+
+async def _play(client, day, winner, *losers, mode="Cricket", **extra):
+    resp = await client.post("/games", json={
+        "date": f"2026-01-{day:02d}T10:00:00Z", "mode": mode, "duration": 600,
+        "players": [winner, *losers], "scores": [20, *([10] * len(losers))], "winner": winner, **extra,
+    })
+    assert resp.status_code < 300
+
+
+async def test_overview_streaks_form_and_placement(client):
+    for day in range(1, 5):
+        await _play(client, day, "Alice", "Bob")
+    await _play(client, 5, "Bob", "Alice")
+    await _play(client, 6, "Bob", "Alice")
+    await _play(client, 7, "Bob", "Cyd")
+
+    data = (await client.get("/stats/overview")).json()
+    by = {p["name"]: p for p in data["players"]}
+    assert (by["Alice"]["win_streak"], by["Alice"]["best_win_streak"]) == (0, 4)
+    assert (by["Bob"]["win_streak"], by["Bob"]["best_win_streak"]) == (3, 3)
+    assert by["Alice"]["form"] == [True, True, True, False, False]
+    assert by["Alice"]["placed"] and not by["Cyd"]["placed"]  # 5 parties pour être classé
+    assert data["players"][-1]["name"] == "Cyd"
+    assert by["Alice"]["record"] > by["Alice"]["elo"]
+
+
+async def test_overview_ignores_casual_games_in_streaks_but_lists_them(client):
+    await _play(client, 1, "Alice", "Bob")
+    await _play(client, 2, "Bob", "Alice", is_casual=True)
+
+    data = (await client.get("/stats/overview")).json()
+    by = {p["name"]: p for p in data["players"]}
+    assert by["Alice"]["win_streak"] == 1
+    casual, ranked = data["recent"]
+    assert casual["is_casual"] and casual["gain"] is None
+    assert ranked["winner"] == "Alice" and ranked["gain"] > 0
+
+
+async def test_overview_curves_carry_everyone_forward(client):
+    for day in range(1, 6):
+        await _play(client, day, "Alice", "Bob")
+    await _play(client, 6, "Cyd", "Bob")
+
+    curves = {c["name"]: c["points"] for c in (await client.get("/stats/overview")).json()["curves"]}
+    assert set(curves) == {"Alice", "Bob"}  # Cyd n'est pas classé
+    assert len(curves["Alice"]) == len(curves["Bob"]) == 6
+    assert curves["Alice"][-1] == curves["Alice"][-2]  # absente de la dernière partie
+
+
+async def test_overview_duel_is_the_closest_one(client):
+    for day, winner, loser in [(1, "Alice", "Bob"), (2, "Bob", "Alice"), (3, "Alice", "Bob"),
+                               (4, "Alice", "Cyd"), (5, "Alice", "Cyd"), (6, "Alice", "Cyd"), (7, "Cyd", "Alice")]:
+        await _play(client, day, winner, loser)
+    duel = (await client.get("/stats/overview")).json()["duel"]
+    assert {duel["a"], duel["b"]} == {"Alice", "Bob"}
+    assert sorted([duel["a_wins"], duel["b_wins"]]) == [1, 2]
+
+
+async def test_overview_scoped_to_league_and_mode(client):
+    alice = await _signup(client, "Alice")
+    league = await _create_league(client, alice)
+    await _play(client, 1, "Alice", "Bob")
+    await _play(client, 2, "Bob", "Cyd")
+    await _play(client, 3, "Alice", "Bob", mode="ShanghaiBull")
+
+    data = (await client.get("/stats/overview", params={"league_id": league["id"]})).json()
+    assert [p["name"] for p in data["players"]] == ["Alice"]
+    assert data["games_total"] == 2
+    data = (await client.get("/stats/overview", params={"mode": "Shanghai"})).json()
+    assert [g["mode"] for g in data["recent"]] == ["ShanghaiBull"]
+
+
+async def test_overview_empty(client):
+    data = (await client.get("/stats/overview")).json()
+    assert data["players"] == data["recent"] == data["curves"] == []
+    assert data["duel"] is None
+
+
+async def test_profile(client):
+    for day in range(1, 5):
+        await _play(client, day, "Alice", "Bob")
+    await _play(client, 5, "Bob", "Alice", "Cyd", mode="Shanghai")
+    await _play(client, 5, "Alice", mode="Bob27", is_casual=True)
+
+    p = (await client.get("/players/Alice/profile")).json()
+    assert (p["games"], p["wins"], p["games_total"], p["seconds"]) == (5, 4, 6, 3600)
+    assert (p["position"], p["win_streak"], p["best_win_streak"]) == (1, 0, 4)
+    assert {m["mode"]: (m["games"], m["wins"]) for m in p["modes"]} == {"Cricket": (4, 4), "Shanghai": (1, 0)}
+    assert (p["duels"][0]["b"], p["duels"][0]["a_wins"], p["duels"][0]["b_wins"]) == ("Bob", 4, 1)
+    assert p["calendar"]["2026-01-05"] == 2
+    assert p["curve"][-1] == p["elo"] < p["record"]
+    assert (await client.get("/players/Personne/profile")).status_code == 404
+
+
+async def test_rank_progress():
+    from app.services.elo import EloConfig
+    from app.services.overview import rank_progress
+
+    config = EloConfig()
+    third = config.rank_tier_value / 3
+    r = rank_progress(round(config.bronze_ceiling + third * 1.25), config)
+    assert (r.division, r.next_division, r.part) == (2, 3, 0.25)
+    assert r.remaining == round(third * 0.75)
+    top = rank_progress(10**6, config)
+    assert (top.tier, top.part, top.remaining) == ("Grand Champion", 1, None)
+
+
+async def test_fighters_are_distinct_then_chosen(client):
+    headers = await _signup(client, "Alice")
+    await _play(client, 1, "Alice", "Bob", "Cyd")
+    fighters = {p["name"]: p["fighter"] for p in (await client.get("/players")).json()}
+    assert len(set(fighters.values())) == 3
+
+    assert (await client.patch("/players/me", json={"fighter": "mage"}, headers=headers)).json()["fighter"] == "mage"
+    for wrong in ("pikachu", None):
+        assert (await client.patch("/players/me", json={"fighter": wrong}, headers=headers)).status_code == 422

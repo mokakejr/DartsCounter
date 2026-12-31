@@ -1,0 +1,295 @@
+"""Ce que montrent la page Ligue et la page d'un joueur, calculé en une passe
+sur l'historique : le site n'a plus à télécharger toutes les parties."""
+
+import uuid
+from collections import Counter, defaultdict
+from dataclasses import dataclass, field
+from datetime import datetime
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models import EloHistory, Game, GamePlayer, Player, PlayerRating
+from app.models.elo import GLOBAL_SCOPE, elo_scope_for
+from app.models.game import SOLO_MODES
+from app.schemas.overview import (
+    CurveRead, DuelRead, ModeStatsRead, OverviewPlayer, OverviewRead, ProfileRead, RankRead, RecentGame,
+)
+from app.services.elo import EloConfig, rank_tier_boundaries
+from app.services.elo_config import get_engine_config, get_settings_row
+from app.services.players import player_to_read
+from app.services.progression import paris_date
+from app.services.seasons import get_active_season
+from app.services.stats import get_leaderboard
+
+FORM = 5  # pastilles de forme
+RACERS = 5  # courbes de la course
+RECENT = 8
+MIN_DUEL = 3  # parties communes avant de parler de duel
+CURVE_MAX = 80
+
+
+@dataclass
+class _Played:
+    id: uuid.UUID
+    date: datetime
+    mode: str
+    variant: str | None
+    duration: int
+    is_casual: bool
+    winner: uuid.UUID | None
+    players: list[uuid.UUID] = field(default_factory=list)
+
+    @property
+    def counts(self) -> bool:
+        """Une vraie partie de la ligue : ni amicale, ni en solo."""
+        return not self.is_casual and self.mode not in SOLO_MODES and len(self.players) > 1
+
+
+async def _games(session: AsyncSession) -> list[_Played]:
+    rows = await session.execute(
+        select(Game.id, Game.date, Game.mode, Game.variant, Game.duration, Game.is_casual, Game.winner_id)
+        .order_by(Game.date, Game.id)
+    )
+    games = {r[0]: _Played(*r) for r in rows}
+    links = await session.execute(
+        select(GamePlayer.game_id, GamePlayer.player_id).order_by(GamePlayer.position)
+    )
+    for game_id, player_id in links:
+        games[game_id].players.append(player_id)
+    return list(games.values())
+
+
+def rank_progress(rating: int, config: EloConfig) -> RankRead:
+    """Le palier, sa division, et ce qui reste avant la suivante."""
+    bounds = rank_tier_boundaries(config)
+    k = next((i for i, (_, lo, hi) in enumerate(bounds) if lo <= rating < hi), len(bounds) - 1)
+    name, lo, hi = bounds[k]
+    tier, division = _split(name)
+    if k == len(bounds) - 1:
+        return RankRead(tier=tier, division=division, part=1)
+    # Le Bronze n'a pas de plancher : on le compte comme une division ordinaire.
+    span = config.rank_tier_value / 3 if k == 0 else hi - lo
+    next_tier, next_division = _split(bounds[k + 1][0])
+    return RankRead(
+        tier=tier, division=division, part=round(max(0, 1 - (hi - rating) / span), 3),
+        remaining=round(hi - rating), next_tier=next_tier, next_division=next_division,
+    )
+
+
+def _split(name: str) -> tuple[str, int]:
+    for division, suffix in ((3, " III"), (2, " II"), (1, " I")):
+        if name.endswith(suffix):
+            return name.removesuffix(suffix), division
+    return name, 0
+
+
+def tier_floors(config: EloConfig) -> list[tuple[str, int]]:
+    floors: dict[str, int] = {}
+    for name, lo, _ in rank_tier_boundaries(config)[1:]:
+        floors.setdefault(_split(name)[0], round(lo))
+    return list(floors.items())
+
+
+def _streaks(results: list[bool]) -> tuple[int, int]:
+    """Victoires d'affilée : la série en cours, et la plus longue."""
+    best = run = 0
+    for won in results:
+        run = run + 1 if won else 0
+        best = max(best, run)
+    return run, best
+
+
+def _results(games: list[_Played]) -> dict[uuid.UUID, list[bool]]:
+    out: dict[uuid.UUID, list[bool]] = defaultdict(list)
+    for g in games:
+        for p in g.players:
+            out[p].append(g.winner == p)
+    return out
+
+
+def _thin(points: list[int], size: int = CURVE_MAX) -> list[int]:
+    if len(points) <= size:
+        return points
+    step = len(points) / size
+    return [points[int(i * step)] for i in range(size - 1)] + [points[-1]]
+
+
+async def _elo_rows(session: AsyncSession, scope: str, since=None) -> list:
+    stmt = (
+        select(EloHistory.game_id, EloHistory.player_id, EloHistory.elo_after, EloHistory.delta, Game.date)
+        .join(Game, Game.id == EloHistory.game_id)
+        .where(EloHistory.scope == scope)
+        .order_by(Game.date, Game.id)
+    )
+    if since is not None:
+        stmt = stmt.where(Game.date >= since)
+    return (await session.execute(stmt)).all()
+
+
+def _recent(g: _Played, names: dict, gains: dict) -> RecentGame:
+    return RecentGame(
+        id=g.id, date=g.date, mode=g.mode, variant=g.variant, is_casual=g.is_casual,
+        players=[names[p] for p in g.players], winner=names.get(g.winner),
+        gain=gains.get((g.id, g.winner)),
+    )
+
+
+async def league_overview(
+    session: AsyncSession, league_id: uuid.UUID | None = None, mode: str | None = None
+) -> OverviewRead:
+    config = await get_engine_config(session)
+    min_games = (await get_settings_row(session)).min_ranked_games
+    season = await get_active_season(session)
+    scope = mode or GLOBAL_SCOPE
+
+    board = await get_leaderboard(session, mode, league_id)
+    members = {r.id for r in board if r.is_active}
+    names = {r.id: r.name for r in board}
+    fighters = dict((await session.execute(select(Player.id, Player.fighter))).all())
+
+    everything = await _games(session)
+    names |= dict((await session.execute(select(Player.id, Player.name))).all())
+    ranked_games = [
+        g for g in everything if g.counts and (mode is None or elo_scope_for(g.mode) == mode)
+    ]
+    results = _results(ranked_games)
+
+    rows = await _elo_rows(session, scope, season.start_date if season else None)
+    gains = {(r.game_id, r.player_id): r.delta for r in rows}
+    record: dict[uuid.UUID, int] = {}
+    for r in rows:
+        record[r.player_id] = max(record.get(r.player_id, r.elo_after), r.elo_after)
+
+    players = []
+    for r in board:
+        streak, best = _streaks(results[r.id])
+        players.append(OverviewPlayer(
+            **r.model_dump(exclude={"rank"}), fighter=fighters[r.id],
+            rank=rank_progress(r.elo, config), placed=r.is_active and r.games >= min_games,
+            form=results[r.id][-FORM:], win_streak=streak, best_win_streak=best,
+            record=max(record.get(r.id, r.elo), r.elo),
+        ))
+    # Les classés d'abord, puis ceux à qui il manque des parties, puis les partis.
+    players.sort(key=lambda p: (not p.is_active, not p.placed, -p.elo))
+
+    # La course : une valeur par partie jouée pour tous, chacun gardant sa cote entre deux.
+    racers = [p for p in players if p.placed][:RACERS]
+    curves: dict[uuid.UUID, list[int | None]] = {p.id: [] for p in racers}
+    now: dict[uuid.UUID, int] = {}
+    seen = None
+    for r in rows:
+        if r.game_id != seen and seen is not None:
+            for pid, line in curves.items():
+                line.append(now.get(pid))
+        seen = r.game_id
+        now[r.player_id] = r.elo_after
+    if seen is not None:
+        for pid, line in curves.items():
+            line.append(now.get(pid))
+
+    shown = [
+        g for g in everything
+        if g.players and (league_id is None or members.intersection(g.players))
+        and (mode is None or elo_scope_for(g.mode) == mode)
+    ]
+    return OverviewRead(
+        season=season.name if season else None, season_end=season.end_date if season else None,
+        min_games=min_games, tiers=tier_floors(config), players=players,
+        curves=[CurveRead(name=p.name, points=_thin(curves[p.id])) for p in racers if curves[p.id]],
+        duel=_tightest(ranked_games, members, names),
+        recent=[_recent(g, names, gains) for g in reversed(shown[-RECENT:])],
+        games_total=len(shown),
+    )
+
+
+def _duels(games: list[_Played], among: set[uuid.UUID]) -> dict[tuple[uuid.UUID, uuid.UUID], list[int]]:
+    """(a, b) → [victoires de a, victoires de b, parties communes]."""
+    pairs: dict[tuple[uuid.UUID, uuid.UUID], list[int]] = defaultdict(lambda: [0, 0, 0])
+    for g in games:
+        present = sorted(among.intersection(g.players), key=str)
+        for i, a in enumerate(present):
+            for b in present[i + 1:]:
+                score = pairs[a, b]
+                score[0] += g.winner == a
+                score[1] += g.winner == b
+                score[2] += 1
+    return pairs
+
+
+def _tightest(games: list[_Played], members: set, names: dict) -> DuelRead | None:
+    """Le duel le plus disputé : beaucoup de victoires de chaque côté, peu d'écart."""
+    live = {k: v for k, v in _duels(games, members).items() if v[2] >= MIN_DUEL and v[0] and v[1]}
+    if not live:
+        return None
+    (a, b), (wa, wb, n) = max(live.items(), key=lambda kv: (min(kv[1][:2]) - abs(kv[1][0] - kv[1][1]), kv[1][2]))
+    return DuelRead(a=names[a], b=names[b], a_wins=wa, b_wins=wb, games=n)
+
+
+async def player_profile(
+    session: AsyncSession, player: Player, league_id: uuid.UUID | None = None
+) -> ProfileRead:
+    config = await get_engine_config(session)
+    min_games = (await get_settings_row(session)).min_ranked_games
+    board = [r for r in await get_leaderboard(session, None, league_id) if r.is_active]
+    if all(r.id != player.id for r in board):  # hors de la ligue affichée
+        board = await get_leaderboard(session)
+    placed = [r.id for r in board if r.games >= min_games]
+    me = next(r for r in board if r.id == player.id)
+
+    everything = [g for g in await _games(session) if player.id in g.players]
+    counted = [g for g in everything if g.counts]
+    streak, best = _streaks([g.winner == player.id for g in counted])
+    names = dict((await session.execute(select(Player.id, Player.name))).all())
+
+    rows = [r for r in await _elo_rows(session, GLOBAL_SCOPE) if r.player_id == player.id]
+    gains = {(r.game_id, r.player_id): r.delta for r in rows}
+    ratings = dict((
+        await session.execute(
+            select(PlayerRating.scope, PlayerRating.rating).where(PlayerRating.player_id == player.id)
+        )
+    ).all())
+
+    per_mode: dict[str, list[int]] = defaultdict(lambda: [0, 0])
+    for g in counted:
+        tally = per_mode[elo_scope_for(g.mode)]
+        tally[0] += 1
+        tally[1] += g.winner == player.id
+    modes = [
+        ModeStatsRead(
+            mode=m, games=n, wins=w, elo=ratings.get(m, config.starting_rating),
+            rank=rank_progress(ratings.get(m, config.starting_rating), config),
+        )
+        for m, (n, w) in per_mode.items()
+    ]
+
+    against: dict[uuid.UUID, list[int]] = defaultdict(lambda: [0, 0, 0])
+    for g in counted:
+        for other in g.players:
+            if other != player.id:
+                score = against[other]
+                score[0] += g.winner == player.id
+                score[1] += g.winner == other
+                score[2] += 1
+
+    days = Counter(paris_date(g.date) for g in everything)
+    weekdays = Counter(d.weekday() for d in days.elements())
+    seconds = sum(g.duration for g in everything)
+    fighters = dict((await session.execute(select(Player.name, Player.fighter))).all())
+    return ProfileRead(
+        player=player_to_read(player), min_games=min_games, tiers=tier_floors(config),
+        position=placed.index(player.id) + 1 if player.id in placed else None,
+        season_games=me.games, elo=me.elo, rank=rank_progress(me.elo, config),
+        record=max([me.elo, *(r.elo_after for r in rows)]),
+        games=len(counted), wins=sum(g.winner == player.id for g in counted),
+        win_streak=streak, best_win_streak=best, games_total=len(everything), seconds=seconds,
+        curve=_thin([r.elo_after for r in rows]),
+        modes=sorted(modes, key=lambda m: -m.elo),
+        duels=[
+            DuelRead(a=player.name, b=names[o], a_wins=w, b_wins=lost, games=n, b_fighter=fighters[names[o]])
+            for o, (w, lost, n) in sorted(against.items(), key=lambda kv: -kv[1][2])
+        ],
+        calendar={d.isoformat(): n for d, n in sorted(days.items())},
+        weekday=weekdays.most_common(1)[0][0] if weekdays else None,
+        recent=[_recent(g, names, gains) for g in reversed(everything[-RECENT:])],
+    )

@@ -5,6 +5,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.models.player import FIGHTERS
+
 _HEX_COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 FlightMode = Literal["symmetric", "paired"]
@@ -32,6 +34,7 @@ class PlayerRead(BaseModel):
     flight_crop_b: FlightCrop | None = None
     flight_mode: FlightMode = "symmetric"
     accent_color: str | None = None
+    fighter: str
     is_admin: bool = False
     created_at: datetime
     # Only populated on /players/me — feeds the onboarding conversion hook
@@ -52,9 +55,17 @@ class ProfileUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=20)
     display_name: str | None = Field(default=None, max_length=40)
     accent_color: str | None = None
+    fighter: str | None = None
     flight_crop_a: FlightCrop | None = None
     flight_crop_b: FlightCrop | None = None
     flight_mode: FlightMode | None = None
+
+    @field_validator("fighter")
+    @classmethod
+    def _known_fighter(cls, value: str | None) -> str:
+        if value not in FIGHTERS:
+            raise ValueError("unknown fighter")
+        return value
 
     @field_validator("accent_color")
     @classmethod

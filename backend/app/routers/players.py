@@ -1,3 +1,5 @@
+import uuid
+
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -6,11 +8,13 @@ from app.core.security import get_current_player
 from app.models import Player
 from app.models.elo import GLOBAL_SCOPE
 from app.schemas.elo import EloHistoryRead, PlayerEloExtremesRead, PlayerRatingRead
+from app.schemas.overview import ProfileRead
 from app.schemas.player import PlayerRead, ProfileUpdate
 from app.services import elo_query
 from app.services import ping as ping_service
 from app.services import players as players_service
 from app.services.notifications import notify
+from app.services.overview import player_profile
 from app.services.targets.base import GameEvent
 from app.services.uploads import InvalidImageError, Slot, save_image
 
@@ -130,6 +134,19 @@ async def get_player_elo_extremes(
         raise HTTPException(404, "Player not found")
     data = await elo_query.get_player_elo_extremes(session, player.id, scope)
     return PlayerEloExtremesRead(**data)
+
+
+@router.get("/players/{name}/profile", response_model=ProfileRead)
+async def get_profile(
+    name: str,
+    league_id: uuid.UUID | None = Query(default=None),
+    session: AsyncSession = Depends(get_db),
+) -> ProfileRead:
+    """Toute la page d'un joueur en un appel."""
+    player = await players_service.get_by_name(session, name)
+    if player is None:
+        raise HTTPException(404, "Player not found")
+    return await player_profile(session, player, league_id)
 
 
 @router.post("/players/ping", status_code=202)

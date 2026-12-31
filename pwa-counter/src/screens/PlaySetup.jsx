@@ -17,11 +17,12 @@ import useSetup from '../useSetup.js';
 import './PlaySetup.css';
 
 const MAX_LIVES = 9;
+const MAX_REMOTE = 8; // la limite d'une partie en direct
 const OPTION_NAME = { start: 'Départ', variant: 'Variante' };
 const RANKED = [{ id: false, label: 'Classé' }, { id: true, label: 'Amical' }];
 const WHERE = [
   { id: false, label: 'Même écran' },
-  { id: true, label: 'À distance', hint: 'Un lien à envoyer à l’autre joueur t’attend juste après.' },
+  { id: true, label: 'À distance', hint: 'Chacun chez soi, ou à plusieurs sur le même écran. Tu envoies un lien juste après.' },
 ];
 
 export default function PlaySetup() {
@@ -30,7 +31,8 @@ export default function PlaySetup() {
   const game = gameOf(state?.mode);
   const { setup, update, names, add, label, fighter } = useSetup();
   const [picking, setPicking] = useState(false);
-  const [remote, setRemote] = useState(false);
+  const again = state?.again; // à distance, la revanche : les autres téléphones suivent
+  const [remote, setRemote] = useState(!!again);
   const [launching, setLaunching] = useState(false);
   const [offline, setOffline] = useState(false);
 
@@ -43,7 +45,7 @@ export default function PlaySetup() {
   // Ce qui manque pour lancer : le bouton le dit, et ouvre le choix des joueurs.
   const missing = players.length === 0 ? 'Choisis qui joue'
     : !game.solo && players.length === 1 ? 'Ajoute un joueur'
-      : remote && players.length > 2 ? 'À distance, à deux'
+      : remote && players.length > MAX_REMOTE ? `À distance, ${MAX_REMOTE} joueurs maximum`
         : null;
 
   async function start() {
@@ -54,14 +56,14 @@ export default function PlaySetup() {
     const match = { mode: MODE_LABEL[mode], players, variant };
     if (remote) {
       // Tout ce que le rejoignant doit connaître transite par le serveur : le
-      // mode, ses réglages, et l'aléatoire tiré UNE fois ici pour que les deux
-      // écrans jouent la même partie.
+      // mode, ses réglages, et l'aléatoire tiré UNE fois ici pour que tous les
+      // téléphones jouent la même partie.
       const options = { mode, variant, isCasual, lives };
       if (mode === 'shanghai') options.targets = TARGET_GENERATOR[variant]();
       if (mode === 'killer') options.numbers = assignNumbers(players.length);
       if (mode === 'mexicain') options.targets = drawTargets();
-      const live = await createLiveMatch({ ...match, remote: true, options, timeoutMs: 8000 });
-      if (live) navigate(`/lobby/${live.id}`, { state: { me: players[0] } });
+      const live = await createLiveMatch({ ...match, remote: true, options, follows: again?.follows, timeoutMs: 8000 });
+      if (live) navigate(`/lobby/${live.id}`, { state: again ? { mine: again.mine } : { host: true } });
       else { setOffline(true); setLaunching(false); }
       return;
     }

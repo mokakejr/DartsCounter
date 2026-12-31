@@ -56,7 +56,7 @@ def _rows(c: Canvas, rows: list, y: float, step: float, height: float) -> None:
 
 
 # ═══ Ce qui ouvre le fil ═══
-def playing(players: list[Who]) -> str:
+def playing(players: list[Who], title: str = "Ça joue") -> str:
     """« Ça joue » : les premiers de la journée, et les gradins qui se remplissent."""
     c = Canvas(400)
     if len(players) == 2:
@@ -69,7 +69,9 @@ def playing(players: list[Who]) -> str:
             c.ground(i * w, 0, w + 0.5, 344, who.ground, who.light, 1.2, 0.7)
             size = min(206, max(150, w * 1.9))
             c += fighter(who, i * w + w / 2 - size / 2, 322 - size, size) + "</g>"
-    c += text("Ça joue", 200, 92, 88, anchor="middle")
+    # Un accent monte plus haut que les capitales : le titre descend d'autant.
+    y = 114 if title[0] in "ÀÂÉÈÊ" else 92
+    c += text(title, 200, y, 88, anchor="middle", fit=360)
     c += art("gradins", 0, 290, 400, 62) + c.rect(0, 344, 400, 56, STAND)
     if len(players) == 2:
         c += text(players[0].name, 18, 386, 34, fit=140) + text(players[1].name, 382, 386, 34, anchor="end", fit=140)

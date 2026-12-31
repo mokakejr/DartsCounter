@@ -2,11 +2,19 @@
 	root * /srv
 	encode gzip zstd
 
-	# Never cache the service worker itself — otherwise browsers can keep
-	# serving a stale SW for a long time after a deploy.
-	@sw path /sw.js
-	header @sw Cache-Control "no-cache"
+	# Un fichier de /assets porte son empreinte dans son nom : une copie est toujours
+	# bonne. S'il manque, c'est une vraie erreur, pas la page d'accueil.
+	handle /assets/* {
+		@there file
+		header @there Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
 
-	try_files {path} /index.html
-	file_server
+	# Tout le reste se vérifie à chaque visite : une mise en ligne se voit tout de suite
+	# (sw.js compris : c'est lui qui apporte la nouvelle version).
+	handle {
+		header Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
 }

@@ -1,4 +1,5 @@
-import { Suspense, lazy, useState } from 'react';
+import { Suspense, useState } from 'react';
+import { page } from '../lib/fresh.js';
 import { Link, Navigate } from 'react-router-dom';
 import { FIGHTERS, LOOKS, POSES, fighterOf, parseFighter } from '../../../shared/ui/fighters.js';
 import CricketMark from '../../../shared/ui/CricketMark.jsx';
@@ -12,7 +13,7 @@ import { fighterImage } from '../ui/fighters.js';
 import './MyProfile.css';
 
 // L'aperçu en 3D est lourd : il arrive après la page.
-const FlightEditor = lazy(() => import('../components/FlightEditor.jsx'));
+const FlightEditor = page(() => import('../components/FlightEditor.jsx'));
 
 const MAX_NAME = 12; // même limite que le serveur
 // Les couleurs des jeux, en clair : le serveur garde un code hexadécimal.

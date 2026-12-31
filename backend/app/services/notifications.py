@@ -33,7 +33,7 @@ from app.services import live as live_service
 from app.services import recap, rooms
 from app.services.elo import rank_for_rating
 from app.services.elo_config import get_engine_config
-from app.services.once import claim, claimed
+from app.services.once import DAY, claim, claimed
 from app.services.posters import draw, publish
 from app.services.posters.kit import Who, of, rank_name, signed
 from app.services.recap import mode_label
@@ -61,6 +61,8 @@ def _in_background(task):
 # atterrir dans le salon : on laisse passer ce délai avant d'annoncer, puis on
 # vérifie que la partie tourne toujours.
 ANNOUNCE_DELAY_SECONDS = 30
+# Une invitation à distance ne se répète pas avant ce délai (en secondes).
+INVITE_EVERY = 5 * 60
 # Le temps qu'une partie qui vient de finir soit enregistrée avant le bilan.
 SAVE_MARGIN_SECONDS = 60
 # Le bilan n'attend pas une partie au-delà de cette heure.
@@ -124,6 +126,29 @@ async def dispatch_game_started(match, delay: float | None = None) -> None:
     except Exception:
         # Une annonce ratée ne doit jamais casser la partie en cours.
         logger.exception("Game-start announcement failed for live match %s", match.id)
+
+
+@_in_background
+async def dispatch_remote_invite(match) -> None:
+    """Une partie à distance attend ses joueurs : le lien pour la rejoindre, et
+    celui de l'appel. Seulement pour une ligue qui a réglé son lien d'appel, et
+    pas deux fois de suite pour les mêmes parties qui s'enchaînent."""
+    now = rooms.now_paris()
+    if not should_announce_start(match) or not rooms.is_open(now):
+        return
+    async with async_session() as session:
+        for room in await rooms.rooms_of(session, match.players):
+            if not room.call_url or not await claim(room.key("remote"), days=INVITE_EVERY / DAY):
+                continue
+            await claim(room.key(f"play:{now.date()}"))  # elle vaut aussi « la première du jour »
+            players = [_who(room, n) for n in match.players]
+            await room.send(
+                f"{_and([w.name for w in players])} jouent à distance.",
+                await publish(draw.playing, players, "À distance"),
+                ("Rejoindre la partie", f"{get_settings().counter_url}/lobby/{match.id}"),
+                ("Rejoindre le Meet" if "//meet.google.com/" in room.call_url else "Rejoindre l’appel", room.call_url),
+                day=now.date(),
+            )
 
 
 # ═══ Une partie finie ═══
@@ -527,5 +552,5 @@ async def test_event(player: Player | None = None, league_name: str = "l’appli
     image = await publish(draw.connected, Who.of(player), league_name) if player else None
     return GameEvent(
         type="poster",
-        data={"text": f"C’est branché. Les messages de {league_name} arriveront ici.", "image_url": image, "button": ("Voir le site", _site())},
+        data={"text": f"C’est branché. Les messages de {league_name} arriveront ici.", "image_url": image, "buttons": [("Voir le site", _site())]},
     )

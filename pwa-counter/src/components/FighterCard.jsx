@@ -16,7 +16,7 @@ function lines(name) {
 /** La carte d'un joueur : une brique, comme celles des jeux. Elle prend la couleur
  *  de sa place et la coche du Cricket quand il joue (seat ≥ 0). `tag` : sa place,
  *  pour les lecteurs d'écran. */
-export default function FighterCard({ name, fighter, seat, tag, onToggle }) {
+export default function FighterCard({ name, fighter, seat, tag, disabled, onToggle }) {
   const on = seat >= 0;
   return (
     <button
@@ -24,6 +24,7 @@ export default function FighterCard({ name, fighter, seat, tag, onToggle }) {
       style={{ '--seat': on ? `var(--seat-${(seat % 8) + 1})` : undefined }}
       aria-pressed={on}
       aria-label={on ? `${name}, ${tag}` : name}
+      disabled={disabled}
       onClick={onToggle}
     >
       <img src={fighterImage(fighter)} alt="" />

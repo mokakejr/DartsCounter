@@ -1,4 +1,5 @@
-import { Suspense, lazy } from 'react';
+import { Suspense } from 'react';
+import { page } from '../lib/fresh.js';
 import { Link, useParams } from 'react-router-dom';
 import Fit from '../../../shared/ui/Fit.jsx';
 import { PapelPicado } from '../../../shared/ui/MuertosDecor.jsx';
@@ -25,7 +26,7 @@ import { rowColor } from './League.jsx';
 import './Player.css';
 
 // La fléchette en 3D est lourde : chargée seulement pour qui en a une.
-const Dart = lazy(() => import('../components/Dart.jsx'));
+const Dart = page(() => import('../components/Dart.jsx'));
 
 const DAYS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
 const RARITY = ['legendary', 'epic', 'rare', 'common'];

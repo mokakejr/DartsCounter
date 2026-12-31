@@ -190,6 +190,28 @@ async def test_first_game_opens_the_day_once(client, team, play, fake_httpx, clo
     assert len(fake_httpx.calls) == 3
 
 
+async def test_remote_invite_carries_the_call_link(client, team, fake_httpx):
+    match = live.create_match("Cricket", ["Alice", "Bob"], remote=True)
+    await notifications.dispatch_remote_invite(match)
+    assert fake_httpx.calls == []  # pas de lien d'appel réglé, pas d'invitation
+
+    url = f"/leagues/{team['league']['id']}/webhook"
+    saved = await client.patch(url, json={"call_url": "https://meet.google.com/abc-defg-hij"}, headers=team["Alice"])
+    assert (saved.json()["call_url"], saved.json()["webhook_url"]) == ("https://meet.google.com/abc-defg-hij", ROOM)
+
+    outsider = live.create_match("Cricket", ["Alice", "Zoé"], remote=True)
+    await notifications.dispatch_remote_invite(outsider)
+    assert fake_httpx.calls == []
+
+    await notifications.dispatch_remote_invite(match)
+    await notifications.dispatch_remote_invite(match)  # la suivante, dans la foulée
+    await notifications.dispatch_game_started(match, delay=0)  # et la partie qui commence
+    assert _texts(fake_httpx) == ["Alice et Bob jouent à distance."]
+    buttons = fake_httpx.calls[0][1]["cardsV2"][0]["card"]["sections"][0]["widgets"][1]["buttonList"]["buttons"]
+    assert [b["text"] for b in buttons] == ["Rejoindre la partie", "Rejoindre le Meet"]
+    assert buttons[0]["onClick"]["openLink"]["url"].endswith(f"/lobby/{match.id}")
+
+
 async def test_a_result_already_opened_the_day(client, team, play, fake_httpx):
     await play()
     await notifications.dispatch_game_started(_match(), delay=0)

@@ -63,7 +63,7 @@
    compteur porte déjà son nom. */
 @media (min-width: 768px) and (min-height: 600px) {
   .x01:not(.f51--finished) {
-    --board: min(84vw, max(280px, calc(100svh - 400px - var(--list-rows, 1) * 80px)));
+    --board: min(84vw, max(280px, calc(100svh - var(--bar, 0px) - 400px - var(--list-rows, 1) * 80px)));
     grid-template-rows: auto auto auto 1fr auto;
     grid-template-areas:
       "header header header  header"

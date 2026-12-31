@@ -1,4 +1,4 @@
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, useLocation } from 'react-router-dom';
 import PlayHome from './screens/PlayHome.jsx';
 import PlaySetup from './screens/PlaySetup.jsx';
 import ShanghaiGame from './screens/ShanghaiGame.jsx';
@@ -13,8 +13,10 @@ import MexicainGame from './screens/MexicainGame.jsx';
 import WatchGame from './screens/WatchGame.jsx';
 import RemoteLobby from './screens/RemoteLobby.jsx';
 import TournamentAttempt from './screens/TournamentAttempt.jsx';
+import { useLatestVersion } from './version.js';
 
 export default function App() {
+  useLatestVersion(useLocation().pathname);
   return (
     <Routes>
       <Route path="/" element={<PlayHome />} />

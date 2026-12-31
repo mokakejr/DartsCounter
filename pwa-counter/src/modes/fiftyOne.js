@@ -10,6 +10,7 @@ export function initialFiftyOneState(playerNames) {
   return {
     playerNames,
     fives: playerNames.map(() => 0),
+    darts: playerNames.map(() => 0),
     currentPlayer: 0,
     winner: null,
   };
@@ -24,14 +25,15 @@ export function closingNumbers(turnTotal, currentFives) {
   });
 }
 
-export function scoreTurn(s, player, turnTotal) {
+export function scoreTurn(s, player, turnTotal, thrown = 3) {
   const fives = s.fives.slice();
+  const darts = s.playerNames.map((_, p) => (s.darts?.[p] ?? 0) + (p === player ? thrown : 0));
   if (turnTotal > 0 && turnTotal % 5 === 0) {
     const fivesScored = turnTotal / 5;
     const newTotal = fives[player] + fivesScored;
     if (newTotal <= FIFTY_ONE_TARGET) fives[player] = newTotal; // sinon bust → rien
   }
-  const next = { ...s, fives };
+  const next = { ...s, fives, darts };
   return { ...next, winner: checkWinner(next) };
 }
 

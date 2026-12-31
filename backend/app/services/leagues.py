@@ -55,6 +55,7 @@ def league_to_read(league: League) -> LeagueRead:
         owner_id=league.owner_id,
         invite_code=league.invite_code,
         webhook_url=league.webhook_url,
+        call_url=league.call_url,
         created_at=league.created_at,
         members=[
             LeagueMemberRead(
@@ -155,7 +156,16 @@ async def join(session: AsyncSession, league: League, player: Player) -> League:
         membership.is_active = True
         membership.role = ROLE_MEMBER
         await session.commit()
+    await _close_request(session, league.id, player.id)
     return await get_league(session, league.id)
+
+
+async def _close_request(session: AsyncSession, league_id: uuid.UUID, player_id: uuid.UUID) -> None:
+    """Entré par le code ou ajouté à la main : sa demande n'a plus lieu d'être."""
+    request = await session.get(LeagueJoinRequest, (league_id, player_id))
+    if request is not None and request.status == REQUEST_PENDING:
+        request.status = REQUEST_ACCEPTED
+        await session.commit()
 
 
 async def update(session: AsyncSession, league: League, **fields) -> League:
@@ -180,6 +190,8 @@ async def deactivate_member(session: AsyncSession, league: League, player_id: uu
         if membership.role != ROLE_OWNER:
             membership.role = ROLE_MEMBER
         await session.commit()
+        # Une vieille demande ne doit pas le faire revenir dans la liste d'attente.
+        await _close_request(session, league.id, player_id)
 
 
 async def set_member_role(session: AsyncSession, league: League, player_id: uuid.UUID, role: str) -> League:
@@ -257,6 +269,9 @@ async def ensure_default_league(session: AsyncSession, player: Player) -> None:
 
 
 async def submit_join_request(session: AsyncSession, league: League, player: Player) -> None:
+    membership = membership_of(league, player.id)
+    if membership is not None and membership.is_active:
+        return
     existing = await session.get(LeagueJoinRequest, (league.id, player.id))
     if existing is None:
         session.add(LeagueJoinRequest(league_id=league.id, player_id=player.id))
@@ -266,9 +281,16 @@ async def submit_join_request(session: AsyncSession, league: League, player: Pla
 
 
 async def list_pending_requests(session: AsyncSession, league_id: uuid.UUID) -> list[JoinRequestRead]:
+    inside = select(LeagueMember.player_id).where(
+        LeagueMember.league_id == league_id, LeagueMember.is_active.is_(True)
+    )
     stmt = (
         select(LeagueJoinRequest)
-        .where(LeagueJoinRequest.league_id == league_id, LeagueJoinRequest.status == REQUEST_PENDING)
+        .where(
+            LeagueJoinRequest.league_id == league_id,
+            LeagueJoinRequest.status == REQUEST_PENDING,
+            LeagueJoinRequest.player_id.not_in(inside),
+        )
         .options(selectinload(LeagueJoinRequest.player))
         .order_by(LeagueJoinRequest.created_at)
     )

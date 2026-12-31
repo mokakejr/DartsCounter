@@ -49,6 +49,7 @@ class Room:
     name: str
     members: dict[str, Player]  # par nom de compte
     targets: list[NotificationTarget]
+    call_url: str | None = None  # le lien d'appel des parties à distance
 
     def covers(self, names: Iterable[str]) -> bool:
         """Tous ces joueurs sont-ils de la ligue ?"""
@@ -58,11 +59,10 @@ class Room:
         return f"{self.league_id}:{what}"
 
     async def send(
-        self, text: str, image_url: str | None = None, button: tuple[str, str] | None = None,
-        *, day: date | None = None,
+        self, text: str, image_url: str | None = None, *buttons: tuple[str, str], day: date | None = None,
     ) -> bool:  # fmt: skip
         """Poste dans le fil du jour, ou directement dans le salon sans `day`."""
-        data = {"text": text, "image_url": image_url, "button": button}
+        data = {"text": text, "image_url": image_url, "buttons": buttons}
         if day:
             data["thread_key"] = f"dc-{self.league_id}-{day.isoformat()}"
         sent = False
@@ -89,7 +89,7 @@ async def list_rooms(session: AsyncSession) -> list[Room]:
 
     def room(league: League, targets: list[NotificationTarget]) -> Room:
         members = {m.player.name: m.player for m in league.memberships if m.is_active}
-        return Room(league.id, league.name, members, targets)
+        return Room(league.id, league.name, members, targets, league.call_url)
 
     own = [league for league in leagues if league.webhook_url]
     if own:

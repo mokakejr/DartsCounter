@@ -7,11 +7,12 @@ import Fit from '../../../shared/ui/Fit.jsx';
 import ElapsedTimer from '../components/ElapsedTimer.jsx';
 import SvgBoard from '../components/SvgBoard.jsx';
 import EmoteSplash from '../components/EmoteSplash.jsx';
+import RemoteBar, { WinCheck } from '../components/RemoteBar.jsx';
 import CrowdButton from '../components/CrowdButton.jsx';
 import CrowdOverlay from '../components/CrowdOverlay.jsx';
 import Tribunes from '../components/Tribunes.jsx';
-import { useLiveMatch } from '../useLiveMatch.js';
 import { pseudo } from '../names.js';
+import { useTable } from '../useTable.js';
 import './KillerGame.css';
 
 // L'état Killer complet est petit et JSON-safe : on l'expédie en bloc dans
@@ -33,10 +34,7 @@ export default function KillerGame() {
   const lives = Number.isInteger(state?.lives) ? state.lives : 3;
   const isDoubleOnly = state?.variant === 'double';
   const liveId = state?.liveId ?? null;
-  // Remote (Epic 13): chaque client ne saisit que ses propres tours, l'état
-  // adverse arrive par les deltas WS.
   const remote = state?.remote ?? false;
-  const me = state?.me ?? null;
 
   // Generated once per game, shared by every player. Remote : les numéros
   // viennent du créateur via les options du match — mêmes numéros partout.
@@ -44,57 +42,20 @@ export default function KillerGame() {
   const [game, setGame] = useState(() => initialKillerState(players, numbers, lives));
   const [phase, setPhase] = useState('playing'); // 'playing' | 'finished'
   const [showExit, setShowExit] = useState(false);
-  const [history, setHistory] = useState([]); // previous game states, for undo
-  const startedAt = useRef(Date.now());
-  const [oppDart, setOppDart] = useState(0);
-  const [oppLeft, setOppLeft] = useState(false);
-  // Fin à distance sans vainqueur (abandon/inactivité).
-  const [remoteAborted, setRemoteAborted] = useState(false);
+  const [history, setHistory] = useState([]); // les tables d'avant, for undo
+  const startedAt = useRef(state?.startedAt ?? Date.now());
 
-  function applyDetail(d) {
-    setGame(g => ({
-      ...g,
-      players: d.players ?? g.players,
-      eliminationOrder: d.eliminationOrder ?? g.eliminationOrder,
-      currentPlayer: d.currentPlayer ?? g.currentPlayer,
-      dartsThisTurn: d.dartsThisTurn ?? g.dartsThisTurn,
-    }));
-  }
-
-  // Diffusion live (Epic 11) + Mode Focus (12.2) — comme 51/Cricket/Shanghai.
-  const { emit, emote, chatMessage, crowd } = useLiveMatch(liveId, remote ? me : players[0], {
-    onEvent(e) {
-      if (!remote) return;
-      if (e.player_id && e.player_id !== me) setOppLeft(false); // il est vivant
-      if (e.event === 'PLAYER_LEFT' && e.player_id !== me) {
-        setOppLeft(true);
-        return;
-      }
-      // NB: pour TURN_CHANGED le serveur pose player_id = event.player (le
-      // NOUVEAU joueur), pas l'émetteur — on ne filtre les échos que sur les
-      // deltas où player_id est bien l'expéditeur ; le reste est idempotent.
-      if (e.event === 'DART_THROWN') {
-        if (e.player_id !== me) setOppDart((e.dart_index ?? 0) + 1);
-      } else if (e.event === 'SCORE_UPDATED' && e.detail?.kind === 'killer') {
-        if (e.player_id === me) return; // écho de mon propre delta
-        applyDetail(e.detail);
-      } else if (e.event === 'TURN_CHANGED' && e.player) {
-        const idx = players.indexOf(e.player);
-        setGame(g => ({
-          ...g,
-          currentPlayer: idx !== -1 ? idx : g.currentPlayer,
-          dartsThisTurn: 0,
-        }));
-        setOppDart(0);
-      } else if (e.event === 'MATCH_FINISHED') {
-        setGame(g => ({ ...g, finished: true, winner: e.winner ?? g.winner }));
-        if (!e.winner) setRemoteAborted(true);
-        setPhase('finished');
-      } else if (e.event === 'STATE' && e.match) {
-        // Reconnexion en pleine partie : le snapshot serveur fait foi.
-        if (e.match.detail?.kind === 'killer') applyDetail(e.match.detail);
-        if (e.match.finished) setPhase('finished');
-      }
+  const table = { game, phase };
+  const { emit, emote, chatMessage, crowd, myTurn, leave, again, voices, bar } = useTable(state, {
+    players,
+    current: game.players[game.currentPlayer].name,
+    table,
+    history,
+    finished: phase === 'finished',
+    load(t, past) {
+      setGame(t.game);
+      setPhase(t.phase);
+      setHistory(past);
     },
   });
   const [focusMode, setFocusMode] = useState(false);
@@ -111,8 +72,8 @@ export default function KillerGame() {
   const preys = thrower.isKiller
     ? game.players.filter(p => !p.eliminated && p.name !== thrower.name)
     : [thrower];
-  // Handover (13.2): hors de mon tour, la saisie est verrouillée.
-  const myTurn = !remote || thrower.name === me;
+  // À distance, la fléchette qui gagne attend un dernier mot.
+  const won = game.finished && phase === 'playing';
 
   function finish(ng) {
     emit({ event: 'MATCH_FINISHED', winner: ng.winner });
@@ -125,6 +86,7 @@ export default function KillerGame() {
       startedAt: startedAt.current,
       isCasual: true,
       liveId,
+      id: state?.gameId,
       extra: { eliminationOrder: ng.eliminationOrder, lives, numbers },
     });
     setGame(ng);
@@ -132,11 +94,8 @@ export default function KillerGame() {
   }
 
   function throwDart(targetIndex) {
-    if (phase !== 'playing' || !myTurn) return;
-    // Remote : chaque fléchette est commitée et diffusée au tap — il n'y a
-    // aucun tampon local à annuler, l'undo est entièrement désactivé.
-    if (remote) setHistory([]);
-    else setHistory(h => [...h, game]);
+    if (phase !== 'playing' || won || !myTurn) return;
+    setHistory(h => [...h, table]);
     const next = playDart(game, targetIndex);
     emit({
       event: 'DART_THROWN',
@@ -152,13 +111,11 @@ export default function KillerGame() {
       scores: Object.fromEntries(next.players.map(p => [p.name, p.lives])),
       detail: killerDetail(next),
     });
-    // Killer avance le tour DANS playDart : sans ce handover explicite, le
-    // turn_player serveur ne bougerait jamais et la garde de tour remote
-    // jetterait tous les DART_THROWN adverses.
+    // Killer avance le tour DANS playDart : les gradins doivent le savoir.
     if (!next.finished && next.currentPlayer !== game.currentPlayer) {
       emit({ event: 'TURN_CHANGED', player: next.players[next.currentPlayer].name });
     }
-    if (next.finished) {
+    if (next.finished && !remote) {
       finish(next);
     } else {
       setGame(next);
@@ -166,8 +123,8 @@ export default function KillerGame() {
   }
 
   function undo() {
-    if (remote || !history.length) return;
-    const prev = history[history.length - 1];
+    if (!history.length) return;
+    const prev = history[history.length - 1].game;
     const back = prev.players[prev.currentPlayer].name;
     emit({ event: 'MOMENT', kind: 'undo', player: back });
     emit({
@@ -185,10 +142,10 @@ export default function KillerGame() {
     const podium = [game.winner, ...[...game.eliminationOrder].reverse()].filter(n => n != null);
     return (
       <div className="kg kg--finished">
-        <p className="kg__fin-eyebrow">{remoteAborted ? 'PARTIE INTERROMPUE' : 'FIN DE PARTIE'}</p>
+        <p className="kg__fin-eyebrow">FIN DE PARTIE</p>
         <div className="kg__podium">
           {podium.map((name, rank) => (
-            <div key={name} className={`kg__podium-row${rank === 0 && !remoteAborted ? ' kg__podium-row--first' : ''}`}>
+            <div key={name} className={`kg__podium-row${rank === 0 ? ' kg__podium-row--first' : ''}`}>
               <span className="kg__podium-rank">#{rank + 1}</span>
               <span className="kg__podium-name">{pseudo(name)}</span>
             </div>
@@ -198,7 +155,7 @@ export default function KillerGame() {
         <div className="kg__fin-actions">
           <button
             className="kg__btn kg__btn--secondary"
-            onClick={() => navigate('/setup', { state: { mode: 'killer', isCasual: true, variant: state?.variant, lives } })}
+            onClick={() => navigate('/setup', { state: { mode: 'killer', isCasual: true, variant: state?.variant, lives, again } })}
           >
             REJOUER
           </button>
@@ -222,36 +179,23 @@ export default function KillerGame() {
     >
       <ExitConfirmModal
         open={showExit}
-        onConfirm={() => {
-          // Quitter = clore le match live, sinon il reste 🔴 LIVE au dashboard.
-          emit({ event: 'MATCH_FINISHED', aborted: true });
-          navigate('/');
-        }}
+        remote={remote}
+        onConfirm={leave}
         onCancel={() => setShowExit(false)}
       />
 
       <EmoteSplash emote={focusMode ? null : emote} />
       <CrowdOverlay crowd={crowd} message={chatMessage} current={thrower.name} muted={focusMode} />
 
-      {/* Verrouillage hors tour (13.2) — même overlay que le 51. */}
-      {remote && !myTurn && (
-        <div className="kg__remote-overlay">
-          <p className="kg__remote-title">Au tour de {pseudo(thrower.name)}…</p>
-          <p className="kg__remote-sub">
-            {oppLeft
-              ? '⚠️ Déconnecté — il peut revenir avec le même lien'
-              : `Fléchette ${Math.min(oppDart + 1, 3)}/3`}
-          </p>
-        </div>
-      )}
+      {won && <WinCheck winner={game.winner ?? thrower.name} bar={bar} onConfirm={() => finish(game)} onUndo={undo} />}
 
       <div className="kg__header">
         <button className="kg__back" onClick={() => setShowExit(true)}>←</button>
-        {liveId && <CrowdButton className="kg__back" crowd={crowd} current={thrower.name} me={remote ? me : null} muted={focusMode} onToggle={toggleFocus} emit={emit} />}
+        {liveId && <CrowdButton className="kg__back" crowd={crowd} current={thrower.name} authors={voices} muted={focusMode} onToggle={toggleFocus} emit={emit} />}
         <span className="kg__title">KILLER{isDoubleOnly ? ' · DOUBLE' : ''}</span>
         <ElapsedTimer startedAt={startedAt.current} />
+        <RemoteBar {...bar} />
       </div>
-
       <div className="kg__player">
         <Fit className="kg__player-name">{pseudo(thrower.name)}</Fit>
         <span className="kg__player-sub">
@@ -287,17 +231,14 @@ export default function KillerGame() {
               disabled={!enabled}
               onClick={() => throwDart(i)}
             >
-              <span className="kg__target-name">{pseudo(p.name)}{isSelf ? ' (toi)' : ''}</span>
+              <span className="kg__target-name">{pseudo(p.name)}{isSelf && myTurn ? ' (toi)' : ''}</span>
               <span className="kg__target-num">{isDoubleOnly ? `D${p.number}` : `N°${p.number}`}</span>
             </button>
           );
         })}
       </div>
 
-      {/* Undo — remote : chaque fléchette est déjà chez l'adversaire. */}
-      {!remote && (
-        <button className="kg__undo" onClick={undo} disabled={history.length === 0}>⟲ Annuler</button>
-      )}
+      <button className="kg__undo" onClick={undo} disabled={history.length === 0}>⟲ Annuler</button>
 
       {/* Status table */}
       <div className="kg__status">

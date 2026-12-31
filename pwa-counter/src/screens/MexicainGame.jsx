@@ -11,15 +11,16 @@ import ElapsedTimer from '../components/ElapsedTimer.jsx';
 import SvgBoard from '../components/SvgBoard.jsx';
 import VictoryOverlay from '../components/VictoryOverlay.jsx';
 import EmoteSplash from '../components/EmoteSplash.jsx';
+import RemoteBar from '../components/RemoteBar.jsx';
 import CrowdButton from '../components/CrowdButton.jsx';
 import CrowdOverlay from '../components/CrowdOverlay.jsx';
 import Tribunes from '../components/Tribunes.jsx';
 import { PapelPicado } from '../../../shared/ui/MuertosDecor.jsx';
 import useTargetSpin from '../components/useTargetSpin.js';
-import { useLiveMatch } from '../useLiveMatch.js';
 import { clearResume, loadResume, saveResume } from '../resume.js';
 import { bigHit, smallHit } from '../juice.js';
 import { pseudo } from '../names.js';
+import { useAutoPass, useTable } from '../useTable.js';
 import './ShanghaiGame.css';
 import './MexicainGame.css';
 
@@ -74,10 +75,7 @@ export default function MexicainGame() {
   const players = state?.players ?? ['Joueur 1', 'Joueur 2'];
   const isCasual = state?.isCasual ?? false;
   const liveId = state?.liveId ?? null;
-  // Remote (Epic 13): chaque client ne saisit que ses propres tours, l'état
-  // adverse arrive par les deltas WS.
   const remote = state?.remote ?? false;
-  const me = state?.me ?? null;
 
   // Cibles tirées UNE fois par partie : persistées avec la reprise, et à
   // distance fournies par le créateur du match (mêmes chiffres partout).
@@ -89,56 +87,21 @@ export default function MexicainGame() {
   // 'playing' | 'turn-done' | 'recap' (fin de manche) | 'finished'
   const [phase, setPhase] = useState(resume?.phase === 'turn-done' ? 'turn-done' : 'playing');
   const [showExit, setShowExit] = useState(false);
-  const [history, setHistory] = useState([]); // [{game, darts, phase}] — undo local
-  const startedAt = useRef(Date.now());
-  const [oppDart, setOppDart] = useState(0);
-  const [oppLeft, setOppLeft] = useState(false);
-  const [remoteAborted, setRemoteAborted] = useState(false);
+  const [history, setHistory] = useState([]); // les tables d'avant
+  const startedAt = useRef(state?.startedAt ?? Date.now());
 
-  function applyDetail(d) {
-    setGame(g => ({
-      ...g,
-      players: d.players ?? g.players,
-      round: d.round ?? g.round,
-      starter: d.starter ?? g.starter,
-      order: d.order ?? g.order,
-      turn: d.turn ?? g.turn,
-      roundScores: d.roundScores ?? g.roundScores,
-      eliminationOrder: d.eliminationOrder ?? g.eliminationOrder,
-      rounds: d.rounds ?? g.rounds,
-      lastRound: d.lastRound ?? g.lastRound,
-      finished: d.finished ?? g.finished,
-      winner: d.winner ?? g.winner,
-    }));
-  }
-
-  const { emit, emote, chatMessage, crowd } = useLiveMatch(liveId, remote ? me : players[0], {
-    onEvent(e) {
-      if (!remote) return;
-      if (e.player_id && e.player_id !== me) setOppLeft(false);
-      if (e.event === 'PLAYER_LEFT' && e.player_id !== me) {
-        setOppLeft(true);
-        return;
-      }
-      if (e.event === 'DART_THROWN') {
-        if (e.player_id !== me) setOppDart((e.dart_index ?? 0) + 1);
-      } else if (e.event === 'SCORE_UPDATED' && e.detail?.kind === 'mexicain') {
-        if (e.player_id === me) return; // écho de mon propre delta
-        applyDetail(e.detail);
-      } else if (e.event === 'TURN_CHANGED') {
-        setOppDart(0);
-        setDarts([]);
-        setHistory([]);
-      } else if (e.event === 'MATCH_FINISHED') {
-        if (!e.winner) {
-          setRemoteAborted(true);
-          setPhase('finished');
-        }
-        // Avec un vainqueur, le récap final est déjà affiché via le detail.
-      } else if (e.event === 'STATE' && e.match) {
-        if (e.match.detail?.kind === 'mexicain') applyDetail(e.match.detail);
-        if (e.match.finished && !e.match.winner) setPhase('finished');
-      }
+  const table = { game, darts, phase };
+  const { emit, emote, chatMessage, crowd, myTurn, leave, again, voices, bar } = useTable(state, {
+    players,
+    current: game.players[currentPlayerIndex(game)]?.name,
+    table,
+    history,
+    finished: game.finished,
+    load(t, past) {
+      setGame(t.game);
+      setDarts(t.darts);
+      setPhase(t.phase);
+      setHistory(past);
     },
   });
   const [focusMode, setFocusMode] = useState(false);
@@ -160,7 +123,6 @@ export default function MexicainGame() {
   const roundsSeen = useRef(game.rounds.length);
   useEffect(() => {
     if (game.rounds.length > roundsSeen.current) {
-      if (phase !== 'recap' && phase !== 'finished') setPhase('recap');
       if (game.lastRound?.eliminated.length) playElimination();
     }
     roundsSeen.current = game.rounds.length;
@@ -172,7 +134,6 @@ export default function MexicainGame() {
   const thrower = game.players[playerIdx];
   const turnPts = turnPoints(target, darts);
   const toBeat = scoreToBeat(game);
-  const myTurn = !remote || thrower?.name === me;
 
   // Roulette du tirage : en attente pendant le récap, lancée à sa fermeture.
   const spin = useTargetSpin(target, game.round, phase === 'recap');
@@ -182,7 +143,7 @@ export default function MexicainGame() {
   const canThrow = phase === 'playing' && darts.length < 3 && myTurn && !spin.spinning;
 
   function pushHistory() {
-    setHistory(h => [...h, { game, darts, phase }]);
+    setHistory(h => [...h, table]);
   }
 
   function addDart(zone) {
@@ -227,6 +188,7 @@ export default function MexicainGame() {
       startedAt: startedAt.current,
       isCasual,
       liveId,
+      id: state?.gameId,
       extra: {
         lives: MEX_LIVES,
         rounds: ng.rounds,
@@ -238,8 +200,8 @@ export default function MexicainGame() {
 
   function confirmTurn() {
     if (phase !== 'turn-done' || !myTurn) return;
-    if (remote) setHistory([]);
-    else pushHistory();
+    // À distance le tour passe tout seul : ce n'est pas une étape à annuler.
+    if (!remote) pushHistory();
     const ng = scoreTurn(game, turnPts);
     const roundOver = ng.rounds.length > game.rounds.length;
     emit({
@@ -262,8 +224,12 @@ export default function MexicainGame() {
     setPhase(game.finished ? 'finished' : 'playing');
   }
 
+  // Le tour passe tout seul à distance, sauf celui qui finit la partie.
+  const passing = remote && myTurn && phase === 'turn-done' && !scoreTurn(game, turnPts).finished;
+  useAutoPass(passing, confirmTurn);
+
   function undo() {
-    if (remote || !history.length) return;
+    if (!history.length) return;
     const prev = history[history.length - 1];
     const back = prev.game.players[currentPlayerIndex(prev.game)].name;
     emit({ event: 'MOMENT', kind: 'undo', player: back });
@@ -287,17 +253,17 @@ export default function MexicainGame() {
     const rows = podium(game);
     return (
       <div className="sg sg--finished mex">
-        {game.winner && !remoteAborted && (
+        {game.winner && (
           <VictoryOverlay
             winner={game.winner}
             losers={players.filter(n => n !== game.winner)}
             dartsThrown={dartsByPlayer(game)[game.winner] ?? 0}
           />
         )}
-        <p className="sg__fin-eyebrow">{remoteAborted ? 'PARTIE INTERROMPUE' : 'FIN DE PARTIE · MEXICAIN'}</p>
+        <p className="sg__fin-eyebrow">FIN DE PARTIE · MEXICAIN</p>
         <div className="sg__podium">
           {rows.map(r => (
-            <div key={r.names.join('|')} className={`sg__podium-row${r.rank === 1 && !remoteAborted ? ' sg__podium-row--first' : ''}`}>
+            <div key={r.names.join('|')} className={`sg__podium-row${r.rank === 1 ? ' sg__podium-row--first' : ''}`}>
               <span className="sg__podium-rank">#{r.rank}</span>
               <span className="sg__podium-name">{r.names.map(pseudo).join(' · ')}</span>
               <span className="sg__podium-pts">{r.rank === 1 ? '♥'.repeat(game.players.find(p => p.name === r.names[0])?.lives ?? 0) : '☠️'}</span>
@@ -309,7 +275,7 @@ export default function MexicainGame() {
         <div className="sg__fin-actions">
           <button
             className="sg__btn sg__btn--secondary"
-            onClick={() => navigate('/setup', { state: { mode: 'mexicain', isCasual } })}
+            onClick={() => navigate('/setup', { state: { mode: 'mexicain', isCasual, again } })}
           >
             REJOUER
           </button>
@@ -327,11 +293,8 @@ export default function MexicainGame() {
     <div className="sg mex" style={{ '--players': players.length, '--list-rows': Math.ceil(players.length / 3) }}>
       <ExitConfirmModal
         open={showExit}
-        onConfirm={() => {
-          emit({ event: 'MATCH_FINISHED', aborted: true });
-          clearResume();
-          navigate('/');
-        }}
+        remote={remote}
+        onConfirm={leave}
         onCancel={() => setShowExit(false)}
       />
 
@@ -372,28 +335,15 @@ export default function MexicainGame() {
         </div>
       )}
 
-      {/* Verrouillage hors tour (13.2) — masqué pendant la roulette, pour que
-          les deux écrans la voient. */}
-      {remote && !myTurn && phase === 'playing' && !spin.spinning && (
-        <div className="sg__remote-overlay">
-          <p className="sg__remote-title">Au tour de {pseudo(thrower?.name)}…</p>
-          <p className="sg__remote-sub">
-            {oppLeft
-              ? '⚠️ Déconnecté — il peut revenir avec le même lien'
-              : `Cible ${targetLabel(target)} · fléchette ${Math.min(oppDart + 1, 3)}/3`}
-          </p>
-        </div>
-      )}
-
       <div className="sg__header">
         <button className="sg__back" onClick={() => setShowExit(true)}>←</button>
-        {liveId && <CrowdButton className="sg__back" crowd={crowd} current={thrower.name} me={remote ? me : null} muted={focusMode} onToggle={toggleFocus} emit={emit} />}
+        {liveId && <CrowdButton className="sg__back" crowd={crowd} current={thrower.name} authors={voices} muted={focusMode} onToggle={toggleFocus} emit={emit} />}
         <div className="sg__round-badge">
           MANCHE <span className="sg__round-num">{game.rounds.length + 1}</span>
         </div>
         <ElapsedTimer startedAt={startedAt.current} />
+        <RemoteBar {...bar} />
       </div>
-
       <PapelPicado className="mex__papel" />
 
       {/* Cible : roulette du tirage, puis le chiffre allumé (tap direct
@@ -471,7 +421,7 @@ export default function MexicainGame() {
       <div className="sg__turn-pts">
         {darts.length > 0
           ? <span>{turnPts} pt{turnPts !== 1 ? 's' : ''}<span className="sg__turn-unit"> ce tour</span></span>
-          : <span className="sg__turn-hint">{spin.spinning ? 'Tirage du chiffre…' : 'Tap pour lancer'}</span>}
+          : <span className="sg__turn-hint">{spin.spinning ? 'Tirage du chiffre…' : myTurn && 'Tap pour lancer'}</span>}
       </div>
 
       <div className={`sg__zones${zones === BULL_ZONES ? ' sg__zones--bull' : ''}`}>
@@ -495,18 +445,14 @@ export default function MexicainGame() {
         {phase === 'turn-done' && (
           <>
             <p className="sg__confirm-pts">{turnPts} pts</p>
-            <button className="sg__btn sg__btn--primary sg__btn--wide" onClick={confirmTurn} disabled={!myTurn}>
+            <button className={`sg__btn sg__btn--primary sg__btn--wide${passing ? ' passing' : ''}`} onClick={confirmTurn} disabled={!myTurn}>
               VALIDER
             </button>
           </>
         )}
       </div>
 
-      {!remote ? (
-        <button className="sg__undo" onClick={undo} disabled={history.length === 0 || phase === 'recap'}>⟲ Annuler</button>
-      ) : (
-        <div className="sg__undo-placeholder" />
-      )}
+      <button className="sg__undo" onClick={undo} disabled={history.length === 0 || phase === 'recap'}>⟲ Annuler</button>
     </div>
   );
 }

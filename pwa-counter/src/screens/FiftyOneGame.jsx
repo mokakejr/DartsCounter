@@ -12,12 +12,13 @@ import ElapsedTimer from '../components/ElapsedTimer.jsx';
 import SvgBoard from '../components/SvgBoard.jsx';
 import VictoryOverlay from '../components/VictoryOverlay.jsx';
 import EmoteSplash from '../components/EmoteSplash.jsx';
+import RemoteBar from '../components/RemoteBar.jsx';
 import CrowdButton from '../components/CrowdButton.jsx';
 import CrowdOverlay from '../components/CrowdOverlay.jsx';
 import Tribunes from '../components/Tribunes.jsx';
-import { useLiveMatch } from '../useLiveMatch.js';
 import { clearResume, loadResume, saveResume } from '../resume.js';
 import { pseudo } from '../names.js';
+import { useAutoPass, useTable } from '../useTable.js';
 import './FiftyOneGame.css';
 
 // Dart-Wheel par défaut (Epic 4.1) — le numpad reste dispo via le toggle.
@@ -29,10 +30,7 @@ export default function FiftyOneGame() {
   const players = state?.players ?? ['J1', 'J2'];
   const isCasual = state?.isCasual ?? false;
   const liveId = state?.liveId ?? null;
-  // Remote (Epic 13): chaque client ne saisit que ses propres tours, l'état
-  // adverse arrive par les deltas WS.
   const remote = state?.remote ?? false;
-  const me = state?.me ?? null;
   // Essai de tournoi (score-attack solo) : le score = nb de flechettes.
   const tournament = state?.tournament ?? null;
   const [attemptResult, setAttemptResult] = useState(null);
@@ -43,56 +41,31 @@ export default function FiftyOneGame() {
   const [game, setGame] = useState(() => resume?.game ?? initialFiftyOneState(players));
   const [input, setInput] = useState('');
   const [boardDarts, setBoardDarts] = useState(resume?.boardDarts ?? []); // [{value, ring}] du tour
-  // En remote, le Dart-Wheel est obligatoire : l'overlay adverse
-  // (« Fléchette 2/3 ») est nourri par les DART_THROWN, que le clavier
-  // n'émet pas.
-  const [inputMode, setInputMode] = useState(() =>
-    (state?.remote ? 'board' : localStorage.getItem(INPUT_MODE_KEY) || 'board')
-  );
+  const [ownInput, setOwnInput] = useState(() => localStorage.getItem(INPUT_MODE_KEY) || 'board');
   const [phase, setPhase] = useState('playing'); // 'playing' | 'finished'
   const [showExit, setShowExit] = useState(false);
-  // [{game}] — lets a player undo a confirmed turn, not just the in-progress input
+  // les tables d'avant chaque tour validé — undo traverses confirmed turns too
   const [history, setHistory] = useState([]);
-  const startedAt = useRef(Date.now());
-  // Fléchettes réellement lancées par joueur — alimente extra.darts (XP Ferveur).
-  const dartsThrown = useRef(Object.fromEntries(players.map(p => [p, 0])));
-  const [oppDart, setOppDart] = useState(0);
-  const [oppLeft, setOppLeft] = useState(false);
+  const startedAt = useRef(state?.startedAt ?? Date.now());
 
-  // Diffusion live (Epic 11) + Mode Focus (12.2): bloque les emotes entrantes.
-  const { emit, emote, chatMessage, crowd } = useLiveMatch(liveId, remote ? me : players[0], {
-    onEvent(e) {
-      if (!remote) return;
-      // Deltas adverses -> état local (les échos de mes propres événements
-      // sont idempotents).
-      if (e.player_id && e.player_id !== me) setOppLeft(false); // il est vivant
-      if (e.event === 'PLAYER_LEFT' && e.player_id !== me) {
-        setOppLeft(true);
-      } else if (e.event === 'SCORE_UPDATED' && e.scores) {
-        setGame(g => ({ ...g, fives: players.map((n, i) => e.scores[n] ?? g.fives[i]) }));
-      } else if (e.event === 'TURN_CHANGED' && e.player) {
-        const idx = players.indexOf(e.player);
-        if (idx !== -1) setGame(g => ({ ...g, currentPlayer: idx }));
-        setOppDart(0);
-      } else if (e.event === 'DART_THROWN' && e.player_id !== me) {
-        setOppDart((e.dart_index ?? 0) + 1);
-      } else if (e.event === 'MATCH_FINISHED') {
-        const idx = players.indexOf(e.winner);
-        setGame(g => ({ ...g, winner: idx !== -1 ? idx : g.winner }));
-        setPhase('finished');
-      } else if (e.event === 'STATE' && e.match) {
-        // Reconnexion en pleine partie : le snapshot serveur fait foi pour
-        // les scores et le tour — on rattrape les deltas manqués.
-        const m = e.match;
-        setGame(g => ({
-          ...g,
-          fives: players.map((n, i) => m.scores?.[n] ?? g.fives[i]),
-          currentPlayer: Math.max(players.indexOf(m.turn_player), 0),
-        }));
-        if (m.finished) setPhase('finished');
-      }
+  const table = { game, boardDarts, phase };
+  const { emit, emote, chatMessage, crowd, myTurn, leave, again, voices, bar } = useTable(state, {
+    players,
+    current: players[game.currentPlayer],
+    table,
+    history,
+    finished: phase === 'finished',
+    load(t, past) {
+      setGame(t.game);
+      setBoardDarts(t.boardDarts);
+      setPhase(t.phase);
+      setHistory(past);
+      setInput('');
     },
   });
+  // Quelqu'un joue ailleurs : on regarde ses fléchettes tomber sur la cible.
+  const inputMode = myTurn ? ownInput : 'board';
+
   const [focusMode, setFocusMode] = useState(false);
   function toggleFocus() {
     setFocusMode(f => {
@@ -108,8 +81,6 @@ export default function FiftyOneGame() {
   }, [game, boardDarts]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const player = game.currentPlayer;
-  // Handover (13.2): hors de mon tour, le Dart-Wheel est verrouillé.
-  const myTurn = !remote || players[player] === me;
   const boardTotal = boardDarts.reduce((s, d) => s + hitPoints(d), 0);
   const turnTotal = inputMode === 'board' ? boardTotal : parseInt(input, 10) || 0;
   const divisible = turnTotal > 0 && turnTotal % 5 === 0;
@@ -147,25 +118,23 @@ export default function FiftyOneGame() {
   function toggleInputMode() {
     const next = inputMode === 'board' ? 'pad' : 'board';
     localStorage.setItem(INPUT_MODE_KEY, next);
-    setInputMode(next);
+    setOwnInput(next);
     setInput('');
     setBoardDarts([]);
   }
 
   function confirm() {
     if (!myTurn) return;
-    setHistory(h => [...h, { game }]);
-    // Le nombre de fléchettes réellement lancées nourrit la Ferveur (XP).
-    dartsThrown.current[players[player]] += inputMode === 'board' ? boardDarts.length : 3;
+    setHistory(h => [...h, table]);
     // Invalid score (not multiple of 5, or bust) → pass turn with 0
-    const scored = scoreTurn(game, player, validScore ? turnTotal : 0);
+    const scored = scoreTurn(game, player, validScore ? turnTotal : 0, inputMode === 'board' ? boardDarts.length : 3);
     emit({
       event: 'SCORE_UPDATED',
       scores: Object.fromEntries(players.map((n, i) => [n, scored.fives[i]])),
     });
     if (scored.winner !== null) {
       if (tournament) {
-        const value = dartsThrown.current[tournament.player] ?? 0;
+        const value = scored.darts[players.indexOf(tournament.player)] ?? 0;
         apiPost(`/tournaments/${tournament.id}/attempts/submit`, {
           name: tournament.player,
           value,
@@ -181,7 +150,8 @@ export default function FiftyOneGame() {
         startedAt: startedAt.current,
         isCasual,
         liveId,
-        extra: { darts: dartsThrown.current },
+        id: state?.gameId,
+        extra: { darts: Object.fromEntries(players.map((n, i) => [n, scored.darts[i]])) }, // réellement lancées : elles nourrissent la Ferveur (XP)
       });
       setGame(scored);
       setPhase('finished');
@@ -201,9 +171,6 @@ export default function FiftyOneGame() {
       emit({ event: 'MOMENT', kind: 'undo', player: players[player] });
       return;
     }
-    // Remote : un tour confirmé est déjà chez l'adversaire — pas d'undo
-    // au-delà des fléchettes du tour en cours (13.2).
-    if (remote) return;
     if (!history.length) return;
     const prev = history[history.length - 1];
     const back = players[prev.game.currentPlayer];
@@ -216,8 +183,13 @@ export default function FiftyOneGame() {
     setGame(prev.game);
     setHistory(h => h.slice(0, -1));
     setInput('');
-    setBoardDarts([]);
+    setBoardDarts(prev.boardDarts.slice(0, -1)); // la dernière fléchette seulement
   }
+
+  // Le tour passe tout seul à distance, sauf celui qui gagne.
+  const wins = validScore && currentFives + fivesScored === FIFTY_ONE_TARGET;
+  const passing = remote && myTurn && phase === 'playing' && inputMode === 'board' && boardDarts.length === 3 && !wins;
+  useAutoPass(passing, confirm);
 
   // ── Finished screen
   if (phase === 'finished') {
@@ -230,7 +202,7 @@ export default function FiftyOneGame() {
           <VictoryOverlay
             winner={players[game.winner]}
             losers={players.filter((_, i) => i !== game.winner)}
-            dartsThrown={dartsThrown.current[players[game.winner]] ?? 0}
+            dartsThrown={game.darts?.[game.winner] ?? 0}
           />
         )}
         <p className="f51__eyebrow">FIN DE PARTIE</p>
@@ -255,7 +227,7 @@ export default function FiftyOneGame() {
         <Tribunes liveId={liveId} />
         <div className="f51__fin-actions">
           <button className="f51__btn f51__btn--secondary"
-            onClick={() => navigate('/setup', { state: { mode: 'fiftyOne' } })}>
+            onClick={() => navigate('/setup', { state: { mode: 'fiftyOne', again } })}>
             REJOUER
           </button>
           <button className="f51__btn f51__btn--primary" onClick={() => navigate('/')}>
@@ -270,34 +242,20 @@ export default function FiftyOneGame() {
     <div className="f51" style={{ '--players': players.length, '--list-rows': Math.ceil(players.length / 3) }}>
       <ExitConfirmModal
         open={showExit}
-        onConfirm={() => {
-          // Quitter = clore le match live, sinon il reste 🔴 LIVE au dashboard.
-          emit({ event: 'MATCH_FINISHED', aborted: true });
-          clearResume();
-          navigate('/');
-        }}
+        remote={remote}
+        onConfirm={leave}
         onCancel={() => setShowExit(false)}
       />
       <div className="f51__header">
         <button className="f51__back" onClick={() => setShowExit(true)}>←</button>
         <span className="f51__title">51</span>
-        {liveId && <CrowdButton className="f51__back" crowd={crowd} current={players[player]} me={remote ? me : null} muted={focusMode} onToggle={toggleFocus} emit={emit} />}
+        {liveId && <CrowdButton className="f51__back" crowd={crowd} current={players[player]} authors={voices} muted={focusMode} onToggle={toggleFocus} emit={emit} />}
         <ElapsedTimer startedAt={startedAt.current} />
+        <RemoteBar {...bar} />
       </div>
 
       <EmoteSplash emote={focusMode ? null : emote} />
       <CrowdOverlay crowd={crowd} message={chatMessage} current={players[player]} muted={focusMode} />
-
-      {remote && !myTurn && (
-        <div className="f51__remote-overlay">
-          <p className="f51__remote-title">Au tour de {pseudo(players[player])}…</p>
-          <p className="f51__remote-sub">
-            {oppLeft
-              ? '⚠️ Déconnecté — il peut revenir avec le même lien'
-              : `Fléchette ${Math.min(oppDart + 1, 3)}/3`}
-          </p>
-        </div>
-      )}
 
       {/* Current player */}
       <div className="f51__player">
@@ -348,13 +306,14 @@ export default function FiftyOneGame() {
               </span>
             ))}
           </div>
-          <SvgBoard onHit={onBoardHit} darts={boardDarts} hints={aim} interactive={boardDarts.length < 3} />
+          <SvgBoard onHit={onBoardHit} darts={boardDarts} hints={aim} interactive={boardDarts.length < 3 && myTurn} />
           <p className="f51__aim">
             {aim.length > 0 && <>Pour valider&nbsp;: <b>{aim.join(' · ')}</b></>}
           </p>
           <button
-            className={`f51__key f51__key--ok f51__key--confirm${validScore ? ' f51__key--ok-active' : ''}`}
+            className={`f51__key f51__key--ok f51__key--confirm${validScore ? ' f51__key--ok-active' : ''}${passing ? ' passing' : ''}`}
             onClick={confirm}
+            disabled={!myTurn}
           >
             ✓ VALIDER {turnTotal > 0 ? turnTotal : ''}
           </button>
@@ -377,7 +336,7 @@ export default function FiftyOneGame() {
         </div>
       )}
 
-      {!remote && (
+      {myTurn && (
         <button className="f51__input-toggle" onClick={toggleInputMode}>
           {inputMode === 'board' ? '⌨️ Saisie clavier' : '🎯 Saisie sur cible'}
         </button>
@@ -387,7 +346,7 @@ export default function FiftyOneGame() {
       <button
         className="f51__undo"
         onClick={undo}
-        disabled={remote ? boardDarts.length === 0 : history.length === 0 && boardDarts.length === 0}
+        disabled={history.length === 0 && boardDarts.length === 0}
       >
         ⟲ Annuler
       </button>

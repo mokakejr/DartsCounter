@@ -288,22 +288,6 @@
 .cg__fin-actions { display: flex; gap: 12px; }
 .cg__fin-actions .cg__btn { flex: 1; text-align: center; }
 
-/* ── Verrouillage hors tour (Epic 13.2) — bandeau, pas d'overlay : on
-   regarde les marques adverses tomber en direct ──────────────────────── */
-.cg__remote-banner {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 8px 12px;
-  margin-bottom: 8px;
-  border-radius: 10px;
-  background: var(--glass);
-  text-align: center;
-}
-.cg__remote-title { font-size: 15px; font-weight: 900; }
-.cg__remote-sub { color: var(--muted-2); font-size: 12px; }
-
 /* ── Vue tablette ───────────────────────────────────────── */
 /* Le tableau se cale tout seul sur la place disponible : seul ce qui l'entoure
    change de taille et de place. La hauteur minimale écarte les téléphones
@@ -339,9 +323,6 @@
   .cg__dlg-mult-x { font-size: 34px; }
   .cg__dlg-mult-pts { font-size: var(--fs-md); }
   .cg__dlg-cancel { min-height: 60px; font-size: var(--fs-lg); }
-
-  .cg__remote-title { font-size: var(--fs-xl); }
-  .cg__remote-sub { font-size: var(--fs-md); }
 
   .cg--finished { align-items: center; padding: var(--sp-6); }
   .cg__eyebrow { font-size: var(--fs-md); }

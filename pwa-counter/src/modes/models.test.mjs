@@ -70,6 +70,14 @@ test('isInstantWin sur un round BULL exige 3 doubles (pas de triple bull)', () =
   assert.equal(shanghai.isInstantWin([1, 2, 3], shanghai.BULL), false); // pas de triple bull possible
   assert.equal(shanghai.isInstantWin([2, 2, 1], shanghai.BULL), false);
 });
+test('fléchettes lancées : trois par tour joué', () => {
+  let s = shanghai.initialShanghaiState(['A', 'B'], CLASSIC_TARGETS);
+  s = shanghai.addScore(s, 0, 0, 1, false);
+  assert.deepEqual(shanghai.dartsThrown(shanghai.addScore(s, 1, 0, 6, true)), [3, 3]);
+  while (!s.finished) s = shanghai.addScore(s, s.currentPlayer, s.currentRound, 0, false);
+  assert.deepEqual(shanghai.dartsThrown(s), [21, 21]);
+});
+
 test('Shanghai → victoire immédiate', () => {
   let s = shanghai.initialShanghaiState(['A', 'B'], CLASSIC_TARGETS);
   s = shanghai.addScore(s, 0, 0, 6, true);
@@ -138,7 +146,8 @@ test('marque uniquement si divisible par 5', () => {
   let s = f51.initialFiftyOneState(['A']);
   s = f51.scoreTurn(s, 0, 27); // non divisible → rien
   assert.equal(s.fives[0], 0);
-  s = f51.scoreTurn(s, 0, 25); // +5 cinqs
+  s = f51.scoreTurn(s, 0, 25, 1); // +5 cinqs
+  assert.deepEqual(s.darts, [4]); // un tour plein, puis une seule fléchette
   assert.equal(s.fives[0], 5);
 });
 test('closingNumbers : dernière fléchette → multiple de 5 sans bust', () => {

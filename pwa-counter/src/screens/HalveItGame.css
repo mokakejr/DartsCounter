@@ -102,6 +102,7 @@
 .hi__key--ok { background: var(--border); color: var(--muted); cursor: not-allowed; }
 .hi__key--ok-active { background: var(--primary); color: var(--accent-ink); cursor: pointer; border-color: var(--primary); }
 .hi__key--ok-active:hover { opacity: 0.85; }
+.hi__key:disabled { opacity: 0.3; }
 
 /* ── Undo ───────────────────────────────────────────── */
 .hi__undo {
@@ -180,26 +181,6 @@
 .hi__btn--secondary { background: var(--surface); border: 1px solid var(--border); color: var(--text); }
 .hi__btn:hover { opacity: 0.85; }
 
-/* ── Verrouillage hors tour (Epic 13.2) — même pattern que le 51 ─────── */
-.hi__remote-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 30;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  background: rgba(10, 10, 14, 0.82);
-  backdrop-filter: blur(2px);
-}
-.hi__remote-title {
-  font-size: 22px;
-  font-weight: 900;
-  margin: 0;
-}
-.hi__remote-sub { color: #9a9aa3; margin: 0; }
-
 .hi__board { display: none; }
 
 /* ── Vue tablette ───────────────────────────────────────── */
@@ -207,7 +188,7 @@
    écarte les téléphones couchés, dont l'affichage ne change pas. */
 @media (min-width: 768px) and (min-height: 600px) {
   .hi:not(.hi--finished) {
-    --board: min(56vw, max(260px, calc(100svh - 660px)));
+    --board: min(56vw, max(260px, calc(100svh - var(--bar, 0px) - 660px)));
     display: grid;
     align-items: stretch;
     gap: var(--sp-2) var(--sp-5);
@@ -251,9 +232,6 @@
   .hi__key--back { font-size: 28px; }
   .hi__undo { grid-area: undo; height: 56px; margin: 0; font-size: var(--fs-lg); border-radius: var(--r-md); }
 
-  .hi__remote-title { font-size: var(--fs-3xl); }
-  .hi__remote-sub { font-size: var(--fs-xl); }
-
   .hi--finished { align-items: center; padding: var(--sp-6); }
   .hi__fin-eyebrow { font-size: var(--fs-md); }
   .hi__podium, .hi__fin-actions { max-width: 640px; }
@@ -265,7 +243,7 @@
 
 @media (min-width: 1024px) and (min-height: 600px) and (orientation: landscape) {
   .hi:not(.hi--finished) {
-    --board: min(44vw, calc(100svh - 130px - var(--players) * 48px));
+    --board: min(44vw, calc(100svh - var(--bar, 0px) - 130px - var(--players) * 48px));
     grid-template-areas:
       "board  header"
       "board  target"

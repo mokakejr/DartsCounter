@@ -152,7 +152,7 @@ export default function useStands(matchId, me, avatar) {
 
     conn.current = connectLive(matchId, {
       role: 'spectator',
-      name: me,
+      names: () => [me],
       onEvent,
       onClose: code => setStatus(code === 4404 ? 'gone' : 'lost'),
     });

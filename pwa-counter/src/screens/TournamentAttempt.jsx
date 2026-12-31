@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { apiGet, apiPost } from '../api/client.js';
-import './RemoteLobby.css';
+import './TournamentAttempt.css';
 
 /**
  * Sas d'essai de tournoi (Hub v2 / Epic 2.5) : confirme l'identité, rappelle
@@ -50,37 +50,37 @@ export default function TournamentAttempt() {
 
   if (error && !tournament) {
     return (
-      <div className="lobby lobby--center">
+      <div className="attempt attempt--center">
         <p>{error}</p>
-        <button className="lobby__btn" onClick={() => navigate('/')}>← Accueil</button>
+        <button className="attempt__btn" onClick={() => navigate('/')}>← Accueil</button>
       </div>
     );
   }
-  if (!tournament) return <div className="lobby lobby--center"><p>Ouverture…</p></div>;
+  if (!tournament) return <div className="attempt attempt--center"><p>Ouverture…</p></div>;
 
   return (
-    <div className="lobby">
-      <h1 className="lobby__title">🏆 {tournament.title}</h1>
-      <p className="lobby__sub">
+    <div className="attempt">
+      <h1 className="attempt__title">🏆 {tournament.title}</h1>
+      <p className="attempt__sub">
         Sprint 51 : finis un 51 avec le <b>moins de fléchettes possible</b>.
         Seul ton meilleur essai compte. Le ticket est consommé dès le
         lancement — abandon ou crash ne le rendent pas.
       </p>
 
-      <div className="lobby__players">
-        <div className="lobby__player">
+      <div className="attempt__players">
+        <div className="attempt__player">
           <span>Tickets restants</span>
           <span>🎟️ {ticketsLeft} / {tournament.max_tickets}</span>
         </div>
         {me?.best_value != null && (
-          <div className="lobby__player">
+          <div className="attempt__player">
             <span>Ton meilleur</span>
             <span>{me.best_value} fléchettes</span>
           </div>
         )}
       </div>
 
-      <label className="lobby__question" htmlFor="attempt-name">Qui lance ?</label>
+      <label className="attempt__question" htmlFor="attempt-name">Qui lance ?</label>
       <input
         id="attempt-name"
         className="watch__input"
@@ -91,10 +91,10 @@ export default function TournamentAttempt() {
         onChange={e => setName(e.target.value)}
       />
 
-      {error && <p className="lobby__sub" style={{ color: '#f44336' }}>{error}</p>}
+      {error && <p className="attempt__sub" style={{ color: '#f44336' }}>{error}</p>}
 
       <button
-        className="lobby__btn lobby__btn--primary"
+        className="attempt__btn attempt__btn--primary"
         disabled={!name.trim() || launching || tournament.phase !== 'live' || ticketsLeft <= 0}
         onClick={launch}
       >

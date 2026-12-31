@@ -1,30 +1,32 @@
-import { Suspense, lazy, useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './lib/useAuth.jsx';
+import { page, useLatestSite } from './lib/fresh.js';
 import { useApi } from './lib/useApi.js';
 import { useChallenges } from './lib/useChallenges.js';
 import { LeagueProvider, useLeague } from './lib/useLeague.jsx';
 import { PlayersProvider } from './lib/usePlayers.jsx';
 import { fetchProfile } from './api/players.js';
 import OwnLeague from './components/OwnLeague.jsx';
+import Oops from './components/Oops.jsx';
 import { Tabs, Top } from './components/Shell.jsx';
 import League from './routes/League.jsx';
 
 // Les autres pages se chargent quand on y va.
-const Player = lazy(() => import('./routes/Player.jsx'));
-const Players = lazy(() => import('./routes/Players.jsx'));
-const Trophies = lazy(() => import('./routes/Trophies.jsx'));
-const Games = lazy(() => import('./routes/Games.jsx'));
-const Leagues = lazy(() => import('./routes/Leagues.jsx'));
-const Challenges = lazy(() => import('./routes/Challenges.jsx'));
-const Seasons = lazy(() => import('./routes/Seasons.jsx'));
-const RankGuide = lazy(() => import('./routes/RankGuide.jsx'));
-const XpGuide = lazy(() => import('./routes/XpGuide.jsx'));
-const Welcome = lazy(() => import('./routes/Welcome.jsx'));
-const Login = lazy(() => import('./routes/Login.jsx'));
-const MyProfile = lazy(() => import('./routes/MyProfile.jsx'));
-const Admin = lazy(() => import('./routes/Admin.jsx'));
-const Styleguide = lazy(() => import('./routes/Styleguide.jsx'));
+const Player = page(() => import('./routes/Player.jsx'));
+const Players = page(() => import('./routes/Players.jsx'));
+const Trophies = page(() => import('./routes/Trophies.jsx'));
+const Games = page(() => import('./routes/Games.jsx'));
+const Leagues = page(() => import('./routes/Leagues.jsx'));
+const Challenges = page(() => import('./routes/Challenges.jsx'));
+const Seasons = page(() => import('./routes/Seasons.jsx'));
+const RankGuide = page(() => import('./routes/RankGuide.jsx'));
+const XpGuide = page(() => import('./routes/XpGuide.jsx'));
+const Welcome = page(() => import('./routes/Welcome.jsx'));
+const Login = page(() => import('./routes/Login.jsx'));
+const MyProfile = page(() => import('./routes/MyProfile.jsx'));
+const Admin = page(() => import('./routes/Admin.jsx'));
+const Styleguide = page(() => import('./routes/Styleguide.jsx'));
 
 const Wait = () => <main className="page page--wait" aria-busy="true"><span className="spinner" /></main>;
 
@@ -46,6 +48,7 @@ function Pages() {
   const { pathname } = useLocation();
   const elo = useMyElo(player?.name, pathname);
   const { rows } = useChallenges(scope);
+  useLatestSite(pathname);
 
   // La référence du design system se consulte aussi serveur éteint.
   if (pathname === '/styleguide') return <Suspense fallback={<Wait />}><Styleguide /></Suspense>;
@@ -57,7 +60,7 @@ function Pages() {
     <>
       <ScrollTop />
       <Top elo={elo} news={rows?.some(t => t.phase !== 'past')} />
-      <Suspense fallback={<Wait />}>
+      <Oops key={pathname}><Suspense fallback={<Wait />}>
         <Routes>
           <Route path="/" element={home} />
           <Route path="/profils" element={<Players />} />
@@ -74,7 +77,7 @@ function Pages() {
           <Route path="/admin" element={<Admin />} />
           <Route path="*" element={home} />
         </Routes>
-      </Suspense>
+      </Suspense></Oops>
       <OwnLeague />
       <Tabs />
     </>

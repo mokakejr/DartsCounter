@@ -23,8 +23,10 @@ import { LAST_GAME_KEY } from './replay.js';
  * @param {object}   [opts.extra]    – generic per-mode metadata (e.g. Bob's 27 bust info)
  * @param {string}   [opts.liveId]   – id du match live, pour que le backend poste le
  *                                     résultat en réponse à la carte « ça commence »
+ * @param {string}   [opts.id]       – à distance, l'id commun à tous les téléphones : la partie
+ *                                     n'est enregistrée qu'une fois
  */
-export async function postGame({ mode, variant, players, scores, winner, startedAt, isCasual = false, extra, liveId }) {
+export async function postGame({ mode, variant, players, scores, winner, startedAt, isCasual = false, extra, liveId, id }) {
   const now = Date.now();
   clearResume(); // partie terminee : plus rien a reprendre apres un reload
   try {
@@ -34,6 +36,7 @@ export async function postGame({ mode, variant, players, scores, winner, started
   } catch { /* stockage plein/désactivé : la revanche est un bonus */ }
   const duration = Math.round((now - startedAt) / 1000);
   const payload = {
+    ...(id ? { id } : {}),
     date: new Date(startedAt).toISOString(),
     mode,
     variant,

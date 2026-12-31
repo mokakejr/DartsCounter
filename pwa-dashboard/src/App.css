@@ -1,6 +1,9 @@
 /* L'enveloppe : le haut, les onglets, la page. */
 .page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 0 16px 24px; }
 .page--wait { min-height: 70vh; place-items: center; }
+.page--oops { min-height: 70vh; place-content: center; justify-items: center; text-align: center; }
+.page--oops h1 { font: 400 72px/1.1 var(--font-display); text-transform: uppercase; }
+.page--oops p { margin-bottom: 14px; font-size: 18px; color: var(--muted-2); }
 .spinner { width: 44px; height: 44px; border-radius: 50%; border: 5px solid var(--surface-2); border-top-color: var(--accent); animation: spin 0.8s linear infinite; }
 @keyframes spin { to { transform: rotate(1turn); } }
 

@@ -55,6 +55,7 @@ def league_to_read(league: League) -> LeagueRead:
         owner_id=league.owner_id,
         invite_code=league.invite_code,
         webhook_url=league.webhook_url,
+        call_url=league.call_url,
         created_at=league.created_at,
         members=[
             LeagueMemberRead(

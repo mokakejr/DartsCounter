@@ -13,7 +13,7 @@ from fastapi import APIRouter, HTTPException, Query, WebSocket, WebSocketDisconn
 from pydantic import BaseModel, Field
 
 from app.services import live
-from app.services.notifications import dispatch_game_started
+from app.services.notifications import dispatch_game_started, dispatch_remote_invite
 
 logger = logging.getLogger(__name__)
 
@@ -28,10 +28,9 @@ class LiveMatchCreate(BaseModel):
     # Réglages opaques posés par le créateur (mode front, cibles Shanghai,
     # numéros Killer, vies, isCasual…) — le rejoignant les lit via GET.
     options: dict | None = None
-
-
-class ReadyPayload(BaseModel):
-    name: str
+    # La partie à distance qu'on vient de finir : les téléphones restés dessus
+    # suivent dans la nouvelle, sans nouveau lien à envoyer.
+    follows: str | None = None
 
 
 @router.post("/live/matches", status_code=201)
@@ -40,9 +39,12 @@ async def create_live_match(payload: LiveMatchCreate) -> dict:
         payload.mode, payload.players, payload.remote, payload.variant, payload.options
     )
     # Une partie locale est live dès sa création ; une partie à distance
-    # attend les « Prêt » du sas et sera annoncée au MATCH_STARTED.
+    # attend que tout le monde soit là et sera annoncée au MATCH_STARTED.
     if match.started:
         asyncio.create_task(dispatch_game_started(match))
+    elif previous := live.get_match(payload.follows or ""):
+        match.invited = True  # ils sont déjà tous là
+        await live.broadcast(previous, {"event": "NEXT", "match_id": match.id}, to_spectators=False)
     return live.to_dict(match)
 
 
@@ -61,43 +63,36 @@ async def get_live_match(match_id: str, include: str | None = Query(default=None
     return live.to_dict(match, include_chat=include == "chat")
 
 
-@router.post("/live/matches/{match_id}/ready")
-async def ready_live_match(match_id: str, payload: ReadyPayload) -> dict:
-    match = live.get_match(match_id)
-    if match is None:
-        raise HTTPException(404, "Live match not found (expired?)")
-    just_started = live.mark_ready(match, payload.name)
-    # The opponent's lobby updates live ("✓ Prêt") — REST and WS READY paths
-    # must both broadcast.
-    await live.broadcast(match, {"event": "READY", "match_id": match.id, "player_id": payload.name})
-    if just_started:
-        await live.broadcast(match, {"event": "MATCH_STARTED", "match_id": match.id})
-        asyncio.create_task(dispatch_game_started(match))
-    return live.to_dict(match)
-
-
 @router.websocket("/ws/live/{match_id}")
 async def live_room(
     websocket: WebSocket,
     match_id: str,
     role: str = Query(default=live.ROLE_SPECTATOR),
-    name: str = Query(default="anonyme"),
+    # Répétable côté joueurs : plusieurs peuvent partager un téléphone.
+    names: list[str] = Query(default=[], alias="name"),  # noqa: B008
+    v: int = Query(default=1),
 ) -> None:
     match = live.get_match(match_id)
-    if match is None:
+    # Un compteur gardé en cache d'avant la table partagée jouerait dans son
+    # coin : pour lui la partie n'existe pas. Il est à jour à l'ouverture suivante.
+    outdated = match is not None and match.remote and role == live.ROLE_PLAYER and v < 2
+    if match is None or outdated:
         # Accept first: a refused handshake reaches the browser as a bare 1006.
         await websocket.accept()
         await websocket.close(code=4404)
         return
     if role not in (live.ROLE_PLAYER, live.ROLE_SPECTATOR):
         role = live.ROLE_SPECTATOR
-    # Only listed players get the PLAYER role — everyone else watches.
-    if role == live.ROLE_PLAYER and name not in match.players:
+    # Only listed players get the PLAYER role — everyone else watches. À distance,
+    # un téléphone sans nom est dans la salle d'attente : il va choisir sa place.
+    choosing = match.remote and not names
+    if role == live.ROLE_PLAYER and not choosing and not set(names) & set(match.players):
         role = live.ROLE_SPECTATOR
+    name = names[0] if names else "anonyme"
 
     await websocket.accept()
     if role == live.ROLE_PLAYER:
-        match.player_sockets[name] = websocket
+        live.take_seats(match, websocket, names, force=True)
     else:
         match.spectator_sockets.add(websocket)
         fan = live.seat_fan(match, name)
@@ -114,7 +109,12 @@ async def live_room(
 
     # Snapshot so late joiners render immediately.
     state = live.to_dict(match, include_chat=role == live.ROLE_SPECTATOR)
-    await websocket.send_json({"event": "STATE", "match": {**state, "fans": match.fans, "chat": list(match.chat)}})
+    snapshot = {"event": "STATE", "match": {**state, "fans": match.fans, "chat": list(match.chat)}}
+    if role == live.ROLE_PLAYER and match.remote:
+        snapshot["table"] = _table(match)
+    await websocket.send_json(snapshot)
+    if role == live.ROLE_PLAYER and match.remote:
+        await _seats_changed(match)
 
     try:
         while True:
@@ -124,19 +124,24 @@ async def live_room(
             if etype == "CHAT_MESSAGE":
                 await _relay_chat(match, websocket, role, name, data)
 
-            elif role == live.ROLE_PLAYER and etype in live.PLAYER_EVENTS:
-                accepted = live.apply_player_event(match, name, data)
-                if not accepted and etype == "DART_THROWN":
-                    continue  # remote match: not this player's turn
-                # Local matches share one socket: the event may name the
-                # actual thrower; fall back to the connection's identity.
-                payload = {**data, "match_id": match.id, "player_id": data.get("player") or name}
-                if etype == "READY" and accepted:
-                    await live.broadcast(match, {"event": "MATCH_STARTED", "match_id": match.id})
-                    asyncio.create_task(dispatch_game_started(match))
-                elif etype == "DND":
-                    pass  # private toggle, nothing to broadcast
+            elif role == live.ROLE_PLAYER and match.remote and etype == "SEATS":
+                live.take_seats(match, websocket, data.get("names") or [])
+                await _seats_changed(match)
+
+            elif role == live.ROLE_PLAYER and match.remote and etype == "TABLE":
+                if live.lay_table(match, data):
+                    by = sorted(match.phones.get(websocket, ()))
+                    await _to_other_phones(match, websocket, {**data, "match_id": match.id, "by": by})
                 else:
+                    await websocket.send_json({"event": "TABLE", "match_id": match.id, "reset": True, **_table(match)})
+
+            elif role == live.ROLE_PLAYER and etype in live.PLAYER_EVENTS:
+                sender = min(match.phones.get(websocket) or {name})
+                live.apply_player_event(match, sender, data)
+                # One phone can hold several players: the event may name the
+                # actual thrower; fall back to the connection's identity.
+                payload = {**data, "match_id": match.id, "player_id": data.get("player") or sender}
+                if etype != "DND":  # private toggle, nothing to broadcast
                     # Game deltas go to everyone (players need the handover,
                     # spectators the show).
                     live.record(match, payload)
@@ -187,13 +192,13 @@ async def live_room(
         pass
     finally:
         if role == live.ROLE_PLAYER:
-            match.player_sockets.pop(name, None)
-            if match.remote and not match.finished:
-                await live.broadcast(match, {"event": "PLAYER_LEFT", "match_id": match.id, "player_id": name})
+            match.phones.pop(websocket, None)
+            if match.remote:
+                await live.tell_seats(match)
             # Partie quittée sans fin de match : plus aucun joueur connecté
             # pendant 60 s (grâce pour les coupures réseau) -> on clôt, le
             # LiveCarousel ne doit pas afficher un match fantôme 2 h.
-            if not match.finished and not match.player_sockets:
+            if not match.finished and not match.seated:
                 asyncio.create_task(_finish_if_abandoned(match))
         else:
             match.spectator_sockets.discard(websocket)
@@ -208,9 +213,11 @@ async def _relay_chat(match, websocket: WebSocket, role: str, name: str, data: d
     history they open later is complete."""
     from_player = role == live.ROLE_PLAYER
     sender = name
-    # Local matches share one phone: the event says which player answers.
-    if from_player and not match.remote and data.get("player") in match.players:
-        sender = data["player"]
+    if from_player:
+        # One phone can hold several players: the event says which one answers.
+        # À distance, seulement parmi ceux qui jouent sur ce téléphone.
+        seats = match.phones.get(websocket, set()) if match.remote else set(match.players)
+        sender = data["player"] if data.get("player") in seats else min(seats, default=name)
     message = live.check_chat(match, sender, str(data.get("message", "")))
     if message is None:
         await websocket.send_json({"event": "CHAT_REJECTED", "reason": "rate_limit"})
@@ -229,6 +236,30 @@ async def _relay_chat(match, websocket: WebSocket, role: str, name: str, data: d
     await live.broadcast(match, {"event": "CHAT_MESSAGE", "match_id": match.id, **entry})
 
 
+def _table(match) -> dict:
+    return {"id": match.table_id, "steps": match.steps}
+
+
+async def _to_other_phones(match, phone: WebSocket, payload: dict) -> None:
+    for other in list(match.phones):
+        if other is not phone:
+            await live._send(other, payload)
+
+
+async def _seats_changed(match) -> None:
+    """Tout le monde sait qui est là ; quand la table est pleine, ça commence."""
+    just_started = live.start_if_full(match)
+    await live.tell_seats(match)
+    if just_started:
+        await live.broadcast(
+            match, {"event": "MATCH_STARTED", "match_id": match.id, "started_at": match.started_at}
+        )
+        asyncio.create_task(dispatch_game_started(match))
+    elif match.seated and not match.started and not match.invited:
+        match.invited = True
+        asyncio.create_task(dispatch_remote_invite(match))
+
+
 async def _broadcast_fan(match, name: str) -> None:
     await live.broadcast(
         match,
@@ -238,7 +269,7 @@ async def _broadcast_fan(match, name: str) -> None:
 
 async def _finish_if_abandoned(match, grace_seconds: int = 60) -> None:
     await asyncio.sleep(grace_seconds)
-    if not match.finished and not match.player_sockets:
+    if not match.finished and not match.seated:
         match.finished = True
         match.aborted = True
         match.touch()

@@ -62,6 +62,8 @@ class League(Base):
     # Google Chat/Discord webhook where this league's games are announced —
     # the target kind is inferred from the URL (see notifications._target_for_url).
     webhook_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Le lien d'appel (Google Meet…) proposé avec les parties à distance.
+    call_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     memberships: Mapped[list[LeagueMember]] = relationship(cascade="all, delete-orphan")

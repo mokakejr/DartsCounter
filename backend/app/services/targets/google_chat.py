@@ -44,11 +44,11 @@ def _poster_body(data: dict) -> dict:
     widgets: list[dict] = []
     if data.get("image_url"):
         image = {"imageUrl": data["image_url"], "altText": data["text"]}
-        if data.get("button"):
-            image["onClick"] = {"openLink": {"url": data["button"][1]}}
+        if data.get("buttons"):
+            image["onClick"] = {"openLink": {"url": data["buttons"][0][1]}}
         widgets.append({"image": image})
-    if data.get("button"):
-        widgets.append(_buttons(data["button"]))
+    if data.get("buttons"):
+        widgets.append(_buttons(*data["buttons"]))
     body: dict = {"text": data["text"]}
     if widgets:
         body["cardsV2"] = [{"cardId": "poster", "card": {"sections": [{"widgets": widgets}]}}]

@@ -19,9 +19,11 @@ def _poster_body(data: dict) -> dict:
     embed: dict = {"color": COLOR}
     if data.get("image_url"):
         embed["image"] = {"url": data["image_url"]}
-    if data.get("button"):
-        label, url = data["button"]
+    if data.get("buttons"):
+        (label, url), *others = data["buttons"]
         embed |= {"title": label, "url": url}
+        if others:
+            embed["description"] = "\n".join(f"[{text}]({link})" for text, link in others)
     if len(embed) > 1:
         body["embeds"] = [embed]
     return body

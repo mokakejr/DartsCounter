@@ -26,6 +26,7 @@ class LeagueRead(BaseModel):
     owner_id: uuid.UUID | None = None
     invite_code: str
     webhook_url: str | None = None
+    call_url: str | None = None
     created_at: datetime
     members: list[LeagueMemberRead]
 
@@ -56,15 +57,16 @@ class LeagueUpdate(BaseModel):
 
 
 class LeagueWebhookUpdate(BaseModel):
-    """None efface le webhook de la ligue."""
+    """None efface l'adresse. Un champ absent n'est pas touché."""
 
     webhook_url: str | None = Field(default=None, max_length=500)
+    call_url: str | None = Field(default=None, max_length=500)
 
-    @field_validator("webhook_url")
+    @field_validator("webhook_url", "call_url")
     @classmethod
     def _https_only(cls, v: str | None) -> str | None:
         if v is not None and not v.startswith("https://"):
-            raise ValueError("webhook_url must start with https://")
+            raise ValueError("The address must start with https://")
         return v
 
 

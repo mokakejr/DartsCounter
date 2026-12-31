@@ -10,6 +10,7 @@ memory.
 import time
 import uuid
 from collections import Counter, deque
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -19,7 +20,7 @@ ROLE_PLAYER = "player"
 ROLE_SPECTATOR = "spectator"
 
 # Events players may emit / spectators may emit.
-PLAYER_EVENTS = {"DART_THROWN", "TURN_CHANGED", "SCORE_UPDATED", "MATCH_FINISHED", "MOMENT", "DND", "READY"}
+PLAYER_EVENTS = {"DART_THROWN", "TURN_CHANGED", "SCORE_UPDATED", "MATCH_FINISHED", "MOMENT", "DND"}
 SPECTATOR_EVENTS = {"EMOTE", "FAN", "BET"}  # CHAT_MESSAGE: both roles
 
 # Le journal du match : ce qu'un spectateur doit rejouer pour tout savoir,
@@ -56,6 +57,10 @@ class LiveMatch:
     # ne les interprète jamais (même modèle que `detail`).
     options: dict | None = None
     created_at: float = field(default_factory=time.time)
+    started_at: float | None = None
+    # L'id de la partie une fois enregistrée : à distance, deux téléphones
+    # peuvent l'envoyer, elle ne compte qu'une fois (POST /games est idempotent).
+    game_id: str = field(default_factory=lambda: str(uuid.uuid4()))
     last_activity: float = field(default_factory=time.time)
     started: bool = False
     finished: bool = False
@@ -71,7 +76,6 @@ class LiveMatch:
     round: int = 1
     turn_player: str | None = None
     dart_index: int = 0
-    ready: set[str] = field(default_factory=set)
     dnd: set[str] = field(default_factory=set)
     chat: deque = field(default_factory=lambda: deque(maxlen=200))
     log: deque = field(default_factory=lambda: deque(maxlen=LOG_MAX_EVENTS))
@@ -84,9 +88,19 @@ class LiveMatch:
     _last_hype: float = 0.0
     # Paris reçus depuis le dernier changement de tour, par spectateur.
     _bets: Counter = field(default_factory=Counter)
-    # name -> socket for players; set of sockets for spectators
-    player_sockets: dict[str, WebSocket] = field(default_factory=dict)
+    # Un téléphone tient une ou plusieurs places (aucune : il choisit encore).
+    phones: dict[WebSocket, set[str]] = field(default_factory=dict)
     spectator_sockets: set = field(default_factory=set)
+    # À distance, la table telle que tous les téléphones l'affichent : l'état du
+    # jeu à chaque étape, le dernier étant l'état présent. Le serveur ne le lit
+    # pas ; il garantit seulement que tout le monde a le même (voir lay_table).
+    invited: bool = False  # l'invitation est partie dans le salon
+    steps: list[Any] = field(default_factory=list)
+    table_id: str | None = None
+
+    @property
+    def seated(self) -> set[str]:
+        return set().union(*self.phones.values())
 
     def touch(self) -> None:
         self.last_activity = time.time()
@@ -109,7 +123,7 @@ def create_match(
         options=options,
         players=players,
         remote=remote,
-        started=not remote,  # local matches are live immediately; remote waits on READY
+        started=not remote,  # local matches are live immediately; remote waits for everyone
         scores={p: 0 for p in players},
         turn_player=players[0] if players else None,
     )
@@ -173,10 +187,11 @@ def to_dict(match: LiveMatch, include_chat: bool = False) -> dict[str, Any]:
         "turn_player": match.turn_player,
         "dart_index": match.dart_index,
         "detail": match.detail,
-        "ready": sorted(match.ready),
-        "connected": sorted(match.player_sockets),
+        "seated": sorted(match.seated),
         "spectators": len(match.spectator_sockets),
         "created_at": match.created_at,
+        "started_at": match.started_at,
+        "game_id": match.game_id,
     }
     if include_chat:
         data["chat"] = list(match.chat)
@@ -185,15 +200,51 @@ def to_dict(match: LiveMatch, include_chat: bool = False) -> dict[str, Any]:
     return data
 
 
-def mark_ready(match: LiveMatch, name: str) -> bool:
-    """Returns True when everyone is ready and the match just started."""
-    if name in match.players:
-        match.ready.add(name)
-        match.touch()
-    if not match.started and set(match.players) <= match.ready:
-        match.started = True
-        return True
-    return False
+def take_seats(match: LiveMatch, phone: WebSocket, names: Iterable[str], force: bool = False) -> None:
+    """Qui joue sur ce téléphone. Une place prise ailleurs le reste, sauf quand
+    un téléphone revient (`force`) : l'ancienne connexion peut être morte sans
+    que le serveur le sache encore."""
+    wanted = set(names) & set(match.players)
+    for other, seats in match.phones.items():
+        if other is phone:
+            continue
+        if force:
+            seats -= wanted
+        else:
+            wanted -= seats
+    match.phones[phone] = wanted
+
+
+def start_if_full(match: LiveMatch) -> bool:
+    """Everyone is seated: the remote match starts. True only the first time."""
+    if match.started or not set(match.players) <= match.seated:
+        return False
+    match.started = True
+    match.started_at = time.time()
+    match.touch()
+    return True
+
+
+def lay_table(match: LiveMatch, event: dict) -> bool:
+    """Un téléphone a joué, ou annulé. Sa table remplace la nôtre s'il est parti
+    de la dernière ; sinon quelqu'un d'autre a joué entre-temps, et c'est à lui
+    de repartir de l'état présent. `depth` : le nombre d'étapes avant celle-ci,
+    plus petit après un retour en arrière."""
+    if "state" not in event or not event.get("id") or event.get("base") != match.table_id:
+        return False
+    match.steps[max(int(event.get("depth", 0)), 0) :] = [event["state"]]
+    match.table_id = event["id"]
+    match.touch()
+    revive(match)
+    return True
+
+
+def revive(match: LiveMatch) -> None:
+    """Pause café > 15 min : le match auto-clôturé revit dès qu'on rejoue.
+    (Une VRAIE fin de partie — aborted=False — reste définitive.)"""
+    if match.finished and match.aborted:
+        match.finished = False
+        match.aborted = False
 
 
 def check_chat(match: LiveMatch, sender: str, message: str) -> str | None:
@@ -257,22 +308,14 @@ def place_bet(match: LiveMatch, name: str) -> bool:
     return True
 
 
-def apply_player_event(match: LiveMatch, sender: str, event: dict) -> bool:
-    """Updates the display state from a player delta. Returns False if the
-    event should be dropped (e.g. remote match, not this player's turn)."""
+def apply_player_event(match: LiveMatch, sender: str, event: dict) -> None:
+    """Updates the display state from a player delta."""
     etype = event.get("event")
     match.touch()
-    # Pause café > 15 min : le match auto-clôturé revit dès qu'on rejoue.
-    # (Une VRAIE fin de partie — aborted=False — reste définitive.)
-    if match.finished and match.aborted and etype in ("DART_THROWN", "SCORE_UPDATED", "TURN_CHANGED"):
-        match.finished = False
-        match.aborted = False
+    if etype in ("DART_THROWN", "SCORE_UPDATED", "TURN_CHANGED"):
+        revive(match)
     if etype == "DART_THROWN":
-        # Light guard: in remote matches only the turn player throws.
-        if match.remote and match.started and sender != match.turn_player:
-            return False
-        # Local matches: one shared phone, one socket — the event names the
-        # actual thrower; remote: the sender IS the thrower.
+        # One phone can hold several players: the event names the thrower.
         match.turn_player = event.get("player") or sender
         match.dart_index = int(event.get("dart_index", match.dart_index))
     elif etype == "TURN_CHANGED":
@@ -296,9 +339,6 @@ def apply_player_event(match: LiveMatch, sender: str, event: dict) -> bool:
             match.dnd.add(sender)
         else:
             match.dnd.discard(sender)
-    elif etype == "READY":
-        return mark_ready(match, sender)
-    return True
 
 
 # --- broadcasting -----------------------------------------------------------
@@ -319,10 +359,17 @@ async def broadcast(
     respect_dnd: bool = False,
 ) -> None:
     if to_players:
-        for name, socket in list(match.player_sockets.items()):
-            if respect_dnd and name in match.dnd:
+        for phone, seats in list(match.phones.items()):
+            if respect_dnd and seats & match.dnd:
                 continue
-            await _send(socket, payload)
+            await _send(phone, payload)
     if to_spectators:
         for socket in list(match.spectator_sockets):
             await _send(socket, payload)
+
+
+async def tell_seats(match: LiveMatch) -> None:
+    """Chaque téléphone apprend quelles places il tient, et qui est là."""
+    here = sorted(match.seated)
+    for phone, seats in list(match.phones.items()):
+        await _send(phone, {"event": "SEATS", "match_id": match.id, "mine": sorted(seats), "here": here})

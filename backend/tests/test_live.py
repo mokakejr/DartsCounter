@@ -51,57 +51,6 @@ def test_options_roundtrip():
         assert legacy["options"] is None
 
 
-def test_remote_flow_non_fifty_one():
-    """Toute la tuyauterie remote est agnostique du mode : sas READY,
-    snapshot STATE avec options, garde de tour, detail par mode."""
-    options = {"mode": "killer", "numbers": [12, 3], "lives": 3, "isCasual": True}
-    with TestClient(app) as client:
-        match = _create(client, remote=True, mode="Killer", options=options)
-        assert match["started"] is False
-        client.post(f"/live/matches/{match['id']}/ready", json={"name": "Leo"})
-        client.post(f"/live/matches/{match['id']}/ready", json={"name": "Theo"})
-        with client.websocket_connect(f"/ws/live/{match['id']}?role=player&name=Theo") as theo, \
-             client.websocket_connect(f"/ws/live/{match['id']}?role=spectator&name=Bob") as bob:
-            state = theo.receive_json()
-            assert state["event"] == "STATE"
-            assert state["match"]["options"] == options  # le rejoignant reçoit tout
-            assert state["match"]["started"] is True
-            bob.receive_json()
-            theo.receive_json()  # SPECTATORS
-
-            # Garde de tour générique : c'est à Leo (players[0]), pas à Theo.
-            theo.send_json({"event": "DART_THROWN", "dart_index": 0, "score_hit": {"multiplier": 1, "zone": 12}})
-            theo.send_json({"event": "TURN_CHANGED", "player": "Theo"})
-            assert bob.receive_json()["event"] == "TURN_CHANGED"
-            theo.send_json({"event": "DART_THROWN", "dart_index": 0, "score_hit": {"multiplier": 1, "zone": 12}})
-            assert bob.receive_json()["event"] == "DART_THROWN"
-
-            # Le blob detail d'un mode non-51 est miroité tel quel.
-            theo.send_json({
-                "event": "SCORE_UPDATED",
-                "scores": {"Leo": 2, "Theo": 3},
-                "detail": {"kind": "killer", "currentPlayer": 0, "dartsThisTurn": 1},
-            })
-            assert bob.receive_json()["event"] == "SCORE_UPDATED"
-        snap = client.get(f"/live/matches/{match['id']}").json()
-        assert snap["detail"] == {"kind": "killer", "currentPlayer": 0, "dartsThisTurn": 1}
-        assert snap["scores"] == {"Leo": 2, "Theo": 3}
-
-
-def test_remote_match_waits_for_ready():
-    with TestClient(app) as client:
-        match = _create(client, remote=True)
-        assert match["started"] is False
-        with client.websocket_connect(f"/ws/live/{match['id']}?role=player&name=Theo") as theo:
-            theo.receive_json()  # STATE
-            client.post(f"/live/matches/{match['id']}/ready", json={"name": "Leo"})
-            # L'adversaire voit le "Prêt" arriver en direct dans le sas.
-            assert theo.receive_json() == {"event": "READY", "match_id": match["id"], "player_id": "Leo"}
-            state = client.post(f"/live/matches/{match['id']}/ready", json={"name": "Theo"}).json()
-            assert state["started"] is True
-            assert state["connected"] == ["Theo"]  # identités déjà prises, pour le lobby
-
-
 def test_deltas_reach_spectator_and_update_state():
     with TestClient(app) as client:
         match = _create(client)
@@ -186,15 +135,6 @@ def test_players_answer_the_stands():
             assert "Bob" in state["fans"]
 
 
-def test_remote_player_answers_under_their_own_name():
-    with TestClient(app) as client:
-        match = _create(client, remote=True)
-        with client.websocket_connect(f"/ws/live/{match['id']}?role=player&name=Leo") as leo:
-            leo.receive_json()  # STATE
-            leo.send_json({"event": "CHAT_MESSAGE", "player": "Theo", "message": "Coucou"})
-            assert leo.receive_json()["sender_id"] == "Leo"
-
-
 def test_spectator_cannot_emit_game_events():
     with TestClient(app) as client:
         match = _create(client)
@@ -225,24 +165,136 @@ def test_dnd_blocks_emotes_for_that_player():
             assert leo.receive_json()["event"] == "DART_THROWN"
 
 
-def test_remote_turn_guard():
+# --- À distance : des places par téléphone, une seule table -------------------
+
+
+def _phone(client, match, *names):
+    seats = "".join(f"&name={n}" for n in names)
+    return client.websocket_connect(f"/ws/live/{match['id']}?role=player&v=2{seats}")
+
+
+def _next(ws, event):
+    """Le prochain message de ce type ; les autres (qui arrive, qui regarde) passent."""
+    while (got := ws.receive_json())["event"] != event:
+        pass
+    return got
+
+
+def test_remote_match_starts_when_every_seat_is_taken():
+    options = {"mode": "killer", "numbers": [12, 3, 7], "lives": 3, "isCasual": True}
+    with TestClient(app) as client:
+        match = _create(client, remote=True, players=("Leo", "Theo", "Ana"), mode="Killer", options=options)
+        assert match["started"] is False
+        with _phone(client, match) as home, _phone(client, match) as away:
+            assert home.receive_json()["match"]["options"] == options  # le rejoignant reçoit tout
+            home.send_json({"event": "SEATS", "names": ["Leo", "Theo", "Inconnu"]})
+            while (seats := _next(home, "SEATS"))["mine"] != ["Leo", "Theo"]:
+                pass
+            while (seats := _next(away, "SEATS"))["here"] != ["Leo", "Theo"]:
+                pass
+            assert seats["mine"] == []
+
+            # Une place prise ailleurs le reste ; se tromper se rattrape.
+            away.send_json({"event": "SEATS", "names": ["Leo", "Ana"]})
+            assert _next(away, "SEATS")["mine"] == ["Ana"]
+            assert _next(home, "MATCH_STARTED")["started_at"]
+            _next(away, "MATCH_STARTED")
+        assert client.get(f"/live/matches/{match['id']}").json()["started"] is True
+
+
+def test_seats_can_be_changed_before_the_start():
     with TestClient(app) as client:
         match = _create(client, remote=True)
-        client.post(f"/live/matches/{match['id']}/ready", json={"name": "Leo"})
-        client.post(f"/live/matches/{match['id']}/ready", json={"name": "Theo"})
-        with client.websocket_connect(f"/ws/live/{match['id']}?role=player&name=Theo") as theo, \
-             client.websocket_connect(f"/ws/live/{match['id']}?role=spectator&name=Bob") as bob:
-            theo.receive_json()
-            bob.receive_json()
-            theo.receive_json()  # SPECTATORS
+        with _phone(client, match) as phone:
+            phone.send_json({"event": "SEATS", "names": ["Theo"]})
+            phone.send_json({"event": "SEATS", "names": ["Leo"]})
+            while (seats := _next(phone, "SEATS"))["mine"] != ["Leo"]:
+                pass
+            assert seats["here"] == ["Leo"]
 
-            # Turn player is Leo (players[0]) — Theo's dart is dropped.
-            theo.send_json({"event": "DART_THROWN", "dart_index": 0, "score_hit": {"multiplier": 1, "zone": 20}})
-            # Handover then throws fine.
-            theo.send_json({"event": "TURN_CHANGED", "player": "Theo", "round": 2})
-            assert bob.receive_json()["event"] == "TURN_CHANGED"
-            theo.send_json({"event": "DART_THROWN", "dart_index": 0, "score_hit": {"multiplier": 1, "zone": 20}})
-            assert bob.receive_json()["event"] == "DART_THROWN"
+
+def test_two_phones_share_one_table_and_anyone_can_undo():
+    with TestClient(app) as client:
+        match = _create(client, remote=True)
+        with _phone(client, match, "Leo") as leo, _phone(client, match, "Theo") as theo:
+            assert _next(leo, "STATE")["table"] == {"id": None, "steps": []}
+            leo.send_json({"event": "TABLE", "id": "a", "base": None, "depth": 0, "state": {"n": 0}})
+            leo.send_json({"event": "TABLE", "id": "b", "base": "a", "depth": 1, "state": {"n": 1}})
+            _next(theo, "TABLE")
+            got = _next(theo, "TABLE")
+            assert (got["state"], got["depth"], got["by"]) == ({"n": 1}, 1, ["Leo"])
+
+            # Theo annule la fléchette de Leo : une étape de moins chez tout le monde.
+            theo.send_json({"event": "TABLE", "id": "c", "base": "b", "depth": 0, "state": {"n": 0}})
+            assert _next(leo, "TABLE")["depth"] == 0
+
+            # Leo a joué sans avoir vu ce retour : il repart de la table commune.
+            leo.send_json({"event": "TABLE", "id": "d", "base": "b", "depth": 2, "state": {"n": 2}})
+            got = _next(leo, "TABLE")
+            assert got["reset"] is True and (got["id"], got["steps"]) == ("c", [{"n": 0}])
+
+
+def test_a_phone_that_comes_back_finds_its_seat_and_the_table():
+    with TestClient(app) as client:
+        match = _create(client, remote=True, players=("Leo", "Theo", "Ana"))
+        with _phone(client, match, "Ana") as ana:
+            with _phone(client, match, "Leo", "Theo") as home:
+                _next(home, "MATCH_STARTED")
+                home.send_json({"event": "TABLE", "id": "a", "base": None, "depth": 0, "state": [1]})
+                _next(ana, "TABLE")
+            assert _next(ana, "SEATS")["here"] == ["Ana"]  # plus de réseau chez Leo et Theo
+            # L'ancienne connexion peut encore sembler vivante : la nouvelle l'emporte.
+            with _phone(client, match, "Leo", "Theo") as ghost, _phone(client, match, "Leo", "Theo") as back:
+                assert _next(back, "STATE")["table"] == {"id": "a", "steps": [[1]]}
+                assert _next(back, "SEATS")["mine"] == ["Leo", "Theo"]
+                while _next(ghost, "SEATS")["mine"]:
+                    pass
+
+
+def test_table_stays_between_players():
+    with TestClient(app) as client:
+        match = _create(client, remote=True)
+        with _phone(client, match, "Leo", "Theo") as phone, \
+             client.websocket_connect(f"/ws/live/{match['id']}?role=spectator&name=Bob") as bob:
+            assert "table" not in bob.receive_json()
+            phone.send_json({"event": "TABLE", "id": "a", "base": None, "depth": 0, "state": {}})
+            phone.send_json({"event": "DART_THROWN", "player": "Theo", "dart_index": 0, "score_hit": {}})
+            seen = bob.receive_json()
+            assert (seen["event"], seen["player_id"]) == ("DART_THROWN", "Theo")
+
+
+def test_an_absent_minded_match_revives_on_play():
+    match = live.create_match("FiftyOne", ["Leo", "Theo"], remote=True)
+    match.finished = match.aborted = True
+    assert live.lay_table(match, {"id": "a", "base": None, "depth": 0, "state": {}})
+    assert match.finished is False
+
+
+def test_remote_phone_answers_only_for_its_players():
+    with TestClient(app) as client:
+        match = _create(client, remote=True, players=("Leo", "Theo", "Ana"))
+        with _phone(client, match, "Leo", "Theo") as phone:
+            phone.send_json({"event": "CHAT_MESSAGE", "player": "Theo", "message": "Coucou"})
+            assert _next(phone, "CHAT_MESSAGE")["sender_id"] == "Theo"
+            phone.send_json({"event": "CHAT_MESSAGE", "player": "Ana", "message": "Coucou"})
+            assert _next(phone, "CHAT_MESSAGE")["sender_id"] == "Leo"
+
+
+def test_next_match_takes_everyone_along():
+    with TestClient(app) as client:
+        match = _create(client, remote=True)
+        with _phone(client, match, "Leo") as leo:
+            again = client.post("/live/matches", json={
+                "mode": "Shanghai", "players": ["Leo", "Theo"], "remote": True, "follows": match["id"],
+            }).json()
+            assert _next(leo, "NEXT")["match_id"] == again["id"]
+
+
+def test_outdated_counter_is_told_the_match_is_gone():
+    with TestClient(app) as client:
+        match = _create(client, remote=True)
+        with client.websocket_connect(f"/ws/live/{match['id']}?role=player&name=Leo") as old:
+            assert old.receive()["code"] == 4404
 
 
 def test_stale_match_auto_closes_then_revives_on_play():

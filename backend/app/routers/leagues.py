@@ -323,12 +323,13 @@ async def update_league_webhook(
     player: Player = Depends(get_current_player),
     session: AsyncSession = Depends(get_db),
 ) -> LeagueRead:
-    """Configure (ou efface, avec null) le webhook d'annonce de la ligue.
+    """Configure (ou efface, avec null) le salon de la ligue et son lien d'appel.
     Endpoint dédié : le PATCH générique ignore les champs None, ce qui
     rendrait l'effacement impossible."""
     league = await _get_league_or_404(session, league_id)
     _require_role(league, player, "admin")
-    league.webhook_url = payload.webhook_url
+    for field, value in payload.model_dump(exclude_unset=True).items():
+        setattr(league, field, value)
     await session.commit()
     return leagues_service.league_to_read(league)
 

@@ -5,16 +5,13 @@
 .tile-top span:not(.fit) { font-size: 15px; color: var(--u-soft); }
 .tile-top .dial { --lit: var(--text); position: absolute; z-index: -1; top: -66px; right: -52px; width: 240px; opacity: 0.75; }
 .tile-top > img { position: absolute; z-index: -1; right: -14px; top: -12px; width: 132px; }
-.tile-top--live .art { --art: 150%; --art-em: 12px; left: auto; width: 270px; z-index: -2; }
-.tile-top--live::after { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(to right, var(--u-ground) calc(100% - 260px), transparent calc(100% + 60px)); }
+.tile-top--live .art { --art: 150%; --art-em: 12px; left: 46%; z-index: -2; }
+.tile-top--live::after { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(to right, var(--u-ground) 50%, transparent 85%); }
 .tile-top:not(.tile-top--live) > div { padding-right: 92px; }
 .tile-top--live b { font-size: 30px; }
 .tile-top--live i { display: inline-block; width: 11px; height: 11px; margin-right: 8px; border-radius: 50%; background: var(--neon); }
 .tile-top--live .go { flex: none; background: var(--u-accent); color: var(--u-ink); font-style: normal; }
 @media (min-width: 1024px) {
   .now { display: flex; flex-wrap: wrap; gap: 14px; }
-  .tile-top { flex: 1 1 400px; }
-  .tile-top--live .art { width: 430px; }
-  .tile-top--live::after { background: linear-gradient(to right, var(--u-ground) calc(100% - 420px), transparent calc(100% - 180px)); }
-  .tile-top { min-height: 124px; padding: 14px 24px; border-radius: 24px; }
+  .tile-top { flex: 1 1 400px; min-height: 124px; padding: 14px 24px; border-radius: 24px; }
 }

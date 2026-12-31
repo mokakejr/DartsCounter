@@ -16,6 +16,12 @@ const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(v
 // Du plus ancien au plus récent : le rang d'un joueur, donc son perso, ne bouge pas.
 const byAge = (a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id);
 
+// Son perso est choisi sur le site ; un invité, inconnu du serveur, en reçoit un d'office.
+const wornBy = (name, fighters, known) => fighters[name] ?? FIGHTERS[Math.max(0, known.indexOf(name)) % FIGHTERS.length];
+
+/** Le même perso, une fois la partie lancée : ce que la dernière visite de l'accueil a gardé. */
+export const storedFighter = name => wornBy(name, read(FIGHTERS_KEY, {}), [...new Set([...read(SERVER_KEY), ...read(LOCAL_KEY), ...loadSetup().players])]);
+
 /** La table (qui joue, réglages) et le carnet de joueurs, pour l'accueil et la
  *  préparation. Chaque changement est gardé aussitôt. */
 export default function useSetup() {
@@ -61,7 +67,6 @@ export default function useSetup() {
   return {
     setup, update, names, add,
     label: pseudo,
-    // Son perso est choisi sur le site ; un invité, inconnu du serveur, en reçoit un d'office.
-    fighter: name => fighters[name] ?? FIGHTERS[Math.max(0, known.indexOf(name)) % FIGHTERS.length],
+    fighter: name => wornBy(name, fighters, known),
   };
 }

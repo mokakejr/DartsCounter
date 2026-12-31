@@ -98,7 +98,7 @@ function Current({ league }) {
       </section>
       <section className="board settings">
         <header className="board__head"><h2>Réglages</h2></header>
-        {isAdmin && <button type="button" className="board__row" onClick={() => setSheet('news')}><b className="board__name">Annonces<small>{league.webhook_url ? 'dans votre salon' : 'pas encore branchées'}</small></b>{league.webhook_url ? <CricketMark marks={3} /> : <More />}</button>}
+        {isAdmin && <button type="button" className="board__row" onClick={() => setSheet('news')}><b className="board__name">Annonces et Meet<small>{league.webhook_url ? 'dans votre salon' : 'pas encore branchées'}{league.call_url ? ', Meet prêt' : ', Meet à ajouter'}</small></b>{league.webhook_url ? <CricketMark marks={3} /> : <More />}</button>}
         {isAdmin && <button type="button" className="board__row" onClick={() => setSheet('edit')}><b className="board__name">Nom et devise</b><More /></button>}
         <Link to="/palmares" className="board__row"><b className="board__name">Saisons passées</b><More /></Link>
         <button type="button" className="board__row" onClick={() => setSheet('leave')}><b className="board__name">{isOwner ? 'Supprimer' : 'Quitter'}</b><More /></button>

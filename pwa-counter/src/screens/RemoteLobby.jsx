@@ -219,7 +219,7 @@ function Lobby({ matchId }) {
           </button>
         ) : (
           <>
-            {call && !call.url && <a className="lobby__change" href={`${DASHBOARD_URL}/#/ligues`} target="_blank" rel="noreferrer">Pas de Meet&nbsp;: à ajouter dans Ligues, Annonces</a>}
+            {call && !call.url && <a className="lobby__change" href={`${DASHBOARD_URL}/#/ligues`} target="_blank" rel="noreferrer">Pas de Meet&nbsp;: à ajouter dans Ligues, Annonces et Meet</a>}
             {call?.url && <CallLink className="u-go lobby__call" url={call.url} named />}
             <button className="u-go" onClick={share}>{copied ? 'Lien copié' : 'Envoyer le lien'}</button>
           </>

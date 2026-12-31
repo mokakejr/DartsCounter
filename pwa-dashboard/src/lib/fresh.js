@@ -4,7 +4,6 @@ import { lazy, useEffect, useRef } from 'react';
 // ligne remplace ses fichiers. On rafraîchit donc sans que personne recharge.
 
 const KEY = 'dartsReloadedAt';
-let outdated = false;
 
 /** Recharge le site, sauf hors ligne ou si on vient de le faire (sinon ça bouclerait). */
 function reload() {
@@ -21,39 +20,78 @@ export const page = load => lazy(() => load().catch(error => {
   throw error;
 }));
 
-const script = html => html.match(/assets\/index-[\w-]+\.js/)?.[0];
+// Une version se reconnaît à ses deux fichiers d'entrée, dont le nom change avec le contenu.
+const version = html => [/assets\/index-[\w-]+\.js/, /assets\/index-[\w-]+\.css/].map(file => html.match(file)?.[0]).join();
+const mine = version(document.head.innerHTML);
+const DONE = 'dartsReloadedFor';
+const CHECK = 60_000; // on regarde toutes les minutes, même onglet visible
+const CALM = 3_000; // et on recharge dès que plus personne ne touche à rien
 
-/** Au retour sur l'onglet, on regarde si le site a changé ; si oui, il se
- *  recharge à la prochaine page, jamais au milieu d'une saisie. */
+/** Le site prend tout seul la dernière version, onglet ouvert ou non : tout de suite s'il
+ *  est caché, après trois secondes de calme s'il est à l'écran. Jamais pendant une saisie
+ *  ni sous un panneau ouvert : ce sera à la page suivante. */
 export function useLatestSite(pathname) {
-  useReturn(async () => {
-    const mine = script(document.head.innerHTML);
-    const res = await fetch('/', { cache: 'no-store' });
-    const latest = res.ok && script(await res.text());
-    outdated = Boolean(mine && latest && latest !== mine);
-  });
-  useEffect(() => { if (outdated) reload(); }, [pathname]);
+  const state = useRef({ latest: mine, checked: 0, touched: 0, editing: false }).current;
+  const update = () => {
+    if (state.latest === mine || sessionStorage.getItem(DONE) === state.latest) return;
+    if (reload()) sessionStorage.setItem(DONE, state.latest); // une fois par version : jamais de boucle
+  };
+  useEffect(() => {
+    if (!mine.includes('index-')) return undefined; // serveur de développement
+    const check = async () => {
+      if (Date.now() - state.checked < 3_000) return;
+      state.checked = Date.now();
+      const res = await fetch('/', { cache: 'no-store' }).catch(() => null);
+      const found = res?.ok ? version(await res.text()) : '';
+      if (found.includes('index-')) state.latest = found;
+      calm();
+    };
+    const calm = () => {
+      if (state.editing || document.querySelector('dialog[open]')) return;
+      if (document.hidden || Date.now() - state.touched > CALM) update();
+    };
+    const touch = event => {
+      state.touched = Date.now();
+      if (event.type === 'input' || (event.type === 'click' && event.target.closest?.('form'))) state.editing = true;
+    };
+    const touches = ['pointerdown', 'click', 'input', 'keydown', 'wheel', 'touchmove'];
+    const returns = [[document, 'visibilitychange'], [window, 'focus'], [window, 'pageshow'], [window, 'online']];
+    const timers = [setInterval(check, CHECK), setInterval(calm, 1_000)];
+    touches.forEach(type => document.addEventListener(type, touch, { capture: true, passive: true }));
+    returns.forEach(([target, type]) => target.addEventListener(type, check));
+    return () => {
+      timers.forEach(clearInterval);
+      touches.forEach(type => document.removeEventListener(type, touch, { capture: true }));
+      returns.forEach(([target, type]) => target.removeEventListener(type, check));
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { state.editing = false; update(); }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 const AWAY = 30_000;
 
-/** Rappelle `run` quand on revient sur l'onglet après l'avoir quitté un moment,
- *  ou quand le réseau revient. */
+/** Rappelle `run` quand on revient sur le site après l'avoir quitté un moment (autre
+ *  onglet, ou autre fenêtre sur un ordinateur), ou quand le réseau revient. */
 export function useReturn(run) {
   const latest = useRef(run);
   latest.current = run;
   useEffect(() => {
     let left = document.hidden ? Date.now() : null;
     const call = () => Promise.resolve(latest.current()).catch(() => {});
-    const onVisible = () => {
-      if (document.hidden) { left = Date.now(); return; }
+    const leave = () => { left ??= Date.now(); };
+    const back = () => {
       if (left !== null && Date.now() - left > AWAY) call();
       left = null;
     };
+    const onVisible = () => (document.hidden ? leave() : back());
     document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('blur', leave);
+    window.addEventListener('focus', back);
     window.addEventListener('online', call);
     return () => {
       document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('blur', leave);
+      window.removeEventListener('focus', back);
       window.removeEventListener('online', call);
     };
   }, []);

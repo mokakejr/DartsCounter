@@ -18,9 +18,8 @@ class GameCreate(BaseModel):
     # Generic per-mode metadata bag (e.g. Bob's 27's rounds_completed/busted) —
     # preserved via raw_data without every mode needing its own typed fields.
     extra: dict[str, Any] | None = None
-    # Match live (Epic 11) auquel cette partie correspond. Sert uniquement à
-    # poster le résultat en réponse dans le fil Chat ouvert à son lancement —
-    # exclu du dump, il n'a rien à faire dans raw_data.
+    # Match live (Epic 11) auquel cette partie correspond. Le compteur l'envoie
+    # encore ; exclu du dump, il n'a rien à faire dans raw_data.
     live_match_id: str | None = Field(default=None, exclude=True)
 
     @model_validator(mode="after")

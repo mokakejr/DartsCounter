@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ping } from '../api/players.js';
 
-// « Qui joue ? » : un appel toutes les 15 minutes par compte. Le serveur fait foi ;
+// « Qui joue ? » : un appel toutes les 15 minutes par compte, de 9 h à 18 h 30. Le serveur fait foi ;
 // ici on retient l'heure du dernier pour afficher l'attente.
 const COOLDOWN = 15 * 60 * 1000;
 const KEY = 'dartsCalloutLastSent';
@@ -27,7 +27,8 @@ export function usePing(token) {
       hold(COOLDOWN);
       setState('sent');
     } catch (e) {
-      if (e.status === 429) { hold((e.detail?.retry_after_seconds ?? 0) * 1000); setState('idle'); } else setState('failed');
+      if (e.detail?.closed) setState('idle');
+      else if (e.status === 429) { hold((e.detail?.retry_after_seconds ?? 0) * 1000); setState('idle'); } else setState('failed');
     }
   }
   return { wait, state, send };

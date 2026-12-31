@@ -8,7 +8,7 @@ que sur amélioration STRICTE, best_at fait donc foi naturellement).
 
 import logging
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -23,8 +23,6 @@ logger = logging.getLogger(__name__)
 PHASE_UPCOMING = "upcoming"
 PHASE_LIVE = "live"
 PHASE_PAST = "past"
-
-REMINDER_BEFORE = timedelta(hours=6)
 
 
 def _now() -> datetime:
@@ -179,51 +177,23 @@ async def submit_attempt(
 
 
 async def run_tournament_jobs(session: AsyncSession) -> None:
-    """Toutes les 30 min : rappel webhook 6 h avant la fin (FOMO ciblé sur
-    les tickets restants) + annonce du podium à la clôture (feed de ligue)."""
-    from app.services.notifications import notify
-    from app.services.targets.base import GameEvent
-
+    """Toutes les 30 min : le podium d'un challenge fini entre dans le journal
+    de la ligue. Les messages du salon sont dans services/notifications.py."""
     now = _now()
-    tournaments = (
-        (await session.execute(select(Tournament).options(_LOADED))).scalars().all()
-    )
-    for t in tournaments:
-        if not t.reminder_sent and phase_of(t, now) == PHASE_LIVE and t.ends_at - now <= REMINDER_BEFORE:
-            t.reminder_sent = True
-            ranked = _leaderboard(t)
-            leader = ranked[0].player.name if ranked else "personne"
-            with_tickets = [
-                e.player.name for e in t.entries if e.tickets_used < t.max_tickets
-            ]
-            await notify(
-                session,
-                GameEvent(
-                    type="provocation",
-                    data={
-                        "by": t.title,
-                        "target": None,
-                        "story": (
-                            f"dernières heures ! {leader} mène. "
-                            f"Tickets restants : {', '.join(with_tickets) or 'aucun'}"
-                        ),
-                    },
-                ),
+    closed = select(Tournament).where(Tournament.closed_announced.is_(False), Tournament.ends_at < now).options(_LOADED)
+    for t in (await session.execute(closed)).scalars():
+        t.closed_announced = True
+        ranked = _leaderboard(t)
+        if ranked:
+            podium = " · ".join(
+                f"{['🥇', '🥈', '🥉'][i]} {e.player.display_name or e.player.name}" for i, e in enumerate(ranked[:3])
             )
-        if not t.closed_announced and phase_of(t, now) == PHASE_PAST:
-            t.closed_announced = True
-            ranked = _leaderboard(t)
-            if ranked:
-                podium = " · ".join(
-                    f"{['🥇','🥈','🥉'][i]} {e.player.display_name or e.player.name}"
-                    for i, e in enumerate(ranked[:3])
+            session.add(
+                LeagueEvent(
+                    league_id=t.league_id,
+                    event_type="TOURNAMENT_END",
+                    actor_id=ranked[0].player_id,
+                    story_text=f"{t.title} est terminé ! {podium}",
                 )
-                session.add(
-                    LeagueEvent(
-                        league_id=t.league_id,
-                        event_type="TOURNAMENT_END",
-                        actor_id=ranked[0].player_id,
-                        story_text=f"{t.title} est terminé ! {podium}",
-                    )
-                )
+            )
     await session.commit()

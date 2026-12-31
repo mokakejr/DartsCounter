@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import Fit from '../../../shared/ui/Fit.jsx';
 import * as api from '../api/leagues.js';
 import { dayOf, fmt } from '../lib/format.js';
+import { opensAt } from '../lib/hours.js';
 import { useApi } from '../lib/useApi.js';
 import { useAuth } from '../lib/useAuth.jsx';
 import { playerPath, usePlayers } from '../lib/usePlayers.jsx';
@@ -19,7 +20,10 @@ const TITLES = {
 function Entry({ event, league, token, me }) {
   const { seat } = usePlayers();
   const [respects, setRespects] = useState(event.respect_count);
-  const [provoked, setProvoked] = useState(false);
+  const [thanked, setThanked] = useState(false);
+  const [provoked, setProvoked] = useState(null); // ce que le bouton dit une fois touché
+  const provoke = () => api.provokeEvent(token, league.id, event.id).then(() => setProvoked('Provoqué'))
+    .catch(e => setProvoked(e.status === 409 ? 'Pas de salon' : e.detail?.closed ? opensAt() ?? 'À 9 h' : e.status === 429 ? 'Une fois par jour' : null));
   const who = event.actor?.name ?? event.target?.name;
   return (
     <article className="log__row" style={who ? seat(who) : undefined}>
@@ -30,9 +34,9 @@ function Entry({ event, league, token, me }) {
         <small>{dayOf(event.created_at)}</small>
       </div>
       <footer>
-        <button type="button" onClick={() => api.respectEvent(token, league.id, event.id).then(r => setRespects(r.respect_count)).catch(() => {})}>Respect{respects > 0 && <i>{respects}</i>}</button>
+        <button type="button" disabled={thanked} onClick={() => api.respectEvent(token, league.id, event.id).then(r => { setRespects(r.respect_count); setThanked(true); }).catch(() => {})}>Respect{respects > 0 && <i>{respects}</i>}</button>
         {event.target && event.target.id !== me.id && (
-          <button type="button" disabled={provoked} onClick={() => api.provokeEvent(token, league.id, event.id).then(() => setProvoked(true)).catch(() => {})}>{provoked ? 'Provoqué' : 'Provoquer'}</button>
+          <button type="button" disabled={provoked !== null || opensAt() !== null} onClick={provoke}>{provoked ?? 'Provoquer'}</button>
         )}
       </footer>
     </article>

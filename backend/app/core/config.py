@@ -53,6 +53,12 @@ class Settings(BaseSettings):
     public_api_url: str = "http://localhost:8000"
     max_upload_bytes: int = 5 * 1024 * 1024
 
+    # Les images que le site montre déjà (persos, trophées), relues pour dessiner
+    # les affiches des messages. En Docker, docker-compose.yml monte ces deux
+    # dossiers en lecture seule et donne leur adresse.
+    fighters_dir: str = str(_ENV_FILE.parent / "shared/fighters")
+    trophies_dir: str = str(_ENV_FILE.parent / "pwa-dashboard/src/trophies")
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]

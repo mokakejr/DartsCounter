@@ -14,6 +14,8 @@ os.environ.setdefault("POSTGRES_HOST", "localhost")
 os.environ.setdefault("POSTGRES_DB", "dartscounter_test")
 
 from collections.abc import AsyncIterator
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -68,15 +70,13 @@ async def client() -> AsyncIterator[AsyncClient]:
 
 @pytest.fixture(autouse=True)
 def _clean_live_state():
-    """Le registre des matchs live et celui des fils Chat sont en mémoire et
-    donc globaux — un test qui les laisse remplis en contaminerait un autre."""
-    from app.services import chat_threads, live
+    """Le registre des matchs live est en mémoire et donc global — un test qui
+    le laisse rempli en contaminerait un autre."""
+    from app.services import live
 
     live.MATCHES.clear()
-    chat_threads.reset()
     yield
     live.MATCHES.clear()
-    chat_threads.reset()
 
 
 @pytest.fixture(autouse=True)
@@ -115,12 +115,11 @@ class FakeAsyncClient:
         return _Resp()
 
 
-@pytest.fixture
+@pytest.fixture(autouse=True)
 def fake_httpx(monkeypatch):
     FakeAsyncClient.calls = []
     FakeAsyncClient.fail = False
-    monkeypatch.setattr("app.services.targets.google_chat.httpx.AsyncClient", FakeAsyncClient)
-    monkeypatch.setattr("app.services.targets.discord.httpx.AsyncClient", FakeAsyncClient)
+    monkeypatch.setattr("app.services.targets.post.httpx.AsyncClient", FakeAsyncClient)
     yield FakeAsyncClient
 
 
@@ -150,8 +149,37 @@ class FakeRedis:
         return max(int(existing[1] - time.monotonic()), 0)
 
 
-@pytest.fixture
+@pytest.fixture(autouse=True)
 def fake_redis(monkeypatch):
     fake = FakeRedis()
     monkeypatch.setattr("app.services.ping.redis_client", fake)
+    monkeypatch.setattr("app.services.once.redis_client", fake)
     yield fake
+
+
+class Clock:
+    """L'heure de Paris, telle que les salons la voient. Mardi 16 juin 2026, 11 h, sauf avis contraire."""
+
+    def __init__(self) -> None:
+        self.at(2026, 6, 16, 11)
+
+    def at(self, *when: int) -> datetime:
+        self.now = datetime(*when, tzinfo=ZoneInfo("Europe/Paris"))
+        return self.now
+
+
+@pytest.fixture(autouse=True)
+def clock(monkeypatch):
+    from app.services import rooms
+
+    c = Clock()
+    monkeypatch.setattr(rooms, "now_paris", lambda: c.now)
+    yield c
+
+
+@pytest.fixture(autouse=True)
+def _blank_posters(monkeypatch, request):
+    """Dessiner une affiche prend une demi-seconde : on garde le tracé, pas l'image.
+    `@pytest.mark.posters` la rend pour de vrai."""
+    if "posters" not in request.keywords:
+        monkeypatch.setattr("app.services.posters.render", lambda svg, scale=1: svg.encode())

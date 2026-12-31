@@ -83,7 +83,7 @@ uv run ruff check .
 - **Joueurs** (`/profils`) / player profile (`/joueur/:name`) — per-player stats.
 - **Trophées** (`/trophees`) — unlocked achievements (see below).
 - **Ligues** (`/ligues`) — filter the whole dashboard down to a named subset of players.
-- **🔔 callout button** — manual "come play" ping to a Google Chat webhook (cooldown: 15 min). This is independent from the automatic notifications below — it's a separate, user-triggered webhook URL stored in the browser's `localStorage`, configured the first time you tap 🔔.
+- **« Qui joue ? »** (menu) — a message in the league's room, every 15 minutes at most, from 9:00 to 18:30.
 
 ## Trophies / achievements
 
@@ -104,46 +104,45 @@ replaced once achievements move server-side.
 
 ## Notifications
 
-Events: `game_started` / `game_finished` / `game_abandoned` (une partie),
-plus `weekly_recap` (every Friday 17:00 Europe/Paris, via APScheduler in
-`backend/app/workers/scheduler.py`). All dispatch to every *enabled*
-configured target — Google Chat and/or Discord, same event, different message
-format (`backend/app/services/targets/{google_chat,discord}.py`).
+Chaque ligue a son salon : l'adresse (webhook Google Chat ou Discord) se règle
+dans **Ma ligue → Annonces**. Un salon ne parle que des joueurs de SA ligue :
+une partie avec quelqu'un d'extérieur n'y apparaît jamais, ni son Elo, ni son
+temps de jeu (`backend/app/services/rooms.py`).
 
-### Une partie = un fil de discussion
+| Quand | Quoi | Où |
+|---|---|---|
+| 9 h | challenge lancé, dernier jour, podium le lendemain, champion du mois le 1er | ouvre le fil du jour |
+| première partie du jour | « Ça joue », avec le lien vers les gradins | ouvre le fil du jour |
+| fin de partie | le vainqueur, l'Elo de chacun, un seul fait marquant | dans le fil |
+| boutons du site | « Qui joue ? » (toutes les 15 min), « Provoquer » (une fois par jour) | dans le fil |
+| nouveau membre | « Bienvenue » | dans le fil |
+| 18 h 30 | le bilan du jour, une fois les parties en cours finies | dans le fil |
+| vendredi 16 h | le récap, de vendredi à vendredi, avec le temps de jeu | dans le salon |
 
-Pour éviter que chaque partie remonte l'espace Chat avec un message isolé,
-une partie tient dans **un seul fil** :
+Rien avant 9 h ni après le bilan, rien les jours vides, jamais de partie
+amicale, solo ou abandonnée. Tout est dans `services/notifications.py`, les
+heures dans `workers/scheduler.py`, et ce qui ne part qu'une fois est noté dans
+Redis (`services/once.py`).
 
-1. au lancement d'un match live, une carte « 🔴 ÇA COMMENCE » avec l'affiche
-   (Elo + rang), la rivalité, et un bouton **SUIVRE EN LIVE** vers
-   `{COUNTER_URL}/watch/{match_id}` ;
-2. le résultat arrive **en réponse** dans ce fil ;
-3. une partie abandonnée referme son fil au lieu de le laisser orphelin.
+Chaque message est une affiche dessinée par le serveur
+(`services/posters/` : un SVG rendu par resvg, sans navigateur), servie sous
+`/uploads/affiches` et effacée après trois mois. Si le dessin échoue, le texte
+part seul. Le fil est identifié par une `threadKey` que le backend choisit
+(ligue + jour), grâce à `messageReplyOption=REPLY_MESSAGE_FALLBACK_TO_NEW_THREAD`.
+Discord ne sait pas répondre en fil : il reçoit les mêmes affiches à la suite.
 
-Le fil est identifié par une `threadKey` que le backend choisit lui-même
-(`backend/app/services/chat_threads.py`) — rien à stocker côté Google, grâce à
-`messageReplyOption=REPLY_MESSAGE_FALLBACK_TO_NEW_THREAD`. Une partie sans
-match live (file offline, saisie tardive) poste simplement un message racine,
-comme avant.
+`COUNTER_URL`, `DASHBOARD_URL` et `PUBLIC_API_URL` servent aux liens et aux
+images (cf. `.env.example`).
 
-Garde-fous anti-bruit :
+Une annonce à tout le monde part du workflow **Annonce** (onglet Actions), ou :
 
-- seules les parties **multi-joueurs, non-amicales, non-solo** sont annoncées,
-  au lancement **comme à la fin** — une amicale reste dans l'historique perso
-  de chacun sans jamais atteindre l'espace Chat ;
-- une ligue n'est notifiée que si **tous** les participants en sont membres
-  actifs : un invité d'un soir sans compte, ou un membre qui a quitté la
-  ligue, suffit à garder le salon muet (idem sur le canal global de repli) ;
-- l'annonce attend 30 s (`ANNOUNCE_DELAY_SECONDS`) et vérifie que la partie
-  tourne toujours — une partie lancée par erreur n'atteint jamais l'espace ;
-- une revanche enchaînée entre les mêmes joueurs dans les 10 minutes retombe
-  dans le fil précédent : une soirée de 5 revanches = 1 fil.
+```bash
+python -m app.scripts.announce --title "..." --text "..." --dry-run
+python -m app.scripts.announce --new-site --league "..." --dry-run   # l'affiche du nouveau site
+```
 
-`COUNTER_URL` doit pointer sur le compteur pour que le bouton « suivre en
-live » fonctionne (cf. `.env.example`). Le threading est propre à Google
-Chat ; un webhook Discord classique ne sait pas répondre en fil, il ne reçoit
-donc que le résultat, exactement comme avant.
+Tant qu'aucune ligue n'a d'adresse, les adresses globales ci-dessous servent à
+la seule ligue qui existe ; s'il y en a plusieurs, rien ne part.
 
 Configure a target:
 
@@ -156,17 +155,15 @@ curl -X POST http://localhost:8000/webhooks \
 curl http://localhost:8000/webhooks               # list configured targets
 curl -X POST http://localhost:8000/webhooks/test \
   -H "Content-Type: application/json" -d '{"target": "google_chat"}'
-# ^ envoie l'aperçu complet : la carte de début puis le résultat, dans le même fil
+# ^ envoie un message d'essai
 ```
 
 No DB config yet? `GOOGLE_CHAT_WEBHOOK` / `DISCORD_WEBHOOK_URL` env vars
 are used as a fallback so a freshly migrated deployment keeps notifying
 without an extra setup step.
 
-A `game_finished` notification is **not** sent for an idempotent retry (the
-offline queue re-POSTing a game that already succeeded) — only for an
-actually-new game, whether created immediately or synced later from the
-offline queue.
+Un renvoi de la file hors ligne ne réannonce pas une partie déjà enregistrée,
+et une partie de la veille ne s'annonce plus.
 
 ## Migrating historical data
 
@@ -417,9 +414,10 @@ backend/            FastAPI app (uv, Python 3.12+)
     schemas/         Pydantic schemas
     routers/         games, players, stats, elo, webhooks
     services/        business logic (games, stats, elo/elo_config/elo_recompute/elo_query,
-                     notifications, recap)
+                     notifications, rooms, recap)
+      posters/        les affiches des messages
       targets/        NotificationTarget implementations (google_chat, discord)
-    workers/         APScheduler (weekly recap)
+    workers/         APScheduler (nouvelles du matin, bilan, récap, saisons)
     scripts/         migrate_json.py, merge_players.py, set_admin.py
     migrations/      Alembic
   tests/

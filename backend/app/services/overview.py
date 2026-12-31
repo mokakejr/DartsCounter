@@ -236,9 +236,10 @@ async def league_overview(
 
     # Une partie de la ligue se joue entre ses membres : un seul joueur de
     # l'extérieur et elle n'en est pas une (même règle que l'Elo et les annonces).
+    # Les essais d'un challenge ont leur page : dix joueurs, trois essais, ils noieraient les autres.
     shown = [
         g for g in everything
-        if g.players and (not league_ids or any(r.issuperset(g.players) for r in rosters))
+        if g.players and g.mode != "Challenge" and (not league_ids or any(r.issuperset(g.players) for r in rosters))
     ]
     modes = Counter(elo_scope_for(g.mode) for g in shown if g.counts)
     if mode is not None:

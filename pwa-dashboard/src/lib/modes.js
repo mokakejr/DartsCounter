@@ -14,6 +14,7 @@ const MODES = {
   HalveIt: ['halveIt', 'Halve It'],
   Bob27: ['bob27', 'Bob’s 27'],
   RoundTheClock: ['roundTheClock', 'Le tour'],
+  Challenge: ['atelier', 'Challenge'], // un essai, joué seul
 };
 export const artOf = mode => MODES[mode]?.[0] ?? 'halveIt';
 export const modeLabel = mode => MODES[mode]?.[1] ?? mode;

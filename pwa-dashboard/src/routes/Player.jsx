@@ -144,12 +144,12 @@ export default function Player() {
     <main className="page player" style={seat(name)}>
       <Hero data={data} mine={mine} />
       <Months months={months} value={month} onPick={m => setQuery(m ? { mois: m } : {}, { replace: true, preventScrollReset: true })} />
-      {(curve.length > 2 || month) && (
+      {months.length > 0 && (
         <section className="wave-brick">
           <header><h2>{mine ? 'Mon Elo' : 'Son Elo'}</h2>{curve.length > 2 && <span>Record <b>{fmt(data.record)}</b></span>}</header>
           {curve.length > 2
             ? <Wave name={name} points={curve} tiers={data.tiers} width={wide ? 740 : 358} height={wide ? 366 : 210} head={wide ? 56 : 44} />
-            : <p>Pas assez de parties en {monthName(month, true)} pour une courbe.</p>}
+            : <p>Pas assez de parties{month ? ` en ${monthName(month, true)}` : ''} pour une courbe.</p>}
         </section>
       )}
       <Stats data={data} />

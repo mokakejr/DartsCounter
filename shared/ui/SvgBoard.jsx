@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { BULL, RADII, SECTORS, hitLabel, sectorPath, sectorMidAngle } from './board.js';
+import { BULL, RADII, SECTORS, hitLabel, sectorAt, sectorPath, sectorMidAngle } from './board.js';
 import { Calavera, MUERTOS, Marigolds, PetalBurst, SectorMotif } from './MuertosDecor.jsx';
 import { FrozenBull, HIVER, Icicles, SnowCap, Snowfall } from './WinterDecor.jsx';
 import { seasonalTheme } from './season.js';
@@ -40,6 +40,9 @@ function polar(angleDeg, r) {
  *                           transition, cible non cliquable
  *  - landed               : la roulette vient de se poser — « pop » du
  *                           secteur tiré + onde de choc
+ *  - onlyRing             : 'D' ou 'T' = seule cette zone compte ; 'S' = elles se valent
+ *                           toutes. Toucher un numéro la marque tout de suite, sans menu
+ *  - onPick(value)        : on choisit des numéros au lieu de lancer
  *  - feedback             : { pick, small, big } — son et vibrations de l'appli
  *  - theme                : 'muertos' = habillage Día de los Muertos
  *                           (Mexicain), 'hiver' = neige et glace, null =
@@ -47,7 +50,7 @@ function polar(angleDeg, r) {
  */
 export default function SvgBoard({
   onHit, highlightTarget = null, highlightRing = null, labels = {}, hints = [], interactive = true, darts = [],
-  spinning = false, landed = false, theme = seasonalTheme(), feedback,
+  spinning = false, landed = false, theme = seasonalTheme(), feedback, onlyRing = null, onPick,
 }) {
   const muertos = theme === 'muertos';
   const hiver = theme === 'hiver';
@@ -68,12 +71,20 @@ export default function SvgBoard({
 
   function tapSector(e, value) {
     if (!canTap) return;
+    if (onPick) { onPick(value); return; }
+    if (onlyRing) { send({ value, ring: value !== BULL ? onlyRing : onlyRing === 'D' ? 'DBULL' : 'BULL' }); return; }
     feedback?.pick();
     setPicking({ sector: value, ...tapPoint(e) });
   }
 
-  function tapMiss() {
+  /** La couronne : un raté, ou le numéro écrit là quand on choisit. */
+  function tapRim(e) {
     if (!canTap) return;
+    if (onPick) {
+      const rect = wrapRef.current.getBoundingClientRect();
+      onPick(sectorAt(e.clientX - rect.left - rect.width / 2, e.clientY - rect.top - rect.height / 2));
+      return;
+    }
     setPicking(null);
     feedback?.small();
     onHit?.({ value: 0, ring: 'MISS' });
@@ -84,7 +95,11 @@ export default function SvgBoard({
       ? { value: BULL, ring }
       : { value: picking.sector, ring };
     setPicking(null);
-    if (ring === 'T' || ring === 'DBULL') feedback?.big();
+    send(hit);
+  }
+
+  function send(hit) {
+    if (hit.ring === 'T' || hit.ring === 'DBULL') feedback?.big();
     else feedback?.small();
     onHit?.(hit);
   }
@@ -92,6 +107,8 @@ export default function SvgBoard({
   const targets = highlightTarget === null ? [] : [highlightTarget].flat();
   const isTarget = value => targets.includes(value);
   const dimmed = value => highlightRing !== null || (targets.length > 0 && !isTarget(value));
+  // Un numéro éteint reste touchable quand on choisit, ou quand sa seule zone compte.
+  const live = value => onPick || (onlyRing && !(onlyRing === 'T' && value === BULL) && (targets.length === 0 || isTarget(value)));
   const lit = (targets.length ? targets : [null]).flatMap(value => zoneShapes(value, highlightRing));
 
   return (
@@ -109,7 +126,7 @@ export default function SvgBoard({
         <circle
           r={RADII.rim}
           fill={colors.rim}
-          onPointerDown={tapMiss}
+          onPointerDown={tapRim}
         />
 
         {SECTORS.map((value, i) => {
@@ -118,6 +135,7 @@ export default function SvgBoard({
             `svgboard__sector` +
             (dimmed(value) ? ' svgboard__sector--dim' : '') +
             (isTarget(value) ? ' svgboard__sector--target' : '') +
+            (live(value) ? ' svgboard__sector--live' : '') +
             (hints.includes(value) ? ' svgboard__sector--hint' : '');
           const ringFill = colors.ring(i);
           const singleFill = dark ? colors.dark : colors.light;
@@ -141,6 +159,7 @@ export default function SvgBoard({
           className={
             'svgboard__sector svgboard__bull' +
             (dimmed(BULL) ? ' svgboard__sector--dim' : '') +
+            (live(BULL) ? ' svgboard__sector--live' : '') +
             (isTarget(BULL) ? ' svgboard__sector--target' : '')
           }
           onPointerDown={e => tapSector(e, BULL)}

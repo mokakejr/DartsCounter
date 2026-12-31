@@ -33,7 +33,8 @@ async def test_overview_ignores_casual_games_in_streaks_but_lists_them(client):
     data = (await client.get("/stats/overview")).json()
     by = {p["name"]: p for p in data["players"]}
     assert by["Alice"]["win_streak"] == 1
-    casual, ranked = data["recent"]
+    await _play(client, 3, "Alice", mode="Challenge", variant="Gros total", is_casual=True)  # un essai : pas une partie de la ligue
+    casual, ranked = (await client.get("/stats/overview")).json()["recent"]
     assert casual["is_casual"] and casual["gain"] is None
     assert ranked["winner"] == "Alice" and ranked["gain"] > 0
 

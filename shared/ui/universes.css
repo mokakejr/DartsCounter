@@ -21,6 +21,16 @@
 [data-game="bob27"] { --u-ground: color-mix(in srgb, var(--win) 14%, var(--bg)); --u-glow: color-mix(in srgb, var(--win) 46%, var(--bg)); --u-accent: var(--win); }
 [data-game="roundTheClock"] { --u-ground: color-mix(in srgb, var(--hot) 13%, var(--bg)); --u-glow: color-mix(in srgb, var(--hot) 50%, var(--bg)); --u-accent: var(--hot); }
 
+/* Les challenges qui ne sont pas un jeu de la table. */
+[data-game="tour"] { --u-ground: color-mix(in srgb, var(--mx-orange) 28%, var(--bg)); --u-glow: color-mix(in srgb, var(--mx-orange) 86%, var(--bg)); --u-accent: var(--mx-orange); }
+[data-game="doubles"] { --u-ground: color-mix(in srgb, var(--ck-1) 20%, var(--bg)); --u-glow: color-mix(in srgb, var(--ck-1) 78%, var(--bg)); --u-accent: var(--ck-1); }
+[data-game="moitie"] { --u-ground: color-mix(in srgb, var(--accent) 8%, var(--bg)); }
+[data-game="tirage"] { --u-ground: color-mix(in srgb, var(--neon) 26%, var(--bg)); --u-glow: color-mix(in srgb, var(--neon) 84%, var(--bg)); --u-accent: var(--neon); }
+[data-game="survie"] { --u-ground: var(--mx-night); --u-glow: color-mix(in srgb, var(--mx-violet) 66%, var(--mx-night)); --u-accent: var(--mx-orange); --u-ink: var(--mx-night); --u-text: var(--mx-paper); }
+[data-game="total"] { --u-ground: color-mix(in srgb, var(--mx-violet) 26%, var(--bg)); --u-glow: color-mix(in srgb, var(--mx-violet) 84%, var(--bg)); --u-accent: var(--mx-violet); }
+[data-game="bull"] { --u-ground: color-mix(in srgb, var(--mx-pink) 26%, var(--bg)); --u-glow: color-mix(in srgb, var(--mx-pink) 82%, var(--bg)); --u-accent: var(--mx-pink); }
+[data-game="atelier"] { --u-ground: var(--mx-night); --u-glow: color-mix(in srgb, var(--mx-pink) 62%, var(--mx-night)); --u-accent: var(--mx-teal); --u-ink: var(--mx-night); --u-text: var(--mx-paper); }
+
 /* Le bouton qui lance, à la couleur du jeu. */
 .u-go { flex-shrink: 0; width: 100%; min-height: 64px; padding: 0 var(--sp-4); border: none; border-radius: 20px; background: var(--u-accent); color: var(--u-ink); font: 400 26px/1.1 var(--font-display); text-transform: uppercase; cursor: pointer; }
 .u-go:active { transform: scale(0.98); }

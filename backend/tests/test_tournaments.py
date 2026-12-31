@@ -84,3 +84,76 @@ async def test_tournament_creation_requires_league_admin(client):
         headers=bob,
     )
     assert resp.status_code == 403
+
+
+async def _launch(client, headers, league_id, **challenge):
+    now = datetime.now(timezone.utc)
+    return await client.post(
+        "/tournaments",
+        json={
+            "league_id": league_id, "title": "Défi", "starts_at": (now - timedelta(hours=1)).isoformat(),
+            "ends_at": (now + timedelta(days=2)).isoformat(), **challenge,
+        },
+        headers=headers,
+    )  # fmt: skip
+
+
+async def test_challenge_keeps_its_rules_and_counts_in_its_own_unit(client):
+    alice = await _signup(client, "Alice")
+    league = (await client.post("/leagues", json={"name": "Bureau"}, headers=alice)).json()
+
+    # Un challenge d'avant n'a pas de règles enregistrées : c'était un Sprint 51.
+    old = await _tournament(client, alice, league["id"])
+    assert (old["rules"]["kind"], old["rules"]["target"], old["unit"]) == ("fives", 51, "fléchettes")
+
+    for rules, goal, unit in [
+        ({"kind": "zero", "start": 301, "out": "double"}, "fewest_darts", "fléchettes"),
+        ({"kind": "close", "targets": [20, 19, 25], "marks": 3}, "fewest_darts", "fléchettes"),
+        ({"kind": "points", "turns": 10}, "max_points", "points"),
+        ({"kind": "rounds", "targets": [20, "D", "T", 25], "miss": "halve"}, "max_points", "points"),
+        ({"kind": "rounds", "targets": [7, 3, 19], "miss": "out"}, "max_points", "tours"),
+    ]:
+        rules["text"] = "La règle."
+        resp = await _launch(client, alice, league["id"], mode="Custom", rules=rules)
+        assert resp.status_code == 201, resp.text
+        t = resp.json()
+        assert (t["goal"], t["unit"]) == (goal, unit)
+        assert rules.items() <= t["rules"].items()
+
+
+async def test_impossible_challenges_are_refused(client):
+    alice = await _signup(client, "Alice")
+    league = (await client.post("/leagues", json={"name": "Bureau"}, headers=alice)).json()
+    for rules in [
+        {"kind": "close", "targets": [21]},  # pas sur la cible
+        {"kind": "close", "targets": [20, 25], "ring": "T"},  # la bull n'a pas de triple
+        {"kind": "close", "targets": []},
+        {"kind": "close", "targets": ["D"]},
+        {"kind": "zero", "start": 301},  # sans sortie
+        {"kind": "rounds", "targets": [20]},  # raté, il se passe quoi ?
+        {"kind": "rounds", "targets": [20], "miss": "minus"},  # on part de combien ?
+        {"kind": "points", "turns": 0},
+        {"kind": "roulette"},
+        {"kind": "points", "turns": 3, "bonus": 5},
+    ]:
+        resp = await _launch(client, alice, league["id"], mode="Custom", rules={**rules, "text": "Non."})
+        assert resp.status_code == 422, rules
+
+
+async def test_only_members_play_a_challenge_and_see_it_at_the_table(client):
+    alice, bob = await _signup(client, "Alice"), await _signup(client, "Bob")
+    league = (await client.post("/leagues", json={"name": "Bureau"}, headers=alice)).json()
+    rules = {"kind": "points", "turns": 5, "text": "Cinq tours, un maximum de points."}
+    t = (await _launch(client, alice, league["id"], mode="Total", rules=rules)).json()
+
+    assert (await client.post(f"/tournaments/{t['id']}/attempts", json={"name": "Bob"})).status_code == 403
+    assert (await client.get("/tournaments/live", params={"player": "Bob"})).json() == []
+    both = (await client.get("/tournaments/live", params={"player": ["Bob", "Alice"]})).json()
+    assert [x["id"] for x in both] == [t["id"]]
+
+    # Ici le plus grand gagne, et le meilleur essai reste.
+    await client.post("/leagues/join", json={"code": league["invite_code"]}, headers=bob)
+    for name, value in (("Alice", 90), ("Alice", 60), ("Bob", 120)):
+        await client.post(f"/tournaments/{t['id']}/attempts", json={"name": name})
+        state = (await client.post(f"/tournaments/{t['id']}/attempts/submit", json={"name": name, "value": value})).json()
+    assert [(e["name"], e["best_value"]) for e in state["entries"]] == [("Bob", 120), ("Alice", 90)]

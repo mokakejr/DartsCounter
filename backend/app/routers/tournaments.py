@@ -13,8 +13,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import get_db
 from app.core.security import get_current_player
-from app.models import Player
+from app.models import Player, Tournament
 from app.models.tournament import GOALS
+from app.schemas.challenge import ChallengeRules
 from app.services import players as players_service
 from app.services import tournaments as tournaments_service
 
@@ -24,8 +25,9 @@ router = APIRouter(tags=["tournaments"])
 class TournamentCreate(BaseModel):
     league_id: uuid.UUID
     title: str = Field(min_length=1, max_length=60)
-    mode: str = Field(default="FiftyOne")
-    goal: str = Field(default="fewest_darts")
+    mode: str = Field(default="FiftyOne", min_length=1, max_length=30)
+    goal: str = Field(default="fewest_darts")  # sans `rules` ; sinon elles le disent
+    rules: ChallengeRules | None = None
     starts_at: datetime
     ends_at: datetime
     max_tickets: int = Field(default=3, ge=1, le=10)
@@ -47,10 +49,13 @@ async def _get_or_404(session: AsyncSession, tournament_id: uuid.UUID):
     return t
 
 
-async def _player_or_404(session: AsyncSession, name: str) -> Player:
+async def _member(session: AsyncSession, t: Tournament, name: str) -> Player:
+    """Un challenge se joue entre membres de sa ligue."""
     player = await players_service.get_by_name(session, name)
     if player is None:
         raise HTTPException(404, "Player not found")
+    if not await tournaments_service.is_member(session, t, player):
+        raise HTTPException(403, "Not a member of this league")
     return player
 
 
@@ -74,11 +79,12 @@ async def create_tournament(
         payload.league_id,
         payload.title,
         payload.mode,
-        payload.goal,
+        payload.rules.goal if payload.rules else payload.goal,
         payload.starts_at,
         payload.ends_at,
         player.id,
         payload.max_tickets,
+        payload.rules.model_dump(exclude_none=True) if payload.rules else None,
     )
     return tournaments_service.to_dict(t)
 
@@ -90,6 +96,15 @@ async def list_tournaments(
 ) -> list[dict]:
     rows = await tournaments_service.list_for_league(session, league_id)
     return [tournaments_service.to_dict(t) for t in rows]
+
+
+@router.get("/tournaments/live")
+async def live_tournaments(
+    player: list[str] = Query(..., min_length=1, max_length=20),
+    session: AsyncSession = Depends(get_db),
+) -> list[dict]:
+    """Pour l'accueil du compteur : ce que peuvent jouer ceux qui sont à la table."""
+    return [tournaments_service.to_dict(t) for t in await tournaments_service.live_for(session, player)]
 
 
 @router.get("/tournaments/{tournament_id}")
@@ -109,7 +124,7 @@ async def enter_tournament(
     t = await _get_or_404(session, tournament_id)
     if tournaments_service.phase_of(t) == "past":
         raise HTTPException(409, "Tournament is over")
-    player = await _player_or_404(session, payload.name)
+    player = await _member(session, t, payload.name)
     await tournaments_service.enter(session, t, player)
     return tournaments_service.to_dict(await _get_or_404(session, tournament_id))
 
@@ -124,7 +139,7 @@ async def start_attempt(
     t = await _get_or_404(session, tournament_id)
     if tournaments_service.phase_of(t) != "live":
         raise HTTPException(409, "Tournament is not live")
-    player = await _player_or_404(session, payload.name)
+    player = await _member(session, t, payload.name)
     try:
         entry = await tournaments_service.start_attempt(session, t, player)
     except tournaments_service.NoTicketError:
@@ -141,7 +156,9 @@ async def submit_attempt(
     t = await _get_or_404(session, tournament_id)
     if tournaments_service.phase_of(t) == "upcoming":
         raise HTTPException(409, "Tournament has not started")
-    player = await _player_or_404(session, payload.name)
+    player = await players_service.get_by_name(session, payload.name)
+    if player is None:
+        raise HTTPException(404, "Player not found")
     entry = await tournaments_service.submit_attempt(session, t, player, payload.value)
     if entry is None:
         raise HTTPException(409, "No attempt started for this player")

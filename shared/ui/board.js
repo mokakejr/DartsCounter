@@ -69,6 +69,12 @@ export function sectorPath(i, r0, r1) {
   );
 }
 
+/** Le numéro dans la direction d'un point, mesuré depuis le centre. */
+export function sectorAt(x, y) {
+  const angle = (Math.atan2(y, x) * 180) / Math.PI + 90 + 360; // 0 = en haut
+  return SECTORS[Math.round(angle / SECTOR_ANGLE) % SECTORS.length];
+}
+
 // Classify a point (viewBox coords) into a hit — used for tests and as the
 // single source of truth for what each region means.
 export function hitAt(x, y) {
@@ -77,10 +83,7 @@ export function hitAt(x, y) {
   if (r <= RADII.outerBull) return { value: BULL, ring: 'BULL' };
   if (r > RADII.doubleOuter) return { value: 0, ring: 'MISS' };
 
-  let angle = (Math.atan2(y, x) * 180) / Math.PI + 90; // 0 = up
-  angle = ((angle % 360) + 360) % 360;
-  const i = Math.round(angle / SECTOR_ANGLE) % SECTORS.length;
-  const value = SECTORS[i];
+  const value = sectorAt(x, y);
 
   if (r >= RADII.tripleInner && r <= RADII.tripleOuter) return { value, ring: 'T' };
   if (r >= RADII.doubleInner) return { value, ring: 'D' };

@@ -74,8 +74,9 @@ export function fetchPalmares(token, leagueId) {
   return apiGet(`/leagues/${leagueId}/palmares`, {}, token);
 }
 
-export function setLeagueWebhook(token, leagueId, webhookUrl) {
-  return apiPatch(`/leagues/${leagueId}/webhook`, { webhook_url: webhookUrl }, token);
+// { webhook_url, call_url } : null efface, un champ absent n'est pas touché.
+export function setLeagueWebhook(token, leagueId, links) {
+  return apiPatch(`/leagues/${leagueId}/webhook`, links, token);
 }
 
 export function testLeagueWebhook(token, leagueId) {

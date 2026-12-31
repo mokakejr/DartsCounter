@@ -187,7 +187,7 @@ export default function KillerGame() {
       <EmoteSplash emote={focusMode ? null : emote} />
       <CrowdOverlay crowd={crowd} message={chatMessage} current={thrower.name} muted={focusMode} />
 
-      {won && <WinCheck winner={game.winner ?? thrower.name} mine={myTurn} onConfirm={() => finish(game)} onUndo={undo} />}
+      {won && <WinCheck winner={game.winner ?? thrower.name} bar={bar} onConfirm={() => finish(game)} onUndo={undo} />}
 
       <div className="kg__header">
         <button className="kg__back" onClick={() => setShowExit(true)}>←</button>

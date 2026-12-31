@@ -29,7 +29,7 @@
 .passing::after { content: ''; position: absolute; inset: 0; background: color-mix(in srgb, var(--bg) 28%, transparent); transform-origin: right; animation: passing 1.5s linear forwards; pointer-events: none; }
 @keyframes passing { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 
-.wcheck { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-3); padding: var(--sp-5); background: color-mix(in srgb, var(--bg) 88%, transparent); text-align: center; }
+.wcheck { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-3); padding: var(--sp-5); background: color-mix(in srgb, var(--bg) 93%, transparent); text-align: center; }
 .wcheck p { font-size: var(--fs-xl); }
 .wcheck__name { width: 100%; max-width: 420px; font: 400 64px/1 var(--font-display); text-transform: uppercase; }
 .wcheck__wait { color: var(--muted-2); }

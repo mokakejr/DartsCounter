@@ -393,7 +393,7 @@ export default function CricketGame() {
       <EmoteSplash emote={focusMode ? null : emote} />
       <CrowdOverlay crowd={crowd} message={chatMessage} current={players[player]} muted={focusMode} />
 
-      {won && <WinCheck winner={players[game.winner]} mine={myTurn} onConfirm={() => finish(game, isSC ? 'SuperCricket' : 'Cricket')} onUndo={undo} />}
+      {won && <WinCheck winner={players[game.winner]} bar={bar} onConfirm={() => finish(game, isSC ? 'SuperCricket' : 'Cricket')} onUndo={undo} />}
 
       {/* Header */}
       <div className="cg__header">

@@ -121,7 +121,10 @@ async def live_room(
             data = await websocket.receive_json()
             etype = data.get("event")
 
-            if etype == "CHAT_MESSAGE":
+            if etype == "PING":  # a phone checking that the line still holds
+                await websocket.send_json({"event": "PING"})
+
+            elif etype == "CHAT_MESSAGE":
                 await _relay_chat(match, websocket, role, name, data)
 
             elif role == live.ROLE_PLAYER and match.remote and etype == "SEATS":

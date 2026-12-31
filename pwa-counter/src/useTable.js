@@ -75,8 +75,8 @@ export function useTable(nav, { players, current, table, history, finished, load
       } else if (e.event === 'TABLE') {
         if (e.base !== ids.current.at(-1)) emit({ event: 'TABLE' }); // il nous en manque : on redemande tout
         else receive(e.id, e.state, e.depth > now.history.length ? [...now.history, now.table] : now.history.slice(0, e.depth));
-      } else if (e.event === 'MOMENT' && e.kind === 'undo' && !mine.includes(e.by)) {
-        setNote(`${pseudo(e.by)} a annulé`);
+      } else if (e.event === 'MOMENT' && e.kind === 'undo' && !mine.includes(e.by?.[0])) {
+        setNote(e.by?.length === 1 ? `${pseudo(e.by[0])} a annulé` : 'Coup annulé');
       } else if (e.event === 'NEXT') {
         navigate(`/lobby/${e.match_id}`, { state: { mine } });
       }
@@ -140,7 +140,7 @@ export function useTable(nav, { players, current, table, history, finished, load
 
   return {
     ...live,
-    emit: useCallback(event => emit(event.kind === 'undo' ? { ...event, by: mine[0] } : event), [emit, mine]),
+    emit: useCallback(event => emit(event.kind === 'undo' ? { ...event, by: mine } : event), [emit, mine]),
     remote,
     isMine,
     myTurn,

@@ -96,8 +96,8 @@ export function LeagueProvider({ children }) {
     await refresh();
   }, [auth.token, refresh]);
 
-  const setWebhook = useCallback(async (id, url) => {
-    await api.setLeagueWebhook(auth.token, id, url);
+  const setWebhook = useCallback(async (id, links) => {
+    await api.setLeagueWebhook(auth.token, id, links);
     await refresh();
   }, [auth.token, refresh]);
 

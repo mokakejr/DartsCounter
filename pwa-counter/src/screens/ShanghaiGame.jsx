@@ -298,7 +298,7 @@ export default function ShanghaiGame() {
 
       {/* Shanghai win overlay */}
       {phase === 'shanghai' && (remote ? (
-        <WinCheck winner={players[player]} mine={myTurn} onConfirm={confirmTurn} onUndo={undo} />
+        <WinCheck winner={players[player]} bar={bar} onConfirm={confirmTurn} onUndo={undo} />
       ) : (
         <div className="sg__overlay">
           <p className="sg__overlay-icon">🎯</p>

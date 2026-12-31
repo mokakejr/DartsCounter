@@ -95,20 +95,26 @@ export function AddSheet({ candidates, former, onAdd, onClose }) {
 /** Où la ligue annonce ses parties. */
 export function NewsSheet({ league, token, onSave, onClose }) {
   const [url, setUrl] = useState(league.webhook_url ?? '');
+  const [call, setCall] = useState(league.call_url ?? '');
   const [saved, setSaved] = useState(null);
   const [error, busy, run] = useAction();
-  const clean = url.trim(), dirty = clean !== (league.webhook_url ?? '');
-  const wrong = clean !== '' && !clean.startsWith('https://');
+  const links = { webhook_url: url.trim() || null, call_url: call.trim() || null };
+  const roomDirty = links.webhook_url !== (league.webhook_url ?? null);
+  const dirty = roomDirty || links.call_url !== (league.call_url ?? null);
+  const wrong = link => !!link && !link.startsWith('https://');
   return (
     <Sheet title="Annonces" onClose={onClose}>
       <h2>Annonces</h2>
-      <p className="sheet__text">Un message par jour entre 9 h et 18 h 30, le reste dans son fil, et le récap du vendredi à 16 h. Uniquement les parties entre membres de la ligue.</p>
+      <p className="sheet__text">Un message par jour entre 9 h et 18 h 30, le reste dans son fil, et le récap du vendredi à 16 h. Uniquement les parties entre membres de la ligue.</p>
       <label className="field"><span>Adresse du salon</span>
         <input type="url" value={url} maxLength={500} placeholder="https://chat.googleapis.com/v1/spaces/…" onChange={e => { setUrl(e.target.value); setSaved(null); }} />
-        <small>{wrong ? 'L’adresse doit commencer par https://' : 'Un webhook Google Chat ou Discord. Vide : pas d’annonce.'}</small></label>
+        <small>{wrong(links.webhook_url) ? 'L’adresse doit commencer par https://' : 'Un webhook Google Chat ou Discord. Vide : pas d’annonce.'}</small></label>
+      <label className="field"><span>Lien d’appel</span>
+        <input type="url" value={call} maxLength={500} placeholder="https://meet.google.com/…" onChange={e => { setCall(e.target.value); setSaved(null); }} />
+        <small>{wrong(links.call_url) ? 'Le lien doit commencer par https://' : 'Un Google Meet, toujours le même. Quand une partie à distance se lance, le salon reçoit un bouton pour le rejoindre.'}</small></label>
       {error && <p className="fail">{error}</p>}{saved && <p className="done">{saved}</p>}
-      <button type="button" className="go" disabled={busy || !dirty || wrong} onClick={async () => { if (await run(() => onSave(clean || null))) setSaved('C’est enregistré.'); }}>Enregistrer</button>
-      <button type="button" className="go go--calm" disabled={busy || !league.webhook_url || dirty} onClick={async () => { if (await run(() => api.testLeagueWebhook(token, league.id))) setSaved('Message envoyé. Regarde le salon.'); }}>Envoyer un essai</button>
+      <button type="button" className="go" disabled={busy || !dirty || wrong(links.webhook_url) || wrong(links.call_url)} onClick={async () => { if (await run(() => onSave(links))) setSaved('C’est enregistré.'); }}>Enregistrer</button>
+      <button type="button" className="go go--calm" disabled={busy || !league.webhook_url || roomDirty} onClick={async () => { if (await run(() => api.testLeagueWebhook(token, league.id))) setSaved('Message envoyé. Regarde le salon.'); }}>Envoyer un essai</button>
     </Sheet>
   );
 }

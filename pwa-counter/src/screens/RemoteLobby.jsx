@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import Fit from '../../../shared/ui/Fit.jsx';
 import { apiGet } from '../api/client.js';
 import FighterCard from '../components/FighterCard.jsx';
 import { connectLive } from '../live.js';
@@ -138,10 +139,10 @@ export default function RemoteLobby() {
       <header>
         <button className="lobby__back" aria-label="Retour" onClick={() => navigate('/')}>←</button>
         <p>{MODE_LABEL[options.mode]} à distance</p>
-        <h1>{!free.length ? 'Complet' : !seated ? 'Qui joue ici ?' : `On attend ${waiting.length > 1 ? `${waiting.length} joueurs` : waiting.map(label)}`}</h1>
+        <h1>{!free.length ? 'Complet' : !seated ? 'Qui joue ici ?' : waiting.length > 1 ? `Il en manque ${waiting.length}` : <Fit>{`On attend ${label(waiting[0] ?? '')}`}</Fit>}</h1>
         <p>
           {!free.length ? 'Tout le monde a déjà sa place dans cette partie.'
-            : !seated ? 'Touche ceux qui jouent sur ce téléphone. Entre eux, le tour passe tout seul.'
+            : !seated ? 'Touche ceux qui jouent sur cet écran. Les autres rejoignent avec le lien.'
               : 'La partie commence toute seule dès que tout le monde est là.'}
         </p>
       </header>
@@ -150,7 +151,7 @@ export default function RemoteLobby() {
         {players.map((p, i) => {
           const away = taken.includes(p);
           const on = seated ? here.includes(p) : chosen.includes(p);
-          const status = mine.includes(p) ? 'Sur ce téléphone' : away ? 'Sur un autre téléphone' : seated ? 'Pas encore là' : null;
+          const status = mine.includes(p) ? 'Sur cet écran' : away ? 'Sur un autre écran' : seated ? 'Pas encore là' : null;
           return (
             <li key={p} className={away && !seated ? 'lobby__away' : undefined}>
               <FighterCard

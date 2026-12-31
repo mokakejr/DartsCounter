@@ -22,7 +22,7 @@ const OPTION_NAME = { start: 'Départ', variant: 'Variante' };
 const RANKED = [{ id: false, label: 'Classé' }, { id: true, label: 'Amical' }];
 const WHERE = [
   { id: false, label: 'Même écran' },
-  { id: true, label: 'À distance', hint: 'Chacun sur son téléphone, ou à plusieurs sur le même. Tu envoies un lien juste après.' },
+  { id: true, label: 'À distance', hint: 'Chacun chez soi, ou à plusieurs sur le même écran. Tu envoies un lien juste après.' },
 ];
 
 export default function PlaySetup() {

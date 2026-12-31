@@ -108,7 +108,7 @@ function Current({ league }) {
         canRemove={isAdmin && sheet.member.id !== me.id && sheet.member.id !== league.owner_id && (isOwner || sheet.member.role !== 'admin')}
         onRole={role => setRole(league.id, sheet.member.id, role)} onRemove={() => removeMember(league.id, sheet.member.id)} />}
       {sheet === 'add' && <AddSheet onClose={close} onAdd={name => addMember(league.id, name)} former={former.map(m => m.name)} candidates={(everyone ?? []).map(p => p.name).filter(n => !known.has(n))} />}
-      {sheet === 'news' && <NewsSheet league={league} token={token} onClose={close} onSave={url => setWebhook(league.id, url)} />}
+      {sheet === 'news' && <NewsSheet league={league} token={token} onClose={close} onSave={links => setWebhook(league.id, links)} />}
       {sheet === 'edit' && <LeagueForm league={league} onClose={close} onSave={fields => api.updateLeague(token, league.id, fields).then(refresh)} />}
       <ConfirmModal open={sheet === 'leave'} danger busy={busy} onCancel={close} onConfirm={leave}
         title={isOwner ? `Supprimer ${league.name}\u00a0?` : `Quitter ${league.name}\u00a0?`} confirmLabel={isOwner ? 'Supprimer la ligue' : 'Quitter'}

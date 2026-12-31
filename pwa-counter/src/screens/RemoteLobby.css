@@ -17,7 +17,7 @@
 @media (min-width: 768px) and (min-height: 600px) {
   .lobby { --card-h: clamp(200px, calc((100svh - 500px) / 2), 300px); --name: 46px; --tick: 42px; gap: var(--sp-5); padding: var(--sp-5) var(--sp-6); }
   .lobby h1 { font-size: 72px; }
-  .lobby header p { font-size: var(--fs-lg); }
+  .lobby header p { max-width: none; font-size: var(--fs-lg); }
   .lobby__cards, .lobby__cards--many { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-4) var(--sp-3); }
   .lobby__cards--many { --card-h: clamp(180px, calc((100svh - 500px) / 2), 236px); --name: 38px; --tick: 38px; }
   .lobby__cards small { font-size: var(--fs-md); }

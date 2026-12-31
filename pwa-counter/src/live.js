@@ -21,6 +21,7 @@ export async function createLiveMatch({ mode, players, variant = null, remote = 
   }
 }
 
+const HEARTBEAT_MS = 8000;
 const PROBE_MS = 3000; // sans réponse d'ici là, la connexion est morte
 
 /**
@@ -42,6 +43,7 @@ export function connectLive(matchId, { role, names, keep = false, onEvent, onClo
     clearTimeout(retry);
     if (closed) return;
     const query = new URLSearchParams([['role', role], ['v', '2'], ...names().map(n => ['name', n])]);
+    socket?.close();
     let ws;
     try { ws = new WebSocket(`${WS_URL}/ws/live/${matchId}?${query}`); } catch { return; }
     socket = ws;
@@ -52,6 +54,7 @@ export function connectLive(matchId, { role, names, keep = false, onEvent, onClo
     };
     ws.onmessage = (e) => {
       clearTimeout(probe);
+      onStatus?.(true);
       try { onEvent?.(JSON.parse(e.data)); } catch { /* frame illisible */ }
     };
     ws.onclose = (e) => {
@@ -77,14 +80,19 @@ export function connectLive(matchId, { role, names, keep = false, onEvent, onClo
   function wake() {
     if (closed || document.visibilityState === 'hidden') return;
     if (socket?.readyState !== WebSocket.OPEN) { retries = 0; open(); return; }
-    // Une TABLE sans état : le serveur répond par la sienne (voir useTable).
-    socket.send(JSON.stringify({ event: 'TABLE' }));
+    socket.send(JSON.stringify({ event: 'PING' }));
     clearTimeout(probe);
-    probe = setTimeout(() => { socket?.close(); open(); }, PROBE_MS);
+    probe = setTimeout(() => { onStatus?.(false); open(); }, PROBE_MS);
   }
+
+  // Un réseau qui lâche ne ferme pas la connexion : sans question posée de temps
+  // en temps, on attendrait un tour qui n'arrivera jamais.
+  const heartbeat = keep && setInterval(() => { if (socket?.readyState === WebSocket.OPEN) wake(); }, HEARTBEAT_MS);
+  const lost = () => onStatus?.(false);
 
   open();
   if (keep) {
+    window.addEventListener('offline', lost);
     document.addEventListener('visibilitychange', wake);
     window.addEventListener('online', wake);
   }
@@ -102,6 +110,8 @@ export function connectLive(matchId, { role, names, keep = false, onEvent, onClo
       clearTimeout(probe);
       document.removeEventListener('visibilitychange', wake);
       window.removeEventListener('online', wake);
+      window.removeEventListener('offline', lost);
+      clearInterval(heartbeat);
       socket?.close();
     },
   };

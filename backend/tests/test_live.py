@@ -233,6 +233,10 @@ def test_two_phones_share_one_table_and_anyone_can_undo():
             got = _next(leo, "TABLE")
             assert got["reset"] is True and (got["id"], got["steps"]) == ("c", [{"n": 0}])
 
+            # Un téléphone qui doute de son réseau demande si la ligne tient.
+            leo.send_json({"event": "PING"})
+            assert _next(leo, "PING")
+
 
 def test_a_phone_that_comes_back_finds_its_seat_and_the_table():
     with TestClient(app) as client:

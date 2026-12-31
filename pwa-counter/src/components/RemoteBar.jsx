@@ -22,20 +22,21 @@ export default function RemoteBar({ remote, players, current, isMine, mine, away
     <div className={`rbar${other ? '' : ' rbar--mine'}`} style={{ '--seat': `var(--seat-${(seat % 8) + 1})` }} role="status">
       <Face fighter={fighters?.[who] ?? FIGHTERS[seat % FIGHTERS.length]} seat={seat} />
       <Fit className="rbar__text">{text}</Fit>
-      {other && !alone && <button onClick={() => onCover(who)}>Jouer à sa place</button>}
+            {other && online && !alone && <button onClick={() => onCover(who)}>Jouer à sa place</button>}
     </div>
   );
 }
 
-/** La fléchette qui gagne : une partie ne s'enregistre jamais sur une erreur de doigt. */
-export function WinCheck({ winner, mine, onConfirm, onUndo }) {
+/** La fléchette qui gagne : une partie ne s'enregistre jamais sur une erreur de
+ *  doigt. Celui qui vient de lancer valide, ou n'importe qui s'il est parti. */
+export function WinCheck({ winner, bar, onConfirm, onUndo }) {
   return (
     <div className="wcheck" role="dialog" aria-modal="true" aria-label="Fin de partie">
       <Fit className="wcheck__name">{pseudo(winner)}</Fit>
       <p>gagne la partie</p>
-      {mine
+      {bar.isMine(bar.current) || bar.away.includes(bar.current)
         ? <button className="wcheck__ok" onClick={onConfirm}>C’est ça</button>
-        : <p className="wcheck__wait">Le téléphone qui a lancé valide.</p>}
+        : <p className="wcheck__wait">Validation sur l’autre écran</p>}
       <button className="wcheck__undo" onClick={onUndo}>Annuler la fléchette</button>
     </div>
   );

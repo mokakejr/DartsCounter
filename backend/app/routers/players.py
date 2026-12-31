@@ -140,13 +140,14 @@ async def get_player_elo_extremes(
 async def get_profile(
     name: str,
     league_id: uuid.UUID | None = Query(default=None),
+    month: str | None = Query(default=None, pattern=r"^\d{4}-\d{2}$"),
     session: AsyncSession = Depends(get_db),
 ) -> ProfileRead:
-    """Toute la page d'un joueur en un appel."""
+    """Toute la page d'un joueur en un appel. `month` : ses chiffres de ce mois-là."""
     player = await players_service.get_by_name(session, name)
     if player is None:
         raise HTTPException(404, "Player not found")
-    return await player_profile(session, player, league_id)
+    return await player_profile(session, player, league_id, month)
 
 
 @router.post("/players/ping", status_code=202)

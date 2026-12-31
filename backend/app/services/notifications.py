@@ -26,7 +26,6 @@ from app.core.db import async_session
 from app.models import League, LeagueMember, Player, Season, Tournament, TournamentEntry
 from app.models.game import SOLO_MODES
 from app.models.season import SeasonStanding
-from app.models.tournament import GOAL_FEWEST_DARTS
 from app.schemas.game import GameRead
 from app.services import achievements as achievements_service
 from app.services import games as games_service
@@ -389,17 +388,16 @@ async def _challenge_news(session: AsyncSession, room: Room, now: datetime) -> N
             .options(selectinload(Tournament.entries).selectinload(TournamentEntry.player))
         )
     ).scalars().all()
-    from app.services.tournaments import _leaderboard
+    from app.services.tournaments import _leaderboard, rules_of, worth
 
     for t in challenges:
         entries = [e for e in t.entries if e.player.name in room.members]
         ranked = [e for e in _leaderboard(t) if e in entries]
-        unit = "fléchettes" if t.goal == GOAL_FEWEST_DARTS else "points"
         if t.ends_at <= now:
             if ranked and await claim(f"challenge:{t.id}:podium", days=60):
                 first = _who(room, ranked[0].player.name)
                 await room.send(
-                    f"{t.title} est fini. {first.name} gagne avec {ranked[0].best_value} {unit}.",
+                    f"{t.title} est fini. {first.name} gagne avec {worth(t, ranked[0].best_value)}.",
                     await publish(draw.podium, f"{first.name} gagne", [(_who(room, e.player.name), e.best_value) for e in ranked[:3]]),
                     ("Voir le classement", _site("/tournois")), day=now.date(),
                 )  # fmt: skip
@@ -407,7 +405,7 @@ async def _challenge_news(session: AsyncSession, room: Room, now: datetime) -> N
         closing = datetime.combine(now.date() + timedelta(days=1), rooms.OPENS, PARIS)
         if t.ends_at <= closing and t.starts_at.astimezone(PARIS).date() < now.date():
             if await claim(f"challenge:{t.id}:last", days=60):
-                lead = f"{_who(room, ranked[0].player.name).name} mène avec {ranked[0].best_value} {unit}." if ranked else None
+                lead = f"{_who(room, ranked[0].player.name).name} mène avec {worth(t, ranked[0].best_value)}." if ranked else None
                 waiting = [_who(room, e.player.name) for e in entries if e.tickets_used < t.max_tickets]
                 await room.send(
                     f"Dernier jour pour {t.title}.", await publish(draw.challenge_last_day, t.title, lead, waiting),
@@ -417,15 +415,9 @@ async def _challenge_news(session: AsyncSession, room: Room, now: datetime) -> N
             days = max(1, round((t.ends_at - t.starts_at) / timedelta(days=1)))
             await room.send(
                 f"Nouveau challenge : {t.title}.",
-                await publish(draw.challenge_open, t.title, _rule(t), f"{days} jour{'s' * (days > 1)}", t.max_tickets),
+                await publish(draw.challenge_open, t.title, rules_of(t)["text"], f"{days} jour{'s' * (days > 1)}", t.max_tickets),
                 ("Voir le challenge", _site("/tournois")), day=now.date(),
             )  # fmt: skip
-
-
-def _rule(t: Tournament) -> str:
-    if t.mode == "FiftyOne":
-        return "Finir un 51 avec le moins de fléchettes possible."
-    return f"{mode_label(t.mode)} : {'le moins de fléchettes' if t.goal == GOAL_FEWEST_DARTS else 'le plus de points'} possible."
 
 
 async def _champion_news(session: AsyncSession, room: Room, now: datetime) -> None:

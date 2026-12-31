@@ -1,0 +1,116 @@
+/* Un challenge : la couleur de son univers partout, ce qu'il faut viser en très grand. */
+.chal { overflow-x: clip; min-height: 100svh; display: flex; flex-direction: column; gap: var(--sp-3); padding: calc(var(--sp-3) + env(safe-area-inset-top)) var(--sp-4) calc(var(--sp-4) + env(safe-area-inset-bottom)); }
+.chal button { cursor: pointer; touch-action: manipulation; }
+.chal b { font-family: var(--font-display); font-weight: 400; text-transform: uppercase; }
+
+.chal__top { display: flex; align-items: center; gap: var(--sp-3); min-height: var(--tap-min); }
+.chal__top h1 { flex: 1; min-width: 0; font: 400 28px/1.15 var(--font-display); text-transform: uppercase; }
+.chal__top p { display: flex; align-items: baseline; gap: 7px; font-size: var(--fs-md); color: var(--u-soft); }
+.chal__top p b { font-size: 28px; line-height: 1; color: var(--u-text); }
+.chal__back { flex: none; width: var(--tap-min); height: var(--tap-min); border: none; border-radius: 50%; background: color-mix(in srgb, var(--u-text) 12%, transparent); color: var(--u-text); font: inherit; font-size: 20px; }
+
+.chal__goal { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--sp-3); }
+.chal__goal span { font-size: var(--fs-lg); font-weight: 600; color: var(--u-soft); }
+.chal__big { display: grid; }
+.chal__big b { font-size: 92px; line-height: 0.98; color: var(--u-accent); animation: chal-in 0.22s var(--ease-out); }
+.chal__count { display: grid; justify-items: end; text-align: right; }
+.chal__count b { font-size: 44px; line-height: 1.05; }
+@keyframes chal-in { from { transform: translateY(10px); opacity: 0; } }
+[data-reduce-animations] .chal__big b { animation: none; }
+
+/* Les numéros du challenge : fermés, passés, en cours. */
+.chal__marks { display: flex; gap: 6px; list-style: none; }
+.chal__marks li { flex: 1; display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 40px; padding: 7px 0; border-radius: 12px; background: color-mix(in srgb, var(--u-text) 10%, transparent); font: 400 19px/1 var(--font-display); text-transform: uppercase; }
+.chal__marks .cmark { --mark: 26px; --mark-on: var(--u-accent); --mark-off: color-mix(in srgb, var(--u-text) 24%, transparent); --mark-check: var(--u-ink); }
+.chal__marks--small { display: grid; grid-template-columns: repeat(11, 1fr); gap: 4px; }
+.chal__marks--small li { min-height: 28px; padding: 0; border-radius: 9px; font-size: 14px; }
+.chal__marks .is-done { background: color-mix(in srgb, var(--u-accent) 26%, transparent); }
+.chal__marks--small .is-done, .chal__marks--line .is-done { background: var(--u-accent); color: var(--u-ink); }
+.chal__marks .is-now { box-shadow: 0 0 0 2.5px var(--u-text); }
+.chal__marks .is-lost { opacity: 0.4; text-decoration: line-through; }
+
+.chal .svgboard { flex: none; width: min(100%, 45svh); margin-block: auto; }
+.chal .svgboard__glow:not(.svgboard__glow--picked) { --glow: var(--u-accent); }
+
+.chal__turn { display: flex; align-items: center; gap: var(--sp-3); min-height: 48px; }
+.chal__turn ol { display: flex; gap: 6px; list-style: none; }
+.chal__turn li { display: grid; place-items: center; width: 56px; height: 46px; border-radius: 12px; background: color-mix(in srgb, var(--u-text) 9%, transparent); font: 400 20px/1 var(--font-display); }
+.chal__turn .is-in { background: color-mix(in srgb, var(--u-text) 24%, transparent); }
+.chal__turn .is-past { opacity: 0.55; }
+.chal__turn p { flex: 1; font: 400 28px/1.1 var(--font-display); text-align: right; text-transform: uppercase; white-space: pre-wrap; color: var(--u-soft); }
+.chal__turn p.is-good { color: var(--u-accent); }
+
+.chal__keys { display: grid; grid-template-columns: 1fr 1.6fr; gap: var(--sp-2); }
+.chal__undo { min-height: 64px; border: none; border-radius: 20px; background: color-mix(in srgb, var(--u-text) 12%, transparent); color: var(--u-text); font: 600 var(--fs-lg)/1.2 var(--font-body); }
+.chal__undo:disabled { opacity: 0.4; }
+
+/* La fin : le résultat, puis la place. */
+.chal__result { position: relative; flex: 1; min-height: 390px; overflow: hidden; isolation: isolate; margin-inline: calc(var(--sp-4) * -1); }
+/* Le perso au-dessus de son résultat : le chiffre ne monte jamais jusqu'au visage. */
+.chal__result { --body: 150px; }
+.chal__result img { position: absolute; z-index: -1; left: 50%; bottom: var(--body); height: calc(100% - var(--body) + 20px); max-width: none; transform: translateX(-46%); mask-image: linear-gradient(to top, transparent 4%, black 44%); }
+.chal__result div { position: absolute; inset: auto var(--sp-4) 0; display: grid; justify-items: start; }
+.chal__result p { font-size: var(--fs-xl); font-weight: 600; }
+.chal__result b { font-size: 140px; line-height: 0.96; color: var(--u-accent); }
+.chal__result .chal__verdict { margin-top: var(--sp-2); font-size: var(--fs-lg); font-weight: 400; color: var(--u-soft); }
+.chal__ranking { display: grid; gap: 6px; list-style: none; }
+.chal__ranking li { display: flex; align-items: center; gap: var(--sp-3); min-height: 48px; padding: 0 var(--sp-4); border-radius: 14px; background: color-mix(in srgb, var(--u-text) 10%, transparent); font: 400 22px/1 var(--font-display); text-transform: uppercase; }
+.chal__ranking .is-me { background: var(--u-accent); color: var(--u-ink); }
+.chal__who { flex: 1; }
+.chal__end { display: grid; gap: var(--sp-2); }
+.chal__end p { font-size: var(--fs-md); color: var(--u-soft); }
+.chal__end small { display: block; font: 600 var(--fs-md)/1.2 var(--font-body); text-transform: none; }
+
+@media (max-height: 720px) and (max-width: 767px) {
+  .chal { gap: var(--sp-2); padding-bottom: calc(var(--sp-3) + env(safe-area-inset-bottom)); }
+  .chal__big b { font-size: 66px; }
+  .chal .svgboard { width: min(100%, 42svh); }
+  .chal__undo, .chal .u-go { min-height: 56px; }
+  .chal__result { --body: 122px; min-height: 280px; }
+  .chal__result b { font-size: 108px; }
+  .chal__ranking li:nth-child(3):not(:last-child) { display: none; } /* la place manque : les deux premiers, et moi */
+}
+
+@media (min-width: 768px) and (min-height: 600px) {
+  .chal { gap: var(--sp-4); padding: var(--sp-5); }
+  .chal__top h1 { font-size: 44px; }
+  .chal__top p { font-size: var(--fs-lg); }
+  .chal__top p b { font-size: 44px; }
+  .chal__back { width: 60px; height: 60px; font-size: 24px; }
+  .chal__goal span { font-size: 24px; }
+  .chal__big b { font-size: 124px; }
+  .chal__count b { font-size: 72px; }
+  .chal__marks { gap: var(--sp-2); }
+  .chal__marks li { min-height: 52px; font-size: 28px; border-radius: 16px; }
+  .chal__marks .cmark { --mark: 40px; }
+  .chal__marks--small li { min-height: 44px; font-size: 22px; }
+  .chal .svgboard { width: min(100%, 41svh); }
+  .chal__turn li { width: 92px; height: 72px; border-radius: 18px; font-size: 32px; }
+  .chal__turn p { font-size: 44px; }
+  .chal__undo, .chal .u-go { min-height: 80px; font-size: 24px; }
+  .chal .u-go { font-size: 34px; }
+  .chal__result { margin-inline: calc(var(--sp-5) * -1); }
+  .chal__result img { left: auto; right: var(--sp-5); bottom: 0; height: 100%; transform: none; }
+  .chal__result div { inset: auto var(--sp-5) 0; }
+  .chal__result b { font-size: 200px; }
+  .chal__ranking li { min-height: 60px; font-size: 28px; }
+}
+/* Tablette couchée : la cible à gauche, tout le reste à droite. */
+@media (min-width: 1024px) and (min-height: 600px) and (orientation: landscape) {
+  .chal { height: 100svh; display: grid; grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr auto auto; column-gap: var(--sp-5); }
+  .chal > * { grid-column: 2; }
+  .chal > .svgboard { grid-area: 1 / 1 / -1 / 2; align-self: center; justify-self: center; width: min(100%, 100svh - 48px); margin: 0; }
+  .chal__marks { gap: 6px; }
+  .chal__marks:not(.chal__marks--small) li { font-size: 22px; }
+  .chal__turn { grid-row: 5; }
+  .chal__keys { grid-row: 6; }
+  .chal__big b { font-size: 150px; }
+  .chal__count b { font-size: 58px; }
+  .chal__result { --body: 210px; }
+  .chal--over .chal__result img { left: 50%; right: auto; bottom: var(--body); height: calc(100% - var(--body) + 20px); transform: translateX(-46%); }
+  .chal--over { grid-template-rows: auto 1fr auto; }
+  .chal--over .chal__top { grid-area: 1 / 1; }
+  .chal--over .chal__result { grid-area: 2 / 1 / 4 / 2; margin: 0 0 0 calc(var(--sp-5) * -1); }
+  .chal--over .chal__ranking { grid-row: 2; align-self: end; }
+  .chal--over .chal__end { grid-row: 3; }
+}

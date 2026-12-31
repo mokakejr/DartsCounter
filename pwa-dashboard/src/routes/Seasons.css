@@ -2,13 +2,13 @@
 .seasons > p, .guide > p { margin-bottom: 8px; font-size: 17px; line-height: 1.45; color: var(--muted-2); }
 .season { display: grid; gap: 10px; margin-bottom: 18px; }
 .season__champion { --ground: color-mix(in srgb, var(--seat) 30%, var(--bg)); position: relative; overflow: hidden; isolation: isolate; height: 220px; border-radius: 20px; background: radial-gradient(110% 90% at 100% 0%, color-mix(in srgb, var(--seat) 84%, var(--bg)), transparent 78%), var(--ground); }
-.season__champion img { position: absolute; top: -20px; right: -30px; height: 320px; }
+.season__champion img { position: absolute; top: -20px; right: -58px; height: 320px; }
 .season__champion::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to right, var(--ground) 26%, transparent 66%); }
-.season__champion div { position: absolute; z-index: 1; inset: auto 40% 14px 16px; }
+.season__champion div { position: absolute; z-index: 1; inset: auto 48% 14px 16px; }
 .season__champion b { display: block; font-size: 58px; line-height: 1.08; }
 .season__champion span:not(.fit) { font-size: 17px; font-weight: 600; }
 .season__none { padding: 0 8px 10px; color: var(--ck-soft); }
-.season__wins { display: none; }
+.season__wide { display: none; }
 .season__more { margin-top: 6px; background: var(--ck-row); color: var(--ck-text); }
 
 @media (min-width: 1024px) {
@@ -20,8 +20,13 @@
   .season__champion::after { background: linear-gradient(to top, var(--ground) 22%, transparent 52%); }
   .season__champion div { inset: auto 24px 20px; }
   .season__champion b { font-size: 96px; }
-  .season__wins { display: inline; }
-  .season__wins:not(:first-child) { margin-left: 8px; }
+  .season__wide { display: inline; }
+  .season__phone { display: none; }
+  .season__pct { display: grid; flex: none; justify-items: end; }
+  .season__pct b { font-size: 30px; line-height: 1.1; white-space: nowrap; }
+  .season__pct small { font-size: 14px; color: var(--ck-soft); }
+  .season__board .board__elo { min-width: 142px; text-align: right; }
+  .season__wins { margin-left: 8px; }
   .season__board .board__head { display: flex; }
   .season__board .board__row { display: flex; }
 }

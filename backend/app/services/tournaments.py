@@ -14,8 +14,9 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.models import LeagueEvent, Player, Tournament, TournamentEntry
+from app.models import LeagueEvent, LeagueMember, Player, Tournament, TournamentEntry
 from app.models.tournament import GOAL_FEWEST_DARTS
+from app.schemas.challenge import SPRINT_51
 from app.services.players import image_url
 
 logger = logging.getLogger(__name__)
@@ -52,6 +53,22 @@ def _leaderboard(t: Tournament) -> list[TournamentEntry]:
     return scored
 
 
+def rules_of(t: Tournament) -> dict:
+    return t.rules or SPRINT_51
+
+
+def unit_of(t: Tournament) -> str:
+    """Ce que compte le classement : « 14 fléchettes », « 7 tours », « 96 points »."""
+    if t.goal == GOAL_FEWEST_DARTS:
+        return "fléchettes"
+    return "tours" if rules_of(t).get("miss") == "out" else "points"
+
+
+def worth(t: Tournament, value: int) -> str:
+    unit = unit_of(t)
+    return f"{value} {unit if value > 1 else unit[:-1]}"
+
+
 def to_dict(t: Tournament) -> dict:
     ranked = _leaderboard(t)
     rank_of = {e.player_id: i + 1 for i, e in enumerate(ranked)}
@@ -61,6 +78,8 @@ def to_dict(t: Tournament) -> dict:
         "title": t.title,
         "mode": t.mode,
         "goal": t.goal,
+        "rules": rules_of(t),
+        "unit": unit_of(t),
         "starts_at": t.starts_at,
         "ends_at": t.ends_at,
         "max_tickets": t.max_tickets,
@@ -103,6 +122,24 @@ async def list_for_league(session: AsyncSession, league_id: uuid.UUID) -> list[T
     return list((await session.execute(stmt)).scalars().all())
 
 
+async def live_for(session: AsyncSession, names: list[str]) -> list[Tournament]:
+    """Les challenges ouverts dans les ligues d'au moins un de ces joueurs."""
+    now = _now()
+    leagues = select(LeagueMember.league_id).join(Player).where(Player.name.in_(names))
+    stmt = (
+        select(Tournament)
+        .where(Tournament.league_id.in_(leagues), Tournament.starts_at <= now, Tournament.ends_at >= now)
+        .options(_LOADED)
+        .order_by(Tournament.ends_at)
+    )
+    return list((await session.execute(stmt)).scalars().all())
+
+
+async def is_member(session: AsyncSession, t: Tournament, player: Player) -> bool:
+    stmt = select(LeagueMember).where(LeagueMember.league_id == t.league_id, LeagueMember.player_id == player.id)
+    return (await session.execute(stmt)).first() is not None
+
+
 async def create(
     session: AsyncSession,
     league_id: uuid.UUID,
@@ -113,12 +150,14 @@ async def create(
     ends_at: datetime,
     created_by: uuid.UUID | None,
     max_tickets: int = 3,
+    rules: dict | None = None,
 ) -> Tournament:
     t = Tournament(
         league_id=league_id,
         title=title.strip(),
         mode=mode,
         goal=goal,
+        rules=rules,
         starts_at=starts_at,
         ends_at=ends_at,
         max_tickets=max_tickets,
@@ -185,15 +224,14 @@ async def run_tournament_jobs(session: AsyncSession) -> None:
         t.closed_announced = True
         ranked = _leaderboard(t)
         if ranked:
-            podium = " · ".join(
-                f"{['🥇', '🥈', '🥉'][i]} {e.player.display_name or e.player.name}" for i, e in enumerate(ranked[:3])
-            )
+            first, *others = [e.player.display_name or e.player.name for e in ranked[:3]]
+            behind = f", devant {' et '.join(others)}" if others else ""
             session.add(
                 LeagueEvent(
                     league_id=t.league_id,
                     event_type="TOURNAMENT_END",
                     actor_id=ranked[0].player_id,
-                    story_text=f"{t.title} est terminé ! {podium}",
+                    story_text=f"{t.title} est fini. {first} gagne avec {worth(t, ranked[0].best_value)}{behind}.",
                 )
             )
     await session.commit()

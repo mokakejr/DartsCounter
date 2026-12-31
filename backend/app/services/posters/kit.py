@@ -147,6 +147,18 @@ def text(value, x: float, y: float, size: float, *, kind: str = "anton", fill: s
     )
 
 
+def wrap(value: str, size: float, fit: float, kind: str = "inter") -> list[str]:
+    """Le texte sur plusieurs lignes, sans dépasser `fit` de large."""
+    lines = [""]
+    for word in value.split():
+        longer = f"{lines[-1]} {word}".strip()
+        if lines[-1] and width_of(longer, size, kind) > fit:
+            lines.append(word)
+        else:
+            lines[-1] = longer
+    return lines
+
+
 def number(n: int) -> str:
     return f"{n:,}".replace(",", "\u202f")
 

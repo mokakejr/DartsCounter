@@ -236,9 +236,10 @@ async def league_overview(
 
     # Une partie de la ligue se joue entre ses membres : un seul joueur de
     # l'extérieur et elle n'en est pas une (même règle que l'Elo et les annonces).
+    # Les essais d'un challenge ont leur page : dix joueurs, trois essais, ils noieraient les autres.
     shown = [
         g for g in everything
-        if g.players and (not league_ids or any(r.issuperset(g.players) for r in rosters))
+        if g.players and g.mode != "Challenge" and (not league_ids or any(r.issuperset(g.players) for r in rosters))
     ]
     modes = Counter(elo_scope_for(g.mode) for g in shown if g.counts)
     if mode is not None:
@@ -276,8 +277,12 @@ def _tightest(games: list[_Played], members: set, names: dict) -> DuelRead | Non
     return DuelRead(a=names[a], b=names[b], a_wins=wa, b_wins=wb, games=n)
 
 
+def _month(when: datetime) -> str:
+    return paris_date(when).isoformat()[:7]
+
+
 async def player_profile(
-    session: AsyncSession, player: Player, league_id: uuid.UUID | None = None
+    session: AsyncSession, player: Player, league_id: uuid.UUID | None = None, month: str | None = None
 ) -> ProfileRead:
     config = await get_engine_config(session)
     min_games = (await get_settings_row(session)).min_ranked_games
@@ -288,30 +293,36 @@ async def player_profile(
     me = next(r for r in board if r.id == player.id)
 
     everything = [g for g in await _games(session) if player.id in g.players]
-    counted = [g for g in everything if g.counts]
-    streak, best = _streaks([g.winner == player.id for g in counted])
+    months = list(dict.fromkeys(_month(g.date) for g in reversed(everything)))
+    month = month if month in months else None
+    streak, _ = _streaks([g.winner == player.id for g in everything if g.counts])  # en cours, quel que soit le mois
+    during = [g for g in everything if month is None or _month(g.date) == month]
+    counted = [g for g in during if g.counts]
+    _, best = _streaks([g.winner == player.id for g in counted])
     names = dict((await session.execute(select(Player.id, Player.name))).all())
 
     rows = [r for r in await _elo_rows(session, GLOBAL_SCOPE) if r.player_id == player.id]
     gains = {(r.game_id, r.player_id): r.delta for r in rows}
-    ratings = dict((
-        await session.execute(
+    ratings: dict[str, float] = {}
+    if month is None:
+        rows_now = await session.execute(
             select(PlayerRating.scope, PlayerRating.rating).where(PlayerRating.player_id == player.id)
         )
-    ).all())
+        ratings = {scope: rating for scope, rating in rows_now}
+    curve = [r.elo_after for r in rows if month is None or _month(r.date) == month]
 
     per_mode: dict[str, list[int]] = defaultdict(lambda: [0, 0])
     for g in counted:
         tally = per_mode[elo_scope_for(g.mode)]
         tally[0] += 1
         tally[1] += g.winner == player.id
-    modes = [
-        ModeStatsRead(
-            mode=m, games=n, wins=w, elo=ratings.get(m, config.starting_rating),
-            rank=rank_progress(ratings.get(m, config.starting_rating), config),
-        )
-        for m, (n, w) in per_mode.items()
-    ]
+    modes = []
+    for m, (n, w) in per_mode.items():
+        elo = ratings.get(m, config.starting_rating)
+        if month is not None:  # la cote à la fin de ce mois-là
+            then = [r.elo_after for r in await _elo_rows(session, m) if r.player_id == player.id and _month(r.date) == month]
+            elo = then[-1] if then else None
+        modes.append(ModeStatsRead(mode=m, games=n, wins=w, elo=elo, rank=None if elo is None else rank_progress(elo, config)))
 
     against: dict[uuid.UUID, list[int]] = defaultdict(lambda: [0, 0, 0])
     for g in counted:
@@ -324,18 +335,18 @@ async def player_profile(
 
     days = Counter(paris_date(g.date) for g in everything)
     weekdays = Counter(d.weekday() for d in days.elements())
-    seconds = sum(g.duration for g in everything)
+    seconds = sum(g.duration for g in during)
     fighters = dict((await session.execute(select(Player.name, Player.fighter))).all())
     return ProfileRead(
         player=player_to_read(player), level=(await _levels(session)).get(player.name) or _level(level_for_xp(0)),
         min_games=min_games, tiers=tier_floors(config),
         position=placed.index(player.id) + 1 if player.id in placed else None,
         season_games=me.games, elo=me.elo, rank=rank_progress(me.elo, config),
-        record=max([me.elo, *(r.elo_after for r in rows)]),
+        record=max(curve, default=me.elo) if month else max([me.elo, *curve]),
         games=len(counted), wins=sum(g.winner == player.id for g in counted),
-        win_streak=streak, best_win_streak=best, games_total=len(everything), seconds=seconds,
-        curve=_thin([r.elo_after for r in rows]),
-        modes=sorted(modes, key=lambda m: -m.elo),
+        win_streak=streak, best_win_streak=best, games_total=len(during), seconds=seconds,
+        curve=_thin(curve), months=months, month=month,
+        modes=sorted(modes, key=lambda m: (-(m.elo or 0), -m.games)),
         duels=[
             DuelRead(a=player.name, b=names[o], a_wins=w, b_wins=lost, games=n, b_fighter=fighters[names[o]])
             for o, (w, lost, n) in sorted(against.items(), key=lambda kv: -kv[1][2])

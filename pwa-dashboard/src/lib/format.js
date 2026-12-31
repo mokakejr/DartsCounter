@@ -16,6 +16,9 @@ export function dayOf(date) {
   return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year }).replaceAll(' ', '\u00a0');
 }
 
+/** « 2026-12 » → « décembre 2026 », ou « décembre » avec `short`. */
+export const monthName = (month, short) => new Date(`${month}-15`).toLocaleDateString('fr-FR', { month: 'long', year: short ? undefined : 'numeric' });
+
 /** 30859 s → « 8 h 34 ». */
 export function hours(seconds) {
   const min = Math.round(seconds / 60);

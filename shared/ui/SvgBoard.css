@@ -21,6 +21,7 @@
 
 /* Assombrissement hors-cible (flow Shanghai, Epic 4.3) */
 .svgboard__sector--dim { opacity: 0.3; pointer-events: none; }
+.svgboard__sector--live { pointer-events: auto; }
 
 /* Cible du round en rouge fluo pulsant. Lueur en tracés superposés et non en
    `filter` : Safari (iPhone, iPad) l'ignore à l'intérieur d'un SVG. */

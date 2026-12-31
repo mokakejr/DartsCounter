@@ -34,6 +34,7 @@ MODE_LABELS = {
     "301": "301",
     "501": "501",
     "Mexicain": "Mexicain",
+    "Challenge": "Challenge",
 }
 WEEKDAYS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"]
 

@@ -1,71 +1,33 @@
-.attempt {
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 28px 20px;
-  background: var(--bg);
-  color: #fff;
-}
-.attempt--center {
-  align-items: center;
-  justify-content: center;
-  color: #9a9aa3;
-}
+/* L'écran d'essai reprend celui de la préparation d'une partie (PlaySetup.css). */
+.prep--wait { align-items: center; justify-content: center; gap: var(--sp-5); padding: var(--sp-5); font-size: var(--fs-lg); }
+/* Une seule scène : l'image prend la place libre et s'efface dans le fond. */
+.prep--try { background: radial-gradient(110% 80% at 100% 0%, var(--u-glow), transparent 74%), var(--u-ground); }
+.prep--try .prep__hero { flex: 1 1 250px; background: none; }
+.prep--try .prep__hero::after { display: none; }
+.prep--try .prep__hero > div:last-child { grid-template-columns: minmax(0, 1fr); }
+.prep--try .prep__hero .art { --art: 118%; --art-em: 26px; height: 88%; mask-image: linear-gradient(to top, transparent 10%, black 52%); }
+.prep--try .prep__hero .art--thing { --art: 100%; --thing: min(96%, 46svh); }
+.prep--try .prep__form { flex: none; }
+.try__facts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); }
+.try__facts > div { padding: 12px var(--sp-3) 10px; border-radius: 16px; background: color-mix(in srgb, var(--u-text) 9%, transparent); }
+.try__facts dt { font-size: var(--fs-md); color: var(--u-soft); overflow-wrap: anywhere; }
+.try__facts dd { font: 400 30px/1.2 var(--font-display); text-transform: uppercase; }
+.try__facts .try__best { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); }
+.try__best dd { flex: none; }
+.prep .try__again { min-height: var(--tap-min); font-size: var(--fs-md); text-decoration: underline; text-underline-offset: 4px; color: var(--u-soft); }
 
-.attempt__title {
-  font-size: 26px;
-  font-weight: 900;
-  letter-spacing: 0.06em;
-  margin: 0;
+@media (min-width: 768px) and (min-height: 600px) {
+  .prep--try .prep__hero .art { --art: 84%; --art-em: 34px; }
+  .prep--try .prep__hero .art--thing { --thing: min(86%, 52svh); }
+  .try__facts { gap: var(--sp-3); }
+  .try__facts > div { padding: var(--sp-4); }
+  .try__facts dt { font-size: var(--fs-lg); }
+  .try__facts dd { font-size: 44px; }
 }
-.attempt__sub { color: #9a9aa3; font-size: 14px; margin: 0; }
-.attempt__question { font-size: 16px; font-weight: 700; margin: 8px 0 0; }
-
-.attempt__players {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.attempt__player {
-  display: flex;
-  justify-content: space-between;
-  padding: 14px 16px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  font-size: 15px;
-}
-.attempt__player--ready {
-  border-color: #4caf50;
-  color: #4caf50;
-}
-
-.attempt__btn {
-  padding: 14px 18px;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.07);
-  color: #fff;
-  font-size: 15px;
-  font-weight: 700;
-  cursor: pointer;
-}
-.attempt__btn--primary {
-  background: #e61e2a;
-  border: none;
-}
-.attempt__btn--pick { text-align: left; }
-
-.attempt__share {
-  margin-top: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.attempt__share-label { color: #9a9aa3; font-size: 13px; margin: 0; }
-.attempt__url {
-  font-size: 11px;
-  color: #9a9aa3;
-  word-break: break-all;
+@media (min-width: 1024px) and (min-height: 600px) and (orientation: landscape) {
+  .prep--try .prep__hero { flex: 0 0 48%; }
+  .prep--try .prep__hero .art { --art: 118%; --art-em: 30px; height: 78%; }
+  .prep--try .prep__hero .art--thing { --thing: 88%; }
+  .prep--try .prep__form { flex: 1; justify-content: flex-end; }
+  .prep--try .prep__last { margin-top: 0; }
 }

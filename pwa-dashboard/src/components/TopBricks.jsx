@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
+import ChallengeArt from '../../../shared/ui/ChallengeArt.jsx';
 import Fit from '../../../shared/ui/Fit.jsx';
 import ModeArt from '../../../shared/ui/ModeArt.jsx';
+import { challengeOf } from '../../../shared/ui/challenges.js';
 import dart from '../assets/dart.webp';
 import { plural } from '../lib/format.js';
 import { artOf, modeLabel } from '../lib/modes.js';
@@ -32,17 +34,18 @@ function Live({ match }) {
 }
 
 function Challenge({ challenge, me }) {
-  const { title, phase, max_tickets: max, entries } = challenge;
+  const { title, mode, phase, max_tickets: max, entries } = challenge;
+  const sprint = mode === 'FiftyOne';
   const live = phase === 'live';
   const until = useCountdown(live ? challenge.ends_at : challenge.starts_at);
   const left = entries.find(e => e.name === me)?.tickets_left ?? max;
   const mine = !live ? 'avant le départ' : left === 0 ? 'plus d’essai' : left === 1 ? 'dernier essai' : `encore ${left} essais`;
   const from = new Date(challenge.starts_at), to = new Date(challenge.ends_at);
   return (
-    <Link className="tile-top" data-game="killer" to="/tournois">
-      <Dartboard part={live ? Math.max(0, Math.min(1, (to - Date.now()) / (to - from))) : 0} />
+    <Link className="tile-top" data-game={sprint ? 'killer' : challengeOf(mode).game} to="/tournois">
+      {sprint ? <Dartboard part={live ? Math.max(0, Math.min(1, (to - Date.now()) / (to - from))) : 0} /> : <ChallengeArt mode={mode} />}
       <div><b><Fit>{title}</Fit></b><span>{live ? `encore ${until}${me ? `, ${mine}` : ''}` : `${until} ${mine}`}</span></div>
-      <img alt="" src={dart} />
+      {sprint && <img alt="" src={dart} />}
     </Link>
   );
 }

@@ -19,6 +19,7 @@ const Trophies = page(() => import('./routes/Trophies.jsx'));
 const Games = page(() => import('./routes/Games.jsx'));
 const Leagues = page(() => import('./routes/Leagues.jsx'));
 const Challenges = page(() => import('./routes/Challenges.jsx'));
+const NewChallenge = page(() => import('./routes/NewChallenge.jsx'));
 const Seasons = page(() => import('./routes/Seasons.jsx'));
 const RankGuide = page(() => import('./routes/RankGuide.jsx'));
 const XpGuide = page(() => import('./routes/XpGuide.jsx'));
@@ -69,6 +70,7 @@ function Pages() {
           <Route path="/parties" element={<Games />} />
           <Route path="/ligues" element={<Leagues />} />
           <Route path="/tournois" element={<Challenges />} />
+          <Route path="/tournois/nouveau" element={<NewChallenge />} />
           <Route path="/palmares" element={<Seasons />} />
           <Route path="/rangs" element={<RankGuide />} />
           <Route path="/xp" element={<XpGuide />} />

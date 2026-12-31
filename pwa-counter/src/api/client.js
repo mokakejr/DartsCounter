@@ -28,14 +28,15 @@ export async function apiGet(path, params = {}) {
   });
 }
 
-export async function apiPost(path, body) {
+/** `retries` à 0 pour ce qu'il ne faut pas envoyer deux fois. */
+export async function apiPost(path, body, retries = 2) {
   return withRetry(async () => {
     const res = await fetch(new URL(path, API_URL), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
-    if (!res.ok) throw new Error(`HTTP ${res.status} on ${path}`);
+    if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status} on ${path}`), { status: res.status });
     return res.json();
-  });
+  }, retries);
 }

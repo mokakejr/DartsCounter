@@ -8,7 +8,8 @@ export function useCountdown(date) {
     return () => clearInterval(t);
   }, []);
   const min = Math.max(0, Math.ceil((new Date(date) - Date.now()) / 60000));
-  if (min >= 1440) return `${Math.floor(min / 1440)} j ${Math.floor((min % 1440) / 60)} h`;
+  const hours = Math.floor((min % 1440) / 60);
+  if (min >= 1440) return `${Math.floor(min / 1440)} j${hours ? ` ${hours} h` : ''}`;
   if (min >= 60) return `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`;
   return `${min} min`;
 }

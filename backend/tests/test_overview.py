@@ -33,7 +33,8 @@ async def test_overview_ignores_casual_games_in_streaks_but_lists_them(client):
     data = (await client.get("/stats/overview")).json()
     by = {p["name"]: p for p in data["players"]}
     assert by["Alice"]["win_streak"] == 1
-    casual, ranked = data["recent"]
+    await _play(client, 3, "Alice", mode="Challenge", variant="Gros total", is_casual=True)  # un essai : pas une partie de la ligue
+    casual, ranked = (await client.get("/stats/overview")).json()["recent"]
     assert casual["is_casual"] and casual["gain"] is None
     assert ranked["winner"] == "Alice" and ranked["gain"] > 0
 
@@ -124,6 +125,35 @@ async def test_profile(client):
     assert p["calendar"]["2026-01-05"] == 2
     assert p["curve"][-1] == p["elo"] < p["record"]
     assert (await client.get("/players/Personne/profile")).status_code == 404
+
+
+async def test_profile_by_month(client):
+    async def play(when, winner, loser, mode="Cricket"):
+        await client.post("/games", json={
+            "date": when, "mode": mode, "duration": 600, "players": [winner, loser], "scores": [20, 10], "winner": winner,
+        })
+
+    await play("2026-01-10T10:00:00Z", "Bob", "Alice")
+    await play("2026-01-11T10:00:00Z", "Alice", "Bob")
+    # Le 31 janvier à 23 h 30 UTC, on est déjà en février à Paris.
+    await play("2026-01-31T23:30:00Z", "Alice", "Bob")
+    await play("2026-02-03T10:00:00Z", "Alice", "Cyd", mode="Shanghai")
+
+    ever = (await client.get("/players/Alice/profile")).json()
+    assert (ever["months"], ever["month"], ever["games"], ever["wins"]) == (["2026-02", "2026-01"], None, 4, 3)
+
+    january = (await client.get("/players/Alice/profile", params={"month": "2026-01"})).json()
+    assert (january["games"], january["wins"], january["seconds"], january["best_win_streak"]) == (2, 1, 1200, 1)
+    assert [m["mode"] for m in january["modes"]] == ["Cricket"]
+    assert [d["b"] for d in january["duels"]] == ["Bob"]
+    assert len(january["curve"]) == 2 and january["modes"][0]["elo"] is not None
+    # Ce qui dit où il en est aujourd'hui ne change pas avec le mois choisi.
+    for key in ("elo", "position", "win_streak", "calendar", "level", "months"):
+        assert january[key] == ever[key]
+
+    # Un mois sans partie : on montre tout.
+    assert (await client.get("/players/Alice/profile", params={"month": "2025-05"})).json()["month"] is None
+    assert (await client.get("/players/Alice/profile", params={"month": "mai"})).status_code == 422
 
 
 async def test_rank_progress():

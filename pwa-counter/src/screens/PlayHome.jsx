@@ -1,8 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import Face from '../components/Face.jsx';
+import ChallengeArt from '../../../shared/ui/ChallengeArt.jsx';
 import ModeArt from '../../../shared/ui/ModeArt.jsx';
+import { challengeOf } from '../../../shared/ui/challenges.js';
 import PlayerPicker from '../components/PlayerPicker.jsx';
+import { fetchOpenChallenges } from '../challenges.js';
 import { gameOf, gamesFor } from '../modes/catalog.js';
 import { MODE_LABEL } from '../modes/registry.js';
 import morph from '../morph.js';
@@ -15,6 +18,19 @@ import './PlayHome.css';
 
 const DASHBOARD_URL = import.meta.env.VITE_DASHBOARD_URL || 'http://localhost:5174';
 const MAX_NAMES = 4; // au-delà, les pastilles suffisent
+
+const SHOWN = 2; // challenges ouverts à l'accueil
+const seatsLeft = (challenge, name) => challenge.entries.find(e => e.name === name)?.tickets_left ?? challenge.max_tickets;
+
+/** Une bande qui lance tout de suite : la partie à reprendre, la revanche, un challenge ouvert. */
+function Quick({ title, mode, challenge, children, onClick }) {
+  return (
+    <button className="home__quick" data-game={challenge ? challengeOf(challenge.mode).game : gameOf(mode).id} onClick={onClick}>
+      {challenge ? <ChallengeArt mode={challenge.mode} /> : <ModeArt game={gameOf(mode).id} />}
+      <span><b>{title}</b>{children}</span>
+    </button>
+  );
+}
 
 /** Relancer sans rien choisir : la partie interrompue, sinon la revanche. */
 function quickStart() {
@@ -34,14 +50,24 @@ export default function PlayHome() {
   const again = state?.again; // à distance, entre deux parties : tout le monde suivra dans la prochaine
   useFollow(again);
   const { players } = setup;
+  const [open, setOpen] = useState([]); // les challenges que quelqu'un à la table peut encore jouer
+  const table = players.join('|');
+  useEffect(() => {
+    let here = true;
+    fetchOpenChallenges(players).then(list => here && setOpen(list)).catch(() => {});
+    return () => { here = false; };
+  }, [table]); // eslint-disable-line react-hooks/exhaustive-deps
+  const challenges = again ? [] : open
+    .filter(c => c.id !== quick?.state.challenge?.id) // déjà là, dans « Reprendre »
+    .map(c => ({ c, can: players.filter(p => seatsLeft(c, p) > 0) })).filter(({ can }) => can.length > 0).slice(0, quick ? 1 : SHOWN);
   const games = gamesFor(players.length);
 
-  function open(game) {
+  function prepare(game) {
     setHero(game.id);
     morph(() => navigate('/setup', { state: { mode: game.id, again } }));
   }
   function relaunch() {
-    rememberGame(quick.state);
+    if (!quick.state.challenge) rememberGame(quick.state);
     navigate(quick.route, { state: quick.state });
   }
 
@@ -71,13 +97,18 @@ export default function PlayHome() {
         </div>
       )}
       {quick && !again && (
-        <button className="home__quick" data-game={gameOf(quick.state.mode).id} onClick={relaunch}>
-          <ModeArt game={gameOf(quick.state.mode).id} />
-          <span>
-            <b>{quick.title}</b>
-            {MODE_LABEL[quick.state.mode]}, {quick.state.players.map(label).join(', ')}
-          </span>
-        </button>
+        <Quick title={quick.title} mode={quick.state.mode} challenge={quick.state.challenge} onClick={relaunch}>
+          {quick.state.challenge?.title ?? MODE_LABEL[quick.state.mode]}, {quick.state.players.map(label).join(', ')}
+        </Quick>
+      )}
+      {challenges.length > 0 && (
+        <section className="home__challenges" aria-label="Challenges ouverts">
+          {challenges.map(({ c, can }) => (
+            <Quick key={c.id} title={c.title} challenge={c} onClick={() => navigate(`/essai/${c.id}${can.length === 1 ? `?name=${encodeURIComponent(can[0])}` : ''}`)}>
+              Challenge, {can.length === 1 ? `${seatsLeft(c, can[0])} essai${seatsLeft(c, can[0]) > 1 ? 's' : ''} pour ${label(can[0])}` : 'à jouer seul, chacun son tour'}
+            </Quick>
+          ))}
+        </section>
       )}
 
       <div className={`home__grid${games.length > 8 ? ' home__grid--ten' : ''}`}>
@@ -87,7 +118,7 @@ export default function PlayHome() {
             className="brick"
             data-game={g.id}
             style={g.id === hero ? { viewTransitionName: 'game' } : undefined}
-            onClick={() => open(g)}
+            onClick={() => prepare(g)}
           >
             <ModeArt game={g.id} />
             <span className="brick__text"><b>{g.label}</b>{g.pitch}</span>

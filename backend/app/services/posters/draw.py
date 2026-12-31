@@ -5,7 +5,7 @@ Tout est placé en points sur 400 de large ; les tailles viennent des maquettes 
 
 from app.services.posters.kit import (
     ACCENT, BG, CK, CK_GLOW, CK_INK, CK_SOFT, CK_TEXT, MUTED, NEON, NIGHT, PAPER, PINK, TEXT, Canvas, Who,
-    art, duel, duration, fighter, flame, mix, number, of, signed, text, trophy,
+    art, duel, duration, fighter, flame, mix, number, of, signed, text, trophy, wrap,
 )  # fmt: skip
 
 STAND = mix(CK[0], 0.34, CK_GLOW)
@@ -93,7 +93,11 @@ def _challenge(height: float) -> Canvas:
 
 def challenge_open(title: str, rule: str, days: str, tries: int) -> str:
     c = _challenge(320)
-    c += text(title, 20, 232, 80, fit=360) + text(rule, 20, 264, 17, kind="inter", fit=360)
+    rows = wrap(rule, 17, 360)
+    top = 264 - 22 * (len(rows) - 1)
+    c += text(title, 20, top - 32, 80, fit=360)
+    for i, row in enumerate(rows):
+        c += text(row, 20, top + 22 * i, 17, kind="inter")
     return (c.__iadd__(text(f"{days}, {tries} essais", 20, 300, 25, fill=ACCENT))).svg()
 
 

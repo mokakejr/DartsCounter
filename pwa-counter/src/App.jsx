@@ -12,6 +12,7 @@ import X01Game from './screens/X01Game.jsx';
 import MexicainGame from './screens/MexicainGame.jsx';
 import WatchGame from './screens/WatchGame.jsx';
 import RemoteLobby from './screens/RemoteLobby.jsx';
+import ChallengeGame from './screens/ChallengeGame.jsx';
 import TournamentAttempt from './screens/TournamentAttempt.jsx';
 import { useLatestVersion } from './version.js';
 
@@ -34,6 +35,7 @@ export default function App() {
       <Route path="/mexicain" element={<MexicainGame />} />
       <Route path="/watch/:matchId" element={<WatchGame />} />
       <Route path="/lobby/:matchId" element={<RemoteLobby />} />
+      <Route path="/challenge" element={<ChallengeGame />} />
       <Route path="/essai/:tournamentId" element={<TournamentAttempt />} />
       <Route path="*" element={<PlayHome />} />
     </Routes>

@@ -3,6 +3,11 @@ import { fetchTournaments } from '../api/tournaments.js';
 
 const EVERY = 15_000;
 
+/** Parmi ces ligues, celles où ce joueur peut lancer un challenge. */
+export const captainOf = (leagues, player) => leagues.filter(
+  l => player && l.owner_id !== null && (l.owner_id === player.id || l.members.find(m => m.name === player.name)?.role === 'admin'),
+);
+
 /** Les challenges de ces ligues, rechargés tant que la page est visible. rows vaut
  *  null avant la première réponse. */
 export function useChallenges(leagueIds, watch = false) {

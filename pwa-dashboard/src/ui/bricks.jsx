@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import CricketMark from '../../../shared/ui/CricketMark.jsx';
 import Fit from '../../../shared/ui/Fit.jsx';
+import ChallengeArt from '../../../shared/ui/ChallengeArt.jsx';
 import ModeArt from '../../../shared/ui/ModeArt.jsx';
 import { artOf, modeLabel } from '../lib/modes.js';
 import { dayOf, fmt } from '../lib/format.js';
@@ -34,13 +35,14 @@ export function FighterBrick({ player, position, big }) {
 /** Une partie : le jeu en fond, le vainqueur et ce qu'il a gagné. */
 export function GameBrick({ game }) {
   const { of } = usePlayers();
-  const { mode, players, winner, gain, date } = game;
+  const { mode, variant, players, winner, gain, date } = game;
+  const challenge = mode === 'Challenge'; // un essai : son titre est dans variant
   return (
     <article className="gbrick" data-game={artOf(mode)}>
-      <ModeArt game={artOf(mode)} />
+      {challenge ? <ChallengeArt /> : <ModeArt game={artOf(mode)} />}
       <div className="gbrick__text">
         <b><Fit>{winner ? of(winner).label : players.length > 1 ? 'Égalité' : of(players[0]).label}{gain > 0 && <em> +{gain}</em>}</Fit></b>
-        <span>{modeLabel(mode)}{players.length > 1 ? ` à ${players.length}` : ' en solo'}, {dayOf(date)}</span>
+        <span>{challenge ? variant : `${modeLabel(mode)}${players.length > 1 ? ` à ${players.length}` : ' en solo'}`}, {dayOf(date)}</span>
       </div>
     </article>
   );

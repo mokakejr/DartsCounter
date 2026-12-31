@@ -24,3 +24,6 @@
 .art--bob27 .svgboard__glow { --glow: var(--win); }
 .art--roundTheClock .svgboard__glow { --glow: var(--hot); }
 .art--killer .svgboard__glow-fill, .art--shanghai .svgboard__glow-fill { opacity: 1; }
+
+/* Un objet posé en haut à droite (challenges). */
+.art--thing img { position: absolute; top: -4%; right: 0; width: var(--thing, 70%); }

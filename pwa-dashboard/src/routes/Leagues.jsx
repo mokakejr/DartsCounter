@@ -111,7 +111,7 @@ function Current({ league }) {
       {sheet === 'news' && <NewsSheet league={league} token={token} onClose={close} onSave={url => setWebhook(league.id, url)} />}
       {sheet === 'edit' && <LeagueForm league={league} onClose={close} onSave={fields => api.updateLeague(token, league.id, fields).then(refresh)} />}
       <ConfirmModal open={sheet === 'leave'} danger busy={busy} onCancel={close} onConfirm={leave}
-        title={isOwner ? `Supprimer ${league.name} ?` : `Quitter ${league.name} ?`} confirmLabel={isOwner ? 'Supprimer la ligue' : 'Quitter'}
+        title={isOwner ? `Supprimer ${league.name}\u00a0?` : `Quitter ${league.name}\u00a0?`} confirmLabel={isOwner ? 'Supprimer la ligue' : 'Quitter'}
         message={isOwner ? 'La ligue disparaît pour tout le monde. Les parties et les Elo sont gardés.' : 'Tes parties et ton Elo sont gardés. Tu pourras revenir avec le code.'} />
     </>
   );

@@ -183,6 +183,41 @@ async def test_application_league_request_flow(client):
     assert (await client.get(f"/leagues/{league['id']}/requests", headers=alice)).json() == []
 
 
+async def test_request_disappears_once_the_player_is_in(client):
+    """Demander, puis entrer par le code ou être ajouté à la main : plus rien à accepter."""
+    from sqlalchemy import update
+
+    from app.core.db import async_session
+    from app.models import LeagueJoinRequest
+
+    alice, bob, carl = [await _signup(client, n) for n in ("Alice", "Bob", "Carl")]
+    league = await _create_league(client, alice, privacy_level="APPLICATION")
+    url = f"/leagues/{league['id']}"
+
+    async def waiting():
+        return [r["name"] for r in (await client.get(f"{url}/requests", headers=alice)).json()]
+
+    await client.post(f"{url}/join", headers=bob)
+    await client.post(f"{url}/join", headers=carl)
+    assert await waiting() == ["Bob", "Carl"]
+    await client.post("/leagues/join", json={"code": league["invite_code"]}, headers=bob)
+    await client.post(f"{url}/members", json={"name": "Carl"}, headers=alice)
+    assert await waiting() == []
+
+    # Déjà dedans : redemander ne change rien.
+    await client.post(f"{url}/join", headers=bob)
+    assert await waiting() == []
+
+    # Une demande restée ouverte d'avant la correction : cachée, et toujours pas là s'il s'en va.
+    async with async_session() as session:
+        await session.execute(update(LeagueJoinRequest).values(status="PENDING"))
+        await session.commit()
+    assert await waiting() == []
+    bob_id = (await _me(client, bob))["id"]
+    assert (await client.delete(f"{url}/members/{bob_id}", headers=alice)).status_code < 300
+    assert await waiting() == []
+
+
 async def test_application_league_reject_allows_reapply(client):
     alice = await _signup(client, "Alice")
     bob = await _signup(client, "Bob")

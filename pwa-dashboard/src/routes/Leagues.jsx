@@ -44,7 +44,8 @@ function Code({ league }) {
 }
 
 function Requests({ league, token, onChange }) {
-  const { data, reload } = useApi(`requests:${league.id}`, () => api.fetchJoinRequests(token, league.id));
+  const inside = league.members.filter(m => m.is_active !== false).length; // quelqu'un entre : on relit
+  const { data, reload } = useApi(`requests:${league.id}:${inside}`, () => api.fetchJoinRequests(token, league.id));
   if (!data?.length) return null;
   const decide = (id, action) => api.decideJoinRequest(token, league.id, id, action).then(() => { reload(); if (action === 'accept') onChange(); }).catch(() => {});
   return (

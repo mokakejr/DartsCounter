@@ -284,14 +284,68 @@ def test_remote_phone_answers_only_for_its_players():
             assert _next(phone, "CHAT_MESSAGE")["sender_id"] == "Leo"
 
 
-def test_next_match_takes_everyone_along():
+def _follow(client, previous, **overrides):
+    body = {"mode": "Shanghai", "players": ["Leo", "Theo"], "remote": True, "follows": previous["id"], **overrides}
+    return client.post("/live/matches", json=body).json()
+
+
+def _finish(client, match):
+    with _phone(client, match, *match["players"]) as phone:
+        phone.send_json({"event": "MATCH_FINISHED"})
+        _next(phone, "MATCH_FINISHED")
+
+
+def test_one_link_for_the_whole_evening():
+    with TestClient(app) as client:
+        first = _create(client, remote=True)
+        _finish(client, first)
+        with _phone(client, first, "Leo") as leo:
+            # Un autre jeu, avec un joueur de plus.
+            second = _follow(client, first, mode="Killer", players=["Leo", "Theo", "Ana"])
+            assert _next(leo, "NEXT")["match_id"] == second["id"]
+        assert client.get(f"/live/matches/{first['id']}").json()["next"] == second["id"]
+        assert client.get(f"/live/matches/{second['id']}").json()["next"] is None
+
+        # Le même geste sur deux téléphones : une seule partie, personne n'est déplacé.
+        assert _follow(client, first, mode="Cricket")["id"] == second["id"]
+
+        # La troisième : le tout premier lien y mène, même pour un téléphone qui dormait.
+        _finish(client, second)
+        third = _follow(client, second, mode="Cricket")
+        assert client.get(f"/live/matches/{first['id']}").json()["next"] == third["id"]
+        with _phone(client, first, "Theo") as asleep:
+            assert asleep.receive_json() == {"event": "NEXT", "match_id": third["id"]}
+
+
+def test_remade_match_keeps_the_link_already_sent():
+    """Mauvais réglage, on relance : le lien déjà envoyé mène à la nouvelle partie."""
+    with TestClient(app) as client:
+        first = _create(client, remote=True)
+        with _phone(client, first, "Theo") as theo:
+            again = _create(client, remote=True, players=("Theo", "Leo"), mode="Cricket")
+            assert _next(theo, "NEXT")["match_id"] == again["id"]
+        assert client.get(f"/live/matches/{first['id']}").json()["next"] == again["id"]
+        assert first["id"] not in [m["id"] for m in client.get("/live/matches").json()]
+        _create(client, remote=True, players=("Leo", "Ana"))  # une autre tablée : rien ne bouge
+        assert client.get(f"/live/matches/{first['id']}").json()["next"] == again["id"]
+
+
+def test_call_link_is_for_seated_players_only(monkeypatch):
+    meet = {"url": "https://meet.google.com/abc-defg-hij"}
+
+    async def call_of(names):
+        return meet
+
+    monkeypatch.setattr("app.routers.live.call_of", call_of)
     with TestClient(app) as client:
         match = _create(client, remote=True)
-        with _phone(client, match, "Leo") as leo:
-            again = client.post("/live/matches", json={
-                "mode": "Shanghai", "players": ["Leo", "Theo"], "remote": True, "follows": match["id"],
-            }).json()
-            assert _next(leo, "NEXT")["match_id"] == again["id"]
+        assert "call" not in client.get(f"/live/matches/{match['id']}").json()
+        with _phone(client, match) as phone:
+            assert "call" not in _next(phone, "SEATS")
+            phone.send_json({"event": "SEATS", "names": ["Leo"]})
+            while (seats := _next(phone, "SEATS"))["mine"] != ["Leo"]:
+                assert "call" not in seats
+            assert seats["call"] == meet
 
 
 def test_outdated_counter_is_told_the_match_is_gone():
@@ -435,3 +489,47 @@ def test_two_bets_per_turn_at_most():
     live.apply_player_event(match, "Leo", {"event": "TURN_CHANGED", "player": "Leo"})
     live.apply_player_event(match, "Leo", {"event": "MATCH_FINISHED", "winner": "Leo"})
     assert live.place_bet(match, "Bob") is False
+
+
+def test_the_link_outlives_a_break():
+    old = live.create_match("Cricket", ["Leo", "Theo"], remote=True)
+    old.finished = True
+    match = live.create_match("Cricket", ["Leo", "Theo"], remote=True)
+    live.follow(old, match)
+    old.last_activity -= 20 * 3600
+    match.last_activity -= 5 * 3600  # le dîner
+    assert live.purge_expired() == 0
+    match.last_activity -= 8 * 3600
+    assert live.purge_expired() == 2
+
+
+def test_a_table_is_announced_once(monkeypatch):
+    """Autre jeu, un joueur de plus ou de moins : le lien du salon reste bon, rien ne repart."""
+    announced = []
+
+    async def invite(match):
+        announced.append(match.players)
+        return "friendly" if (match.options or {}).get("isCasual") else "sent"
+
+    monkeypatch.setattr("app.routers.live.dispatch_remote_invite", invite)
+    with TestClient(app) as client:
+        first = _create(client, remote=True, options={"isCasual": True})
+        second = _follow(client, first)  # finalement classée : cette fois, on l'annonce
+        third = _follow(client, second, players=["Leo", "Theo", "Ana"])
+        with _phone(client, third, "Leo") as leo:
+            assert _next(leo, "SEATS")["told"] == "sent"
+        _follow(client, third, players=["Leo", "Ana"], mode="Killer")
+        assert client.get(f"/live/matches/{first['id']}").json()["next"] is not None
+    assert announced == [["Leo", "Theo"]] * 2
+
+
+def test_changing_players_mid_game_moves_everyone():
+    with TestClient(app) as client:
+        first = _create(client, remote=True)
+        with _phone(client, first, "Leo", "Theo") as phone, \
+             client.websocket_connect(f"/ws/live/{first['id']}?role=spectator&name=Bob") as fan:
+            _next(phone, "MATCH_STARTED")
+            second = _follow(client, first, players=["Leo", "Theo", "Ana"])
+            assert _next(phone, "NEXT")["match_id"] == _next(fan, "NEXT")["match_id"] == second["id"]
+        gone = client.get(f"/live/matches/{first['id']}").json()
+        assert (gone["finished"], gone["next"]) == (True, second["id"])

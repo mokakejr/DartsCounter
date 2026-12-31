@@ -49,7 +49,7 @@ export default function FiftyOneGame() {
   const startedAt = useRef(state?.startedAt ?? Date.now());
 
   const table = { game, boardDarts, phase };
-  const { emit, emote, chatMessage, crowd, myTurn, leave, again, voices, bar } = useTable(state, {
+  const { emit, emote, chatMessage, crowd, myTurn, leave, regroup, again, voices, bar } = useTable(state, {
     players,
     current: players[game.currentPlayer],
     table,
@@ -230,8 +230,8 @@ export default function FiftyOneGame() {
             onClick={() => navigate('/setup', { state: { mode: 'fiftyOne', again } })}>
             REJOUER
           </button>
-          <button className="f51__btn f51__btn--primary" onClick={() => navigate('/')}>
-            ACCUEIL
+          <button className="f51__btn f51__btn--primary" onClick={() => navigate('/', { state: { again } })}>
+            {again ? 'AUTRE JEU' : 'ACCUEIL'}
           </button>
         </div>
       </div>
@@ -243,6 +243,7 @@ export default function FiftyOneGame() {
       <ExitConfirmModal
         open={showExit}
         remote={remote}
+        onRegroup={regroup}
         onConfirm={leave}
         onCancel={() => setShowExit(false)}
       />

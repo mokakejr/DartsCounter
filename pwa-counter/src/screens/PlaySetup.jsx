@@ -7,23 +7,23 @@ import Pick from '../components/Pick.jsx';
 import PlayerPicker from '../components/PlayerPicker.jsx';
 import { createLiveMatch } from '../live.js';
 import { gameOf } from '../modes/catalog.js';
-import { assignNumbers } from '../modes/killer.js';
-import { drawTargets } from '../modes/mexicain.js';
 import { MODE_LABEL, MODE_ROUTE } from '../modes/registry.js';
-import { TARGET_GENERATOR, shuffle } from '../modes/shanghaiVariants.js';
+import { shuffle } from '../modes/shanghaiVariants.js';
 import morph from '../morph.js';
+import { MAX_REMOTE, openRemote } from '../remoteTable.js';
 import { settingsOf } from '../setup.js';
+import useFollow from '../useFollow.js';
 import useSetup from '../useSetup.js';
 import './PlaySetup.css';
 
 const MAX_LIVES = 9;
-const MAX_REMOTE = 8; // la limite d'une partie en direct
 const OPTION_NAME = { start: 'Départ', variant: 'Variante' };
 const RANKED = [{ id: false, label: 'Classé' }, { id: true, label: 'Amical' }];
 const WHERE = [
   { id: false, label: 'Même écran' },
   { id: true, label: 'À distance', hint: 'Chacun chez soi, ou à plusieurs sur le même écran. Tu envoies un lien juste après.' },
 ];
+const SAME_ROOM = [WHERE[0], { ...WHERE[1], hint: 'Tout le monde suit, avec le même lien.' }];
 
 export default function PlaySetup() {
   const navigate = useNavigate();
@@ -31,7 +31,8 @@ export default function PlaySetup() {
   const game = gameOf(state?.mode);
   const { setup, update, names, add, label, fighter } = useSetup();
   const [picking, setPicking] = useState(false);
-  const again = state?.again; // à distance, la revanche : les autres téléphones suivent
+  const again = state?.again; // à distance, la suite : les autres téléphones suivent
+  useFollow(again);
   const [remote, setRemote] = useState(!!again);
   const [launching, setLaunching] = useState(false);
   const [offline, setOffline] = useState(false);
@@ -53,23 +54,16 @@ export default function PlaySetup() {
     setOffline(false);
     const mode = settings.start ?? game.id;
     const { variant, lives } = settings;
-    const match = { mode: MODE_LABEL[mode], players, variant };
     if (remote) {
-      // Tout ce que le rejoignant doit connaître transite par le serveur : le
-      // mode, ses réglages, et l'aléatoire tiré UNE fois ici pour que tous les
-      // téléphones jouent la même partie.
-      const options = { mode, variant, isCasual, lives };
-      if (mode === 'shanghai') options.targets = TARGET_GENERATOR[variant]();
-      if (mode === 'killer') options.numbers = assignNumbers(players.length);
-      if (mode === 'mexicain') options.targets = drawTargets();
-      const live = await createLiveMatch({ ...match, remote: true, options, follows: again?.follows, timeoutMs: 8000 });
+      const live = await openRemote({ mode, variant, lives, isCasual, players, follows: again?.follows });
+      if (window.location.pathname === `/lobby/${live?.id}`) return; // déjà suivi (useFollow)
       if (live) navigate(`/lobby/${live.id}`, { state: again ? { mine: again.mine } : { host: true } });
       else { setOffline(true); setLaunching(false); }
       return;
     }
     // Diffusion en direct, au mieux : hors-ligne, la partie démarre sans elle.
     // Une partie amicale ne déclenche pas d'annonce de début côté webhook.
-    const live = game.solo ? null : await createLiveMatch({ ...match, options: { isCasual, lives } });
+    const live = game.solo ? null : await createLiveMatch({ mode: MODE_LABEL[mode], players, variant, options: { isCasual, lives } });
     navigate(MODE_ROUTE[mode], { state: { players, variant, mode, isCasual, lives, liveId: live?.id ?? null } });
   }
 
@@ -77,7 +71,7 @@ export default function PlaySetup() {
     <main className="prep" data-game={game.id}>
       <header className="prep__hero">
         <ModeArt game={game.id} />
-        <button className="prep__back" aria-label="Retour" onClick={() => morph(() => navigate('/', { state: { from: game.id } }))}>←</button>
+        <button className="prep__back" aria-label="Retour" onClick={() => morph(() => navigate('/', { state: { from: game.id, again } }))}>←</button>
         <div>
           <h1>{settings.start ? MODE_LABEL[settings.start] : game.label}</h1>
           <p>{game.rule}</p>
@@ -121,7 +115,7 @@ export default function PlaySetup() {
           {!game.solo && (
             <div className="prep__pair">
               {!game.casual && <Pick name="Type de partie" items={RANKED} value={isCasual} onChange={v => update({ isCasual: v })} />}
-              <Pick name="Où" items={WHERE} value={remote} onChange={setRemote} />
+              <Pick name="Où" items={again ? SAME_ROOM : WHERE} value={remote} onChange={setRemote} />
             </div>
           )}
           {game.casual && <p className="prep__note">Ce jeu ne compte jamais pour le classement.</p>}

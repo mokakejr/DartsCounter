@@ -8,6 +8,7 @@ from sqlalchemy import Select, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.core.db import async_session
 from app.models import League, LeagueJoinRequest, LeagueMember, Player
 from app.models.league import (
     REQUEST_ACCEPTED,
@@ -226,6 +227,20 @@ def shared_by(names: Iterable[str]) -> Select[tuple[League]]:
         .group_by(League.id)
         .having(func.count(func.distinct(Player.id)) == len(names))
     )
+
+
+async def call_of(names: Iterable[str]) -> dict | None:
+    """Le lien d'appel de la ligue de ces joueurs. `url` est vide si elle n'en a
+    pas réglé ; None s'ils n'ont pas de ligue en commun, ou si la base est muette."""
+    try:
+        async with async_session() as session:
+            leagues = (
+                await session.execute(shared_by(names).where(League.id != TAVERNE_LEAGUE_ID).order_by(League.created_at))
+            ).scalars().all()  # fmt: skip
+    except Exception:
+        logger.exception("Call link lookup failed")
+        return None
+    return {"url": next((lg.call_url for lg in leagues if lg.call_url), None)} if leagues else None
 
 
 async def in_one_league(session: AsyncSession, names: Iterable[str]) -> bool:

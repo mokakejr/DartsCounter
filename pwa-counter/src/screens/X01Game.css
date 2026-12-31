@@ -110,3 +110,14 @@
   .x01__row-name { font-size: calc(28px - var(--players) * 1.4px); }
   .x01__row-left { font-size: calc(72px - var(--players) * 5px); }
 }
+
+/* Tablette couchée dans Safari : la barre d'adresse prend sa part de hauteur. */
+@media (min-width: 1024px) and (min-height: 600px) and (max-height: 779px) and (orientation: landscape) {
+  .x01__scores { grid-auto-rows: minmax(40px, 100px); }
+  .x01__row-left { font-size: calc(60px - var(--players) * 5px); }
+  .x01__scores:has(> :nth-child(5)) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .x01__scores:has(> :nth-child(5)) .x01__row { grid-template: "name" auto "left" auto / minmax(0, 1fr); align-content: center; padding-inline: var(--sp-3); }
+  .x01__scores:has(> :nth-child(5)) .x01__row-name { font-size: 15px; }
+  .x01__scores:has(> :nth-child(5)) .x01__row-left { font-size: 26px; line-height: 1; }
+  .x01__scores:has(> :nth-child(5)) .x01__row-meta { display: none; }
+}

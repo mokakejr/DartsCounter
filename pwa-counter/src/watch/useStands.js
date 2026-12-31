@@ -86,11 +86,14 @@ export default function useStands(matchId, me, avatar) {
           detail = e.match.detail;
           waiting = []; // déjà dans le journal du match
           dispatch({ match: e.match });
-          setMeta({ options: e.match.options, started: e.match.started });
+          setMeta({ options: e.match.options, started: e.match.started, next: e.match.next, passed: !!e.match.next });
           setFans(e.match.fans ?? {});
           setChat((e.match.chat ?? []).map(m => ({ ...m, key: uid(), fresh: false })));
           setStatus('live');
           if (avatar) conn.current?.send({ event: 'FAN', avatar });
+          break;
+        case 'NEXT':
+          setMeta(m => m && { ...m, next: e.match_id, passed: !m.started });
           break;
         case 'MATCH_STARTED':
           setMeta(m => m && { ...m, started: true });

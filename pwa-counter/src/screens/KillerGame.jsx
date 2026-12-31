@@ -7,6 +7,7 @@ import Fit from '../../../shared/ui/Fit.jsx';
 import ElapsedTimer from '../components/ElapsedTimer.jsx';
 import SvgBoard from '../components/SvgBoard.jsx';
 import EmoteSplash from '../components/EmoteSplash.jsx';
+import Lives from '../components/Lives.jsx';
 import RemoteBar, { WinCheck } from '../components/RemoteBar.jsx';
 import CrowdButton from '../components/CrowdButton.jsx';
 import CrowdOverlay from '../components/CrowdOverlay.jsx';
@@ -46,7 +47,7 @@ export default function KillerGame() {
   const startedAt = useRef(state?.startedAt ?? Date.now());
 
   const table = { game, phase };
-  const { emit, emote, chatMessage, crowd, myTurn, leave, again, voices, bar } = useTable(state, {
+  const { emit, emote, chatMessage, crowd, myTurn, leave, regroup, again, voices, bar } = useTable(state, {
     players,
     current: game.players[game.currentPlayer].name,
     table,
@@ -159,8 +160,8 @@ export default function KillerGame() {
           >
             REJOUER
           </button>
-          <button className="kg__btn kg__btn--primary" onClick={() => navigate('/')}>
-            ACCUEIL
+          <button className="kg__btn kg__btn--primary" onClick={() => navigate('/', { state: { again } })}>
+            {again ? 'AUTRE JEU' : 'ACCUEIL'}
           </button>
         </div>
       </div>
@@ -180,6 +181,7 @@ export default function KillerGame() {
       <ExitConfirmModal
         open={showExit}
         remote={remote}
+        onRegroup={regroup}
         onConfirm={leave}
         onCancel={() => setShowExit(false)}
       />
@@ -250,7 +252,7 @@ export default function KillerGame() {
             <Fit className="kg__status-name">{pseudo(p.name)}</Fit>
             <span className="kg__status-num">N°{p.number}</span>
             <span className="kg__status-killer">{p.isKiller && !p.eliminated ? '🔪' : ''}</span>
-            <span className="kg__status-lives">{p.eliminated ? 'ÉLIMINÉ' : '♥'.repeat(p.lives)}</span>
+            <span className="kg__status-lives">{p.eliminated ? 'ÉLIMINÉ' : <Lives left={p.lives} max={lives} />}</span>
           </div>
         ))}
       </div>

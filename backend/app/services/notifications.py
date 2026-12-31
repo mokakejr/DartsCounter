@@ -2,6 +2,7 @@
 
 - 9 h : les nouvelles (challenge lancé, dernier jour, podium, champion du mois) ;
 - la première partie du jour ouvre le fil : « Ça joue » ;
+- une partie à distance s'annonce toujours, une fois par tablée, avec ses liens ;
 - dans le fil : chaque partie finie, « Qui joue ? », « Revanche ? », les arrivées ;
 - 18 h 30 : le bilan, dernier message du jour (il attend les parties en cours) ;
 - vendredi 16 h : le récap de la semaine, seul message hors du fil.
@@ -61,7 +62,7 @@ def _in_background(task):
 # atterrir dans le salon : on laisse passer ce délai avant d'annoncer, puis on
 # vérifie que la partie tourne toujours.
 ANNOUNCE_DELAY_SECONDS = 30
-# Une invitation à distance ne se répète pas avant ce délai (en secondes).
+# Une invitation à distance ne se répète pas avant ce délai, pour les mêmes joueurs (en secondes).
 INVITE_EVERY = 5 * 60
 # Le temps qu'une partie qui vient de finir soit enregistrée avant le bilan.
 SAVE_MARGIN_SECONDS = 60
@@ -129,26 +130,43 @@ async def dispatch_game_started(match, delay: float | None = None) -> None:
 
 
 @_in_background
-async def dispatch_remote_invite(match) -> None:
-    """Une partie à distance attend ses joueurs : le lien pour la rejoindre, et
-    celui de l'appel. Seulement pour une ligue qui a réglé son lien d'appel, et
-    pas deux fois de suite pour les mêmes parties qui s'enchaînent."""
+async def dispatch_remote_invite(match) -> str | None:
+    """Une partie à distance attend ses joueurs : le lien pour la rejoindre,
+    celui de l'appel si la ligue en a un, et les gradins pour les autres. Une
+    fois par tablée : tout ce qu'elle joue ensuite est au bout du même lien.
+
+    Retourne ce que la salle d'attente en dit : `sent`, ou pourquoi rien n'est
+    parti (`friendly`, `closed`, `outsider`) ; None s'il n'y a rien à dire."""
     now = rooms.now_paris()
-    if not should_announce_start(match) or not rooms.is_open(now):
-        return
+    told = None
     async with async_session() as session:
-        for room in await rooms.rooms_of(session, match.players):
-            if not room.call_url or not await claim(room.key("remote"), days=INVITE_EVERY / DAY):
+        every = await rooms.list_rooms(session)
+        mine = rooms.once_each(r for r in every if r.covers(match.players))
+        if not mine:
+            return "outsider" if any(r.members.keys() & set(match.players) for r in every) else None
+        if not should_announce_start(match):
+            return "friendly"
+        if not rooms.is_open(now):
+            return "closed"
+        for room in mine:
+            if not await claim(room.key(f"remote:{'|'.join(sorted(match.players))}"), days=INVITE_EVERY / DAY):
+                told = "sent"  # à l'instant, et ce lien-là mène aussi à cette partie
                 continue
             await claim(room.key(f"play:{now.date()}"))  # elle vaut aussi « la première du jour »
             players = [_who(room, n) for n in match.players]
-            await room.send(
-                f"{_and([w.name for w in players])} jouent à distance.",
+            url, call = get_settings().counter_url, room.call_url
+            buttons = [("Rejoindre la partie", f"{url}/lobby/{match.id}")]
+            if call:
+                buttons.append(("Rejoindre le Meet" if "//meet.google.com/" in call else "Rejoindre l’appel", call))
+            sent = await room.send(
+                f"{_and([w.name for w in players])} jouent à distance. Les gradins sont ouverts.",
                 await publish(draw.playing, players, "À distance"),
-                ("Rejoindre la partie", f"{get_settings().counter_url}/lobby/{match.id}"),
-                ("Rejoindre le Meet" if "//meet.google.com/" in room.call_url else "Rejoindre l’appel", room.call_url),
+                *buttons,
+                ("Monter dans les gradins", f"{url}/watch/{match.id}"),
                 day=now.date(),
             )
+            told = "sent" if sent else told
+    return told
 
 
 # ═══ Une partie finie ═══

@@ -188,14 +188,14 @@
    écarte les téléphones couchés, dont l'affichage ne change pas. */
 @media (min-width: 768px) and (min-height: 600px) {
   .hi:not(.hi--finished) {
-    --board: min(56vw, max(260px, calc(100svh - var(--bar, 0px) - 660px)));
+    --board: min(56vw, max(220px, calc(100svh - var(--bar, 0px) - 660px)));
     display: grid;
     align-items: stretch;
     gap: var(--sp-2) var(--sp-5);
     padding: 0 var(--sp-5) max(var(--sp-4), env(safe-area-inset-bottom));
     grid-template-columns: var(--board) minmax(0, 1fr);
-    /* La liste garde la place de 5 joueurs au plus, elle défile au-delà. */
-    grid-template-rows: auto auto auto minmax(calc(min(var(--players), 5) * 47px), 1fr) auto 1fr auto;
+    /* Quatre lignes au plus : à partir de 5 joueurs, la liste passe sur deux colonnes. */
+    grid-template-rows: auto auto auto minmax(calc(min(var(--players), 4) * 42px), 1fr) auto 1fr auto;
     grid-template-areas:
       "header header"
       "board target"
@@ -220,6 +220,7 @@
   .hi__player-name { font-size: 40px; line-height: 1.05; overflow-wrap: anywhere; }
   .hi__player-total { font-size: var(--fs-xl); color: var(--muted-2); }
   .hi__scores { grid-area: scores; gap: var(--sp-1); min-height: 0; max-height: none; margin: 0; }
+  .hi__scores:has(> :nth-child(5)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: center; }
   .hi__row { padding: var(--sp-1) var(--sp-4); border-radius: var(--r-md); }
   .hi__row--active { background: var(--accent-soft); }
   .hi__row-name { font-size: 20px; }
@@ -244,6 +245,8 @@
 @media (min-width: 1024px) and (min-height: 600px) and (orientation: landscape) {
   .hi:not(.hi--finished) {
     --board: min(44vw, calc(100svh - var(--bar, 0px) - 130px - var(--players) * 48px));
+    /* Beaucoup de joueurs : la cible rétrécit, pas les noms. */
+    grid-template-columns: max(var(--board), 250px) minmax(0, 1fr);
     grid-template-areas:
       "board  header"
       "board  target"
@@ -254,4 +257,11 @@
       "scores undo";
     grid-template-rows: auto auto auto 1fr auto auto auto;
   }
+  .hi__scores:has(> :nth-child(5)) { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Tablette couchée dans Safari : la barre d'adresse prend sa part de hauteur. */
+@media (min-width: 1024px) and (min-height: 600px) and (max-height: 779px) and (orientation: landscape) {
+  .hi__scores:has(> :nth-child(7)) .hi__row { padding-block: 0; }
+  .hi__scores:has(> :nth-child(7)) .hi__row-val { font-size: 24px; }
 }

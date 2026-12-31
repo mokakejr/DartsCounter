@@ -1,0 +1,15 @@
+.lives { --life: 1.2em; display: inline-flex; align-items: center; gap: 0.2em; color: var(--mx-pink); }
+.lives b { font: 400 1.2em/1 var(--font-display); }
+.life { flex: none; width: var(--life); overflow: visible; fill: currentColor; transition: color 0.4s, scale 0.4s var(--ease-out); }
+.life ellipse { fill: rgba(255, 255, 255, 0.75); }
+.life--lost { color: rgba(255, 255, 255, 0.16); scale: 0.82; }
+.life--out { --life: 1.7em; }
+
+/* La dernière bat. */
+.lives--last .life:first-child { animation: life-beat 1.3s ease-in-out infinite; }
+@keyframes life-beat {
+  0%, 30%, 60%, 100% { scale: 1; }
+  15% { scale: 1.22; }
+  45% { scale: 1.12; }
+}
+[data-reduce-animations] .lives--last .life { animation: none; }

@@ -88,10 +88,10 @@ export default function WatchGame() {
       </div>
     );
   }
-  return <Match key={matchId} stands={stands} me={me} onLeave={() => navigate('/')} onChangeFace={() => setAvatar(null)} />;
+  return <Match key={matchId} stands={stands} me={me} onLeave={() => navigate('/')} onNext={id => navigate(`/watch/${id}`, { replace: true })} onChangeFace={() => setAvatar(null)} />;
 }
 
-function Match({ stands, me, onLeave, onChangeFace }) {
+function Match({ stands, me, onLeave, onNext, onChangeFace }) {
   const { story, meta, fans, chat, throws, landed, gauge, ola, flash, darts, status, send, throwEmote, retry } = stands;
   const wide = useWide();
   const [tab, setTab] = useState('score');
@@ -161,6 +161,11 @@ function Match({ stands, me, onLeave, onChangeFace }) {
     }
     wasFinished.current = story.finished;
   }, [story.finished, story.winner]);
+
+  // Le lien d'une partie passée, refaite ou arrêtée mène à celle du moment. À la
+  // fin d'une partie qu'on a vue, on garde le podium : c'est « Suivre » qui y va.
+  const follows = meta.next && (meta.passed || !story.finished) ? meta.next : null;
+  useEffect(() => { if (follows) onNext(follows); }, [follows]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function toggleSound() {
     localStorage.setItem(SOUND_KEY, sound ? 'off' : 'on');
@@ -248,6 +253,7 @@ function Match({ stands, me, onLeave, onChangeFace }) {
         />
       )}
       {status === 'lost' && <p className="watch__note">Connexion perdue <button onClick={retry}>REVENIR</button></p>}
+      {meta.next && <p className="watch__note">Ils enchaînent <button onClick={() => onNext(meta.next)}>SUIVRE</button></p>}
       {note && <p className="watch__note" role="status">{note}</p>}
     </div>
   );

@@ -9,6 +9,7 @@ import morph from '../morph.js';
 import { lastGame, replayTarget } from '../replay.js';
 import { loadAnyResume } from '../resume.js';
 import { rememberGame } from '../setup.js';
+import useFollow from '../useFollow.js';
 import useSetup from '../useSetup.js';
 import './PlayHome.css';
 
@@ -30,12 +31,14 @@ export default function PlayHome() {
   const [picking, setPicking] = useState(false);
   const [hero, setHero] = useState(state?.from); // la brique qui se transforme en en-tête
   const [quick] = useState(quickStart);
+  const again = state?.again; // à distance, entre deux parties : tout le monde suivra dans la prochaine
+  useFollow(again);
   const { players } = setup;
   const games = gamesFor(players.length);
 
   function open(game) {
     setHero(game.id);
-    morph(() => navigate('/setup', { state: { mode: game.id } }));
+    morph(() => navigate('/setup', { state: { mode: game.id, again } }));
   }
   function relaunch() {
     rememberGame(quick.state);
@@ -61,7 +64,13 @@ export default function PlayHome() {
         <span className="home__edit">{players.length ? 'Changer' : 'Choisir'}</span>
       </button>
 
-      {quick && (
+      {again && (
+        <div className="home__room" role="status">
+          <p><b>La table reste ouverte</b>Choisis le prochain jeu, tout le monde suit sans nouveau lien.</p>
+          <button onClick={() => navigate('/', { replace: true })}>Quitter</button>
+        </div>
+      )}
+      {quick && !again && (
         <button className="home__quick" data-game={gameOf(quick.state.mode).id} onClick={relaunch}>
           <ModeArt game={gameOf(quick.state.mode).id} />
           <span>

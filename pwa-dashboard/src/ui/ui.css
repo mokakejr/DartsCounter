@@ -114,7 +114,7 @@ img, svg { display: block; }
 .duel--small .duel__half:first-child p span { display: none; }
 
 /* Le tableau du Cricket : une ligne par joueur, --row sa couleur de ligne */
-.board { display: grid; align-content: start; gap: 6px; padding: 16px 10px 12px; border-radius: 20px; background: var(--ck-bg); color: var(--ck-text); }
+.board { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 6px; padding: 16px 10px 12px; border-radius: 20px; background: var(--ck-bg); color: var(--ck-text); }
 .board__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 0 8px 6px; }
 .board__head i { font-style: normal; font-weight: 600; color: var(--ck-soft); }
 .board__row { display: flex; align-items: center; gap: 12px; min-height: 66px; padding: 8px 14px 8px 10px; border-radius: 14px; background: var(--ck-row); }

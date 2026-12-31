@@ -118,13 +118,13 @@ function Current({ league }) {
 }
 
 /** Une ligue où je ne suis pas en ce moment. */
-function Other({ league, players, host, action, onClick }) {
+function Other({ league, players, host, action, done, onClick }) {
   const { of, seat } = usePlayers();
   return (
     <article className="other" style={host ? seat(host) : { '--seat': 'var(--mx-violet)' }}>
       {host && <img alt="" src={duelImage(of(host).fighter)} />}
       <div><b><Fit>{league.name}</Fit></b><span>{plural(players, 'joueur')}</span></div>
-      <button type="button" className="go go--small" onClick={onClick}>{action}</button>
+      <button type="button" className="go go--small" disabled={done} onClick={onClick}>{action}</button>
     </article>
   );
 }
@@ -172,7 +172,7 @@ export default function Leagues() {
     <main className="page leagues">
       {current && <Current key={current.id} league={current} />}
       {others.length > 0 && <section className="others"><Title>Mes autres ligues</Title>{others.map(l => <Other key={l.id} league={l} players={l.players.length} host={l.players[0]} action="Y aller" onClick={() => { activateLeague(l.id); window.scrollTo(0, 0); }} />)}</section>}
-      {found.length > 0 && <section className="others"><Title>À découvrir</Title>{found.map(l => <Other key={l.id} league={l} players={l.member_count} action={asked[l.id] ?? (l.privacy_level === 'APPLICATION' ? 'Demander' : 'Entrer')} onClick={() => enter(l)} />)}</section>}
+      {found.length > 0 && <section className="others"><Title>À découvrir</Title>{found.map(l => <Other key={l.id} league={l} players={l.member_count} action={asked[l.id] ?? (l.privacy_level === 'APPLICATION' ? 'Demander' : 'Entrer')} done={l.id in asked} onClick={() => enter(l)} />)}</section>}
       <Join initial={params.get('code')?.toUpperCase() ?? ''} />
       <section className="create" data-game="x501"><h2>Créer la tienne</h2><button type="button" className="go" onClick={() => setCreating(true)}>Créer</button></section>
       {showForm && <LeagueForm onClose={() => { setCreating(false); setParams({}, { replace: true }); }} onSave={async fields => { const l = await createLeague({ ...fields, icon: 'target' }); if (l?.id) activateLeague(l.id); }} />}

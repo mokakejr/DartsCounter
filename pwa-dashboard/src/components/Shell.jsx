@@ -8,7 +8,7 @@ import { playerPath, usePlayers } from '../lib/usePlayers.jsx';
 import Head from '../ui/Head.jsx';
 import Menu from './Menu.jsx';
 
-export const COUNTER_URL = import.meta.env.VITE_COUNTER_URL || 'http://localhost:5174';
+export const COUNTER_URL = import.meta.env.VITE_COUNTER_URL || 'http://localhost:5175';
 
 const ICONS = {
   league: 'M4 20V11h5v9M9.5 20V5h5v15M15 20v-6h5v6',

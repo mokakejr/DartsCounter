@@ -25,7 +25,7 @@ from app.services.elo_config import get_engine_config, get_settings_row
 from app.services.games import list_all_games_raw
 from app.services.players import player_to_read
 from app.services.progression import paris_date
-from app.services.seasons import get_active_season
+from app.services.seasons import counts_since, get_active_season
 from app.services.stats import get_leaderboard
 
 FORM = 5  # pastilles de forme
@@ -78,13 +78,13 @@ def _level(found: dict) -> LevelRead:
     )
 
 
-async def _rosters(session: AsyncSession, league_ids: Sequence[uuid.UUID]) -> list[set[uuid.UUID]]:
-    """Les membres actifs, ligue par ligue."""
+async def _rosters(session: AsyncSession, league_ids: Sequence[uuid.UUID], gone: bool = False) -> list[set[uuid.UUID]]:
+    """Les membres, ligue par ligue. `gone` : avec ceux qui sont partis."""
+    query = select(LeagueMember.league_id, LeagueMember.player_id).where(LeagueMember.league_id.in_(league_ids))
+    if not gone:
+        query = query.where(LeagueMember.is_active.is_(True))
     rosters: dict[uuid.UUID, set[uuid.UUID]] = {}
-    for league_id, player_id in await session.execute(
-        select(LeagueMember.league_id, LeagueMember.player_id)
-        .where(LeagueMember.league_id.in_(league_ids), LeagueMember.is_active.is_(True))
-    ):
+    for league_id, player_id in await session.execute(query):
         rosters.setdefault(league_id, set()).add(player_id)
     return list(rosters.values())
 
@@ -176,7 +176,7 @@ async def league_overview(
     if len(league_ids) == 1:
         board = await get_leaderboard(session, mode, league_ids[0])
     else:
-        board = await get_leaderboard(session, mode)
+        board = await get_leaderboard(session, mode, among=league_ids)
         if league_ids:
             together = set().union(*rosters)
             board = [r for r in board if r.id in together]
@@ -188,12 +188,19 @@ async def league_overview(
 
     everything = await _games(session)
     names |= dict((await session.execute(select(Player.id, Player.name))).all())
+    # Le classement repart chaque mois, et ce qui l'accompagne avec lui : forme,
+    # victoires, record, duel. Le total depuis toujours est sur la page du joueur.
+    since = counts_since(season)
+    ever = await _rosters(session, league_ids, gone=True)
     ranked_games = [
-        g for g in everything if g.counts and (mode is None or elo_scope_for(g.mode) == mode)
+        g for g in everything
+        if g.counts and (mode is None or elo_scope_for(g.mode) == mode)
+        and (not league_ids or any(r.issuperset(g.players) for r in ever))
     ]
-    results = _results(ranked_games)
+    season_games = [g for g in ranked_games if since is None or g.date.date() >= since]
+    results, form = _results(ranked_games), _results(season_games)
 
-    rows = await _elo_rows(session, scope, season.start_date if season else None)
+    rows = await _elo_rows(session, scope, since)
     gains = {(r.game_id, r.player_id): r.delta for r in rows}
     record: dict[uuid.UUID, int] = {}
     for r in rows:
@@ -206,7 +213,7 @@ async def league_overview(
             **r.model_dump(exclude={"rank"}), fighter=fighters[r.id],
             level=levels.get(r.name) or _level(level_for_xp(0)),
             rank=rank_progress(r.elo, config), placed=r.is_active and r.games >= min_games,
-            form=results[r.id][-FORM:], win_streak=streak, best_win_streak=best,
+            form=form[r.id][-FORM:], win_streak=streak, best_win_streak=best,
             record=max(record.get(r.id, r.elo), r.elo),
         ))
     # Les classés d'abord, puis ceux à qui il manque des parties, puis les partis.
@@ -240,7 +247,7 @@ async def league_overview(
         season=season.name if season else None, season_end=season.end_date if season else None,
         min_games=min_games, tiers=tier_floors(config), players=players,
         curves=[CurveRead(name=p.name, points=_thin(curves[p.id])) for p in racers if curves[p.id]],
-        duel=_tightest(ranked_games, members, names),
+        duel=_tightest(season_games, members, names),
         recent=[_recent(g, names, gains) for g in reversed(shown[-RECENT:])],
         games_total=len(shown), modes=[ModePlayed(mode=m, games=n) for m, n in modes.most_common()],
     )

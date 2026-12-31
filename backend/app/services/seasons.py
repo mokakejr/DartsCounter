@@ -49,6 +49,16 @@ def month_name(day: date) -> str:
     return f"{MONTHS_FR[day.month - 1]} {day.year}"
 
 
+def counts_since(season: Season | None) -> date | None:
+    """Le premier jour qui compte. Une saison qui porte le nom d'un mois ne
+    compte que ce mois-là, même si elle a été ouverte plus tôt."""
+    if season is None or season.start_date is None:
+        return None
+    if season.end_date and season.name == month_name(season.end_date):
+        return max(season.start_date, month_bounds(season.end_date)[0])
+    return season.start_date
+
+
 async def get_active_season(session: AsyncSession) -> Season | None:
     stmt = select(Season).where(Season.is_active.is_(True)).order_by(Season.start_date.desc()).limit(1)
     return (await session.execute(stmt)).scalar_one_or_none()

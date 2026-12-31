@@ -63,7 +63,7 @@ function Stats({ data }) {
   const { games, wins, games_total: total, seconds, win_streak: streak, best_win_streak: best } = data;
   return (
     <section className="stats">
-      <Stat game="cricket" value={`${pct(wins, games)} %`} label={`${plural(wins, 'victoire')} sur ${games}`}><Dartboard part={games ? wins / games : 0} /></Stat>
+      <Stat game="cricket" value={`${pct(wins, games)} %`} label={`${plural(wins, 'victoire')} sur ${games} en tout`}><Dartboard part={games ? wins / games : 0} /></Stat>
       <Stat game="killer" value={streak} label={`série en cours, record ${best}`}><Streak n={streak} /></Stat>
       <Stat game="fiftyOne" value={total} label={total > 1 ? 'parties jouées' : 'partie jouée'}><Tally n={total} /></Stat>
       <Stat game="mexicain" value={hours(seconds)} label={total ? `de jeu, ${Math.round(seconds / 60 / total)} min la partie` : 'de jeu'}><PapelPicado className="stat__papel" /></Stat>

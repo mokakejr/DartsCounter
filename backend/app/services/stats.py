@@ -1,15 +1,24 @@
 import uuid
+from collections.abc import Sequence
 from datetime import date, timedelta
 
-from sqlalchemy import func, select
+from sqlalchemy import exists, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Game, GamePlayer, LeagueMember, Player, PlayerRating, Season
+from app.models import Game, GamePlayer, League, LeagueMember, Player, PlayerRating, Season
 from app.models.elo import GLOBAL_SCOPE, modes_in_family
 from app.schemas.stats import PlayerStats
 from app.services.elo import rank_for_rating
 from app.services.elo_config import get_engine_config
 from app.services.players import equipped_title, image_url, live_streak
+
+
+def played_inside(league_ids: Sequence[uuid.UUID]):
+    """Les parties d'une de ces ligues : tous leurs joueurs en sont, ou en ont
+    été. Un seul joueur de l'extérieur et ce n'est pas une partie de la ligue."""
+    members = select(LeagueMember.player_id).where(LeagueMember.league_id == League.id).correlate(League)
+    outsider = exists().where(GamePlayer.game_id == Game.id, GamePlayer.player_id.not_in(members)).correlate(Game, League)
+    return exists().where(League.id.in_(league_ids), ~outsider).correlate(Game)
 
 
 async def get_leaderboard(
@@ -18,12 +27,15 @@ async def get_leaderboard(
     league_id: uuid.UUID | None = None,
     until: date | None = None,
     season: "Season | str | None" = None,
+    among: Sequence[uuid.UUID] = (),
 ) -> list[PlayerStats]:
     """`mode=None` is the global leaderboard (games/wins across every mode,
     elo = the "global" scope rating). Passing a mode name scopes all three
     to just that mode — used by the dashboard's per-mode Standings filter.
     `league_id` restricts rows to that league's members; inactive ("ghost")
-    members are returned last with is_active=False.
+    members are returned last with is_active=False, and only games played
+    between members count. `among` : la même règle pour plusieurs ligues, sans
+    restreindre les lignes.
 
     `season` choisit la fenêtre de comptage des parties/victoires :
       - None (défaut) : la saison en cours — comportement historique, le
@@ -43,7 +55,7 @@ async def get_leaderboard(
     du retard (conteneur redémarré), les parties du mois suivant déjà jouées ne
     doivent pas gonfler le classement de la saison qu'on est en train de figer.
     """
-    from app.services.seasons import get_active_season
+    from app.services.seasons import counts_since, get_active_season
 
     # Always joined to Game (not just when `mode` is passed) so casual games —
     # excluded from Elo but still logged for personal history — never count
@@ -67,9 +79,10 @@ async def get_leaderboard(
     else:
         window = season  # objet Season déjà résolu par le routeur
 
-    if window is not None and window.start_date is not None:
-        games_query = games_query.where(Game.date >= window.start_date)
-        wins_query = wins_query.where(Game.date >= window.start_date)
+    since = counts_since(window)
+    if since is not None:
+        games_query = games_query.where(Game.date >= since)
+        wins_query = wins_query.where(Game.date >= since)
         # Borne haute pour une saison close (fenêtre complète), pas pour la
         # saison active dont end_date est future/nulle.
         if window.end_date is not None:
@@ -80,6 +93,10 @@ async def get_leaderboard(
         cutoff = until + timedelta(days=1)
         games_query = games_query.where(Game.date < cutoff)
         wins_query = wins_query.where(Game.date < cutoff)
+    if league_id is not None or among:
+        inside = played_inside([league_id] if league_id is not None else among)
+        games_query = games_query.where(inside)
+        wins_query = wins_query.where(inside)
     if mode is not None:
         # A mode filter may be a shared Elo scope name (e.g. "Shanghai") that
         # several literal Game.mode strings feed into — count all of them,

@@ -178,10 +178,11 @@ img, svg { display: block; }
   .fbrick .ring { width: 32px; height: 32px; }
   .fbrick--big::after { background: linear-gradient(to right, var(--ground) 24%, transparent 60%); }
   .fbrick--big .dial { top: 1%; left: 71%; width: 72%; }
-  .fbrick--big > img { top: 54%; left: 75%; height: 116%; }
+  .fbrick--big > img { top: 55%; left: 77%; height: 112%; }
   .fbrick--big .disc { top: 28px; right: auto; left: 30px; width: 66px; height: 66px; font-size: 38px; }
-  .fbrick--big .fbrick__text { inset: auto 30px 26px; }
-  .fbrick--big .fbrick__text b { font-size: 66px; }
+  /* Le perso à droite, le texte dans l'autre moitié : jamais l'un sur l'autre. */
+  .fbrick--big .fbrick__text { inset: auto 50% 26px 30px; }
+  .fbrick--big .fbrick__text b { font-size: 60px; }
   .fbrick--big .fbrick__text strong { font-size: 150px; }
   .fbrick--big .fbrick__text > span { font-size: 22px; }
 

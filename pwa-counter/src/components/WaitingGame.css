@@ -1,0 +1,33 @@
+/* Même recette que les briques de l'accueil : le fond du jeu et son éclat. */
+.wait { --face: 58px; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--sp-3); padding: var(--sp-3); border-radius: 20px; animation: wait-in 0.32s var(--ease-out); }
+/* Les joueurs, en petites cartes à la couleur de leur place ; ceux qu'on attend restent dans l'ombre. */
+.wait__faces { display: grid; grid-template-columns: repeat(var(--n), auto); gap: 5px; }
+.wait__faces[data-many] { --face: 32px; }
+.wait__faces .face { display: block; border-radius: 26%; background: color-mix(in srgb, var(--seat) 78%, var(--u-ground)); }
+.wait__faces .face img { width: 186%; margin: -34% 0 0 -43%; }
+.wait__away .face { background: color-mix(in srgb, var(--text) 12%, var(--u-ground)); }
+.wait__away img { filter: saturate(0.35) brightness(0.62); }
+.wait__text { min-width: 0; }
+.wait p { font-size: var(--fs-md); line-height: 1.3; color: var(--u-soft); overflow-wrap: anywhere; }
+.wait h2 { font: 400 27px/1.15 var(--font-display); text-transform: uppercase; color: var(--u-text); }
+.wait__go { grid-column: 1 / -1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--sp-2); }
+.wait .u-go { min-height: 56px; padding: 0 4px; font-size: 16px; border-radius: 14px; }
+.wait .wait__call { display: flex; align-items: center; justify-content: center; gap: 6px; background: color-mix(in srgb, var(--bg) 62%, transparent); color: var(--text); text-decoration: none; }
+.wait__call svg { flex: none; width: 20px; fill: currentColor; }
+@keyframes wait-in { from { opacity: 0; transform: translateY(-12px); } }
+[data-reduce-animations] .wait { animation: none; }
+
+@media (min-width: 768px) and (min-height: 600px) {
+  .wait { --face: 76px; padding: var(--sp-4); gap: var(--sp-3) var(--sp-4); }
+  .wait__faces[data-many] { --face: 42px; }
+  .wait p { font-size: var(--fs-lg); }
+  .wait h2 { font-size: 40px; }
+  .wait .u-go { min-height: 60px; font-size: 22px; }
+  .wait__call svg { width: 24px; }
+}
+/* iPad couché : une seule partie tient sur une ligne ; à deux, elles sont côte à côte. */
+@media (min-width: 1024px) and (min-height: 600px) and (orientation: landscape) {
+  .wait:only-child { grid-template-columns: auto minmax(0, 1fr) auto; padding: var(--sp-3) var(--sp-4) var(--sp-3) var(--sp-3); }
+  .wait:only-child .wait__go { grid-column: auto; grid-auto-columns: 206px; }
+  .wait:not(:only-child) h2 { font-size: 32px; }
+}

@@ -13,12 +13,14 @@ from fastapi import APIRouter, HTTPException, Query, WebSocket, WebSocketDisconn
 from pydantic import BaseModel, Field
 
 from app.services import live
-from app.services.leagues import call_of
+from app.services.leagues import call_of, leagues_by_player
 from app.services.notifications import dispatch_game_started, dispatch_remote_invite
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["live"])
+
+WAITING_GRACE_SECONDS = 10 * 60
 
 
 class LiveMatchCreate(BaseModel):
@@ -74,6 +76,27 @@ async def list_live_matches() -> list[dict]:
     # ponytail: no league filter server-side — 0-3 concurrent matches at
     # office scale, the dashboard intersects with its active league's players.
     return [live.to_dict(m) for m in live.list_matches()]
+
+
+@router.get("/live/waiting")
+async def list_waiting_matches(player: list[str] = Query(default=[], max_length=40)) -> list[dict]:  # noqa: B006, B008
+    """Pour l'accueil du compteur : les parties à distance à rejoindre, avec
+    l'appel de la ligue. `player` : ceux qui jouent sur cet appareil. Les parties
+    d'une autre ligue que les leurs ne les regardent pas."""
+    waiting = live.waiting_matches()
+    if not waiting:
+        return []  # presque toujours : l'accueil demande toutes les cinq secondes
+    of = await leagues_by_player([*player, *(name for m in waiting for name in m.players)])
+
+    def leagues(names: list[str]) -> set:
+        return set().union(*(of.get(name, ()) for name in names))
+
+    mine = leagues(player)
+    return [
+        {**live.to_dict(m), "call": m.call}
+        for m in waiting
+        if not mine or set(player) & set(m.players) or not (theirs := leagues(m.players)) or mine & theirs
+    ]
 
 
 @router.get("/live/matches/{match_id}")
@@ -226,9 +249,11 @@ async def live_room(
                 await live.tell_seats(match)
             # Partie quittée sans fin de match : plus aucun joueur connecté
             # pendant 60 s (grâce pour les coupures réseau) -> on clôt, le
-            # LiveCarousel ne doit pas afficher un match fantôme 2 h.
+            # LiveCarousel ne doit pas afficher un match fantôme 2 h. Avant de
+            # commencer, on attend plus : celui qui est passé sur le Meet revient.
             if not match.finished and not match.seated:
-                asyncio.create_task(_finish_if_abandoned(match))
+                waiting = match.remote and not match.started
+                asyncio.create_task(_finish_if_abandoned(match, WAITING_GRACE_SECONDS if waiting else 60))
         else:
             match.spectator_sockets.discard(websocket)
             if name in match.fans:
@@ -277,6 +302,8 @@ async def _to_other_phones(match, phone: WebSocket, payload: dict) -> None:
 
 async def _seats_changed(match) -> None:
     """Tout le monde sait qui est là ; quand la table est pleine, ça commence."""
+    if match.seated and not match.started:
+        live.revive(match)  # fermée faute de monde, et quelqu'un revient l'attendre
     just_started = live.start_if_full(match)
     await live.tell_seats(match)
     if just_started:
@@ -293,7 +320,7 @@ async def _broadcast_fan(match, name: str) -> None:
     )
 
 
-async def _finish_if_abandoned(match, grace_seconds: int = 60) -> None:
+async def _finish_if_abandoned(match, grace_seconds: int) -> None:
     await asyncio.sleep(grace_seconds)
     if not match.finished and not match.seated:
         match.finished = True

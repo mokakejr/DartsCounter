@@ -352,6 +352,37 @@ def test_call_link_shows_in_the_waiting_room_until_the_table_is_full(monkeypatch
                 assert "call" not in _next(late, "SEATS")
 
 
+def test_waiting_game_survives_a_trip_to_the_meet(monkeypatch):
+    """Passer sur l'appli Meet coupe le compteur : la partie attend, et si elle
+    a fini par fermer, revenir s'y asseoir la rouvre."""
+    delays = []
+
+    async def finish(match, grace_seconds):
+        delays.append(grace_seconds)
+        match.finished = match.aborted = True
+
+    async def no_leagues(names):
+        return {}
+
+    monkeypatch.setattr("app.routers.live._finish_if_abandoned", finish)
+    monkeypatch.setattr("app.routers.live.leagues_by_player", no_leagues)
+    with TestClient(app) as client:
+        waiting = lambda: [m["seated"] for m in client.get("/live/waiting").json()]  # noqa: E731
+        match = _create(client, remote=True)
+        with _phone(client, match, "Leo") as phone:
+            _next(phone, "SEATS")
+            assert waiting() == [["Leo"]]
+        while not delays:
+            time.sleep(0.01)
+        assert (delays, waiting()) == ([600], [])
+        with _phone(client, match, "Leo") as phone:
+            _next(phone, "SEATS")
+            assert waiting() == [["Leo"]]
+            with _phone(client, match, "Theo") as other:
+                _next(other, "MATCH_STARTED")
+                assert waiting() == []
+
+
 def test_outdated_counter_is_told_the_match_is_gone():
     with TestClient(app) as client:
         match = _create(client, remote=True)

@@ -12,7 +12,7 @@
 // dernier est un avantage : on connaît le score à battre). Les éliminés sont
 // sautés.
 
-import { SECTORS } from './board.js';
+import { SECTORS } from '../../../shared/ui/board.js';
 import { BULL } from './shanghai.js';
 
 export { BULL };

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { SECTORS } from '../modes/board.js';
+import { SECTORS } from '../../../shared/ui/board.js';
 import { spinSequence, spinDelays } from '../modes/mexicain.js';
 import { bigHit, loadSample, marimba, playSample, reduced, vibrate } from '../juice.js';
 

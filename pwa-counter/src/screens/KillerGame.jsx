@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { assignNumbers, initialKillerState, canTarget, playDart, eliminationScores } from '../modes/killer.js';
 import { postGame } from '../postGame.js';
 import ExitConfirmModal from './ExitConfirmModal.jsx';
-import Fit from '../components/Fit.jsx';
+import Fit from '../../../shared/ui/Fit.jsx';
 import ElapsedTimer from '../components/ElapsedTimer.jsx';
 import SvgBoard from '../components/SvgBoard.jsx';
 import EmoteSplash from '../components/EmoteSplash.jsx';

@@ -6,7 +6,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 // pleine partie, et le compteur n'avait aucun lint jusqu'ici.
 export default [
   {
-    files: ['src/**/*.{js,jsx}'],
+    files: ['**/*.{js,jsx}'],
     plugins: { 'react-hooks': reactHooks },
     rules: {
       'react-hooks/rules-of-hooks': 'error',

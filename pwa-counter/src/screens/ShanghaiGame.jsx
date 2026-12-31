@@ -12,7 +12,7 @@ import {
 import { TARGET_GENERATOR } from '../modes/shanghaiVariants.js';
 import { postGame } from '../postGame.js';
 import ExitConfirmModal from './ExitConfirmModal.jsx';
-import Fit from '../components/Fit.jsx';
+import Fit from '../../../shared/ui/Fit.jsx';
 import ElapsedTimer from '../components/ElapsedTimer.jsx';
 import SvgBoard from '../components/SvgBoard.jsx';
 import VictoryOverlay from '../components/VictoryOverlay.jsx';

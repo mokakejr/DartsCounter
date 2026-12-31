@@ -3,10 +3,10 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import {
   HALVEIT_SEQUENCES, roundLabel, initialHalveItState, scoreRound, leader,
 } from '../modes/halveIt.js';
-import { BULL } from '../modes/board.js';
+import { BULL } from '../../../shared/ui/board.js';
 import { postGame } from '../postGame.js';
 import ExitConfirmModal from './ExitConfirmModal.jsx';
-import Fit from '../components/Fit.jsx';
+import Fit from '../../../shared/ui/Fit.jsx';
 import ElapsedTimer from '../components/ElapsedTimer.jsx';
 import SvgBoard from '../components/SvgBoard.jsx';
 import EmoteSplash from '../components/EmoteSplash.jsx';

@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { RADII } from '../modes/board.js';
+import { RADII } from './board.js';
 
 // Habillage d'hiver de <SvgBoard theme="hiver" /> (cf. season.js).
 // Purement décoratif : rien ici ne capte les taps (pointer-events: none).

@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { RADII, SECTORS, sectorMidAngle } from '../modes/board.js';
+import { RADII, SECTORS, sectorMidAngle } from './board.js';
 
 // Habillage « Día de los Muertos » de <SvgBoard theme="muertos" /> (Mexicain).
 // Purement décoratif : rien ici ne capte les taps (pointer-events: none).

@@ -6,9 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "lint": "eslint src",
+    "lint": "cd .. && pwa-dashboard/node_modules/.bin/eslint -c pwa-dashboard/eslint.config.js pwa-dashboard/src shared",
     "preview": "vite preview",
-    "lint:css": "stylelint \"src/**/*.css\" --config ../.stylelintrc.json"
+    "lint:css": "stylelint \"src/**/*.css\" \"../shared/ui/*.css\" --config ../.stylelintrc.json"
   },
   "dependencies": {
     "@react-three/drei": "^9.114.0",

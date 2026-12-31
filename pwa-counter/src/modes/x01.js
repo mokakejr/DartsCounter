@@ -11,7 +11,7 @@
 // Ce module ne connaît que les impacts {value, ring} de board.js (saisie sur
 // cible) ou un total de tour (saisie clavier) — l'écran décide lequel passer.
 
-import { hitPoints, hitLabel } from './board.js';
+import { hitPoints, hitLabel } from '../../../shared/ui/board.js';
 
 export const X01_STARTS = [301, 501];
 export const OUT_RULES = ['double', 'single'];

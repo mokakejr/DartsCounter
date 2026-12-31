@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { initialRoundTheClockState, recordDart, currentTarget, RTC_TARGETS } from '../modes/roundTheClock.js';
-import { BULL } from '../modes/board.js';
+import { BULL } from '../../../shared/ui/board.js';
 import { postGame } from '../postGame.js';
 import ExitConfirmModal from './ExitConfirmModal.jsx';
 import ElapsedTimer from '../components/ElapsedTimer.jsx';

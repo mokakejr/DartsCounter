@@ -1,6 +1,6 @@
-import { fighterImage } from '../fighters.js';
-import CricketMark from './CricketMark.jsx';
-import Fit from './Fit.jsx';
+import { fighterImage } from '../../../shared/ui/fighters.js';
+import CricketMark from '../../../shared/ui/CricketMark.jsx';
+import Fit from '../../../shared/ui/Fit.jsx';
 import './FighterCard.css';
 
 const LONG = 12;

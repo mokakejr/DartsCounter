@@ -1,5 +1,5 @@
 @import './tokens.css';
-@import './universes.css';
+@import '../../../shared/ui/universes.css';
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 

@@ -5,7 +5,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 // élargir si on assainit ces patterns un jour.
 export default [
   {
-    files: ['src/**/*.{js,jsx}'],
+    files: ['**/*.{js,jsx}'],
     plugins: { 'react-hooks': reactHooks },
     rules: {
       'react-hooks/rules-of-hooks': 'error',

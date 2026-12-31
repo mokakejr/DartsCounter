@@ -1,4 +1,4 @@
-import { fighterImage } from '../fighters.js';
+import { fighterImage } from '../../../shared/ui/fighters.js';
 import './Face.css';
 
 /** La tête du perso d'un joueur, à la couleur de sa place (0 = premier à jouer). */

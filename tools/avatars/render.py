@@ -6,7 +6,10 @@ F, WHO, OUT = sys.argv[1].rstrip('/') + '/', sys.argv[2], sys.argv[3]
 W, SPP = int(sys.argv[4]) if len(sys.argv) > 4 else 624, int(sys.argv[5]) if len(sys.argv) > 5 else 32
 CAST = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cast.json')))
 if WHO.startswith('_essai'): _, a, f = WHO.split(':'); WHO = 'knight'; P = dict(anim=a, at=float(f), hide=['Visor'])
-else: P = CAST[WHO]
+else:
+    WHO, _, vue = WHO.partition('@'); P = CAST[WHO]                  # « knight@duel » : tourné vers la droite, prêt à lancer
+    if vue: P = {**P, **CAST['@' + vue], **P.get('@' + vue, {}), 'face': {**P.get('face', {}), **CAST['@' + vue].get('face', {})}}
+WHO = P.get('id', WHO)
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
 
 def imp(p):
@@ -145,7 +148,13 @@ wd = bpy.data.worlds.new('w'); sc.world = wd; wd.use_nodes = True; bg = wd.node_
 h = .86
 def area(loc, size, power, color):
     l = bpy.data.lights.new('a', 'AREA'); l.size = size; l.energy = power; l.color = color; o = bpy.data.objects.new('a', l); sc.collection.objects.link(o); o.location = loc; o.rotation_euler = (Vector((0, 0, h)) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
+sx = -1 if P.get('miroir') else 1                                    # « miroir » : l'image est retournée, pas la lumière
+_area = area
+def area(loc, *a): _area((loc[0] * sx, *loc[1:]), *a)
 area((-1.8, -2.6, h + 1.7), 1.3, 120, (1, .95, .88)); area((2.2, -1.8, h + .2), 1.6, 34, (.75, .85, 1)); area((1.7, 1.7, h + 1.2), .8, 190, (1, .92, .82)); area((-1.9, 1.5, h + .9), .8, 130, (.6, .8, 1))
 cam = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', cam); sc.collection.objects.link(co); sc.camera = co; cam.lens = 80
-T = Vector((hd.x * P.get('follow', 1), 0, hd.z + P.get('up', .12))); co.location = T + Vector((0, -4.1 * P.get('zoom', 1), -.12)); co.rotation_euler = (T - co.location).to_track_quat('-Z', 'Y').to_euler()
+T = Vector((hd.x * P.get('follow', 1) + P.get('dx', 0), 0, hd.z + P.get('up', .12))); co.location = T + Vector((0, -4.1 * P.get('zoom', 1), -.12)); co.rotation_euler = (T - co.location).to_track_quat('-Z', 'Y').to_euler()
 sc.render.filepath = os.path.abspath(OUT); bpy.ops.render.render(write_still=True)
+if sx < 0:
+    import numpy as np
+    im = bpy.data.images.load(sc.render.filepath); a = np.empty(W * W * 4, np.float32); im.pixels.foreach_get(a); im.pixels.foreach_set(a.reshape(W, W, 4)[:, ::-1].ravel()); im.file_format = 'PNG'; im.save()

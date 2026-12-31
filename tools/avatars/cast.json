@@ -2,7 +2,7 @@
   "engineer": {
     "anim": "Cheering",
     "at": 0.7,
-    "turn": 6,
+    "turn": 24,
     "dart": [
       -0.45,
       -0.3,
@@ -48,7 +48,7 @@
   "skeleton-warrior": {
     "anim": "Skeletons_Taunt",
     "at": 0.6,
-    "turn": 16,
+    "turn": 26,
     "adj": [
       [
         "upperarm.r",
@@ -66,12 +66,13 @@
       "jaw": 0.12,
       "eye": 1.15,
       "eyew": 1.15
-    }
+    },
+    "miroir": 1
   },
   "rogue-hooded": {
     "anim": "Throw",
     "at": 0.3,
-    "turn": 8,
+    "turn": -14,
     "adj": [
       [
         "upperarm.r",
@@ -80,21 +81,22 @@
       ]
     ],
     "dart": [
-      -0.82,
-      -0.5,
-      0.3
+      -0.93,
+      -0.35,
+      0.2
     ],
     "flight": "#1FE08F",
     "face": {
       "brow": 20,
       "lift": -0.035,
       "eye": 0.62
-    }
+    },
+    "miroir": 1
   },
   "barbarian": {
     "anim": "Melee_1H_Attack_Chop",
     "at": 0.25,
-    "turn": 10,
+    "turn": 26,
     "dart": [
       -0.5,
       -0.35,
@@ -105,7 +107,8 @@
       "brow": 24,
       "lift": -0.03,
       "eye": 0.85
-    }
+    },
+    "miroir": 1
   },
   "druid": {
     "anim": "Jump_Idle",
@@ -149,7 +152,7 @@
   "ranger": {
     "anim": "Use_Item",
     "at": 0.5,
-    "turn": -14,
+    "turn": -34,
     "dart": [
       -0.45,
       -0.35,
@@ -180,12 +183,13 @@
         "Y",
         16
       ]
-    ]
+    ],
+    "miroir": 1
   },
   "knight": {
     "anim": "Hit_A",
     "at": 0.3,
-    "turn": 18,
+    "turn": 24,
     "adj": [
       [
         "upperarm.r",
@@ -209,12 +213,13 @@
         0.03
       ],
       "largeur": 1.1
-    }
+    },
+    "miroir": 1
   },
   "skeleton-mage": {
     "anim": "Ranged_Magic_Summon",
     "at": 0.4,
-    "turn": 8,
+    "turn": 26,
     "adj": [
       [
         "upperarm.r",
@@ -243,7 +248,7 @@
   "rogue": {
     "anim": "Ranged_1H_Aiming",
     "at": 0.3,
-    "turn": -13,
+    "turn": -26,
     "dart": [
       0.7,
       -0.6,
@@ -272,12 +277,13 @@
         0.03
       ]
     },
-    "size": 1.28
+    "size": 1.28,
+    "miroir": 1
   },
   "skeleton-rogue": {
     "anim": "Sneaking",
     "at": 0.3,
-    "turn": 24,
+    "turn": 26,
     "adj": [
       [
         "upperarm.r",
@@ -295,12 +301,13 @@
       "eye": 0.5,
       "eyew": 1.2,
       "eyerot": 22
-    }
+    },
+    "miroir": 1
   },
   "skeleton-minion": {
     "anim": "Waving",
     "at": 0.4,
-    "turn": 14,
+    "turn": 26,
     "dart": [
       -0.3,
       -0.3,
@@ -319,5 +326,26 @@
         0.8
       ]
     }
+  },
+  "@duel": {
+    "anim": "Throw",
+    "at": 0.55,
+    "turn": -40,
+    "dart": [
+      -0.97,
+      -0.12,
+      0.12
+    ],
+    "adj": [],
+    "miroir": 1,
+    "size": 1.3,
+    "hand": "r",
+    "shift": [
+      -0.24,
+      0.1,
+      -0.05
+    ],
+    "dx": -0.24,
+    "zoom": 1.12
   }
 }

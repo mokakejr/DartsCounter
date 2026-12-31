@@ -256,9 +256,9 @@ async def test_starts_that_stay_silent(client, team, fake_httpx, clock):
     assert fake_httpx.calls == []
 
 
-async def test_many_players_in_one_sentence(client, team, fake_httpx):
+async def test_every_player_is_named(client, team, fake_httpx):
     await notifications.dispatch_game_started(_match(("Alice", "Bob", "Chloé")), delay=0)
-    assert _texts(fake_httpx) == ["Alice, Bob et un autre lancent la journée. Les gradins sont ouverts."]
+    assert _texts(fake_httpx) == ["Alice, Bob et Chloé lancent la journée. Les gradins sont ouverts."]
 
 
 # ─── Le bilan de 18 h 30 ─────────────────────────────────────────────────────

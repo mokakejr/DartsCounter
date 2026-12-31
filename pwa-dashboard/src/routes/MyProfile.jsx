@@ -61,20 +61,20 @@ function Form({ player }) {
       <form onSubmit={save}>
         <section className="me__hero"><img alt="" src={fighterImage(fighter)} /><h1><Fit>{censorName(shown.trim() || name || player.name)}</Fit></h1></section>
         <div className="me__edit">
-          <h2>Mon perso</h2>
-          <div className="me__cast" role="radiogroup" aria-label="Mon perso">
-            {FIGHTERS.map((id, i) => <button key={id} type="button" role="radio" aria-checked={id === fighter} aria-label={`Perso ${i + 1}`} onClick={() => change(setFighter)(id)}><img alt="" src={fighterImage(id)} />{id === fighter && <CricketMark marks={3} />}</button>)}
-          </div>
           <h2>Ma couleur</h2>
           <div className="me__colors" role="radiogroup" aria-label="Ma couleur">
             <button type="button" role="radio" aria-checked={!picked} aria-label="Celle du perso" style={{ background: fighterColor(fighter) }} onClick={() => change(setColor)(null)}>{!picked && <Check />}</button>
             {colors.map((c, i) => <button key={c} type="button" role="radio" aria-checked={c === picked} aria-label={`Couleur ${i + 1}`} style={{ background: c }} onClick={() => change(setColor)(c)}>{c === picked && <Check />}</button>)}
           </div>
+          <h2>Mon perso</h2>
+          <div className="me__cast" role="radiogroup" aria-label="Mon perso">
+            {FIGHTERS.map((id, i) => <button key={id} type="button" role="radio" aria-checked={id === fighter} aria-label={`Perso ${i + 1}`} onClick={() => change(setFighter)(id)}><img alt="" src={fighterImage(id)} />{id === fighter && <CricketMark marks={3} />}</button>)}
+          </div>
           <h2>Mon nom</h2>
           <label className="field"><span>Pseudo</span><input value={shown} maxLength={Math.max(MAX_NAME, player.display_name?.length ?? 0)} placeholder={player.name} onChange={e => change(setShown)(e.target.value)} /><small>C’est lui qu’on voit partout.</small></label>
           <label className="field"><span>Nom de connexion</span><input value={name} maxLength={Math.max(MAX_NAME, player.name.length)} autoComplete="username" onChange={e => change(setName)(e.target.value)} /></label>
           {!['idle', 'saving', 'saved'].includes(state) && <p className="fail">{state}</p>}
-          <button className="go me__save" disabled={state === 'saving' || !name.trim()}>{state === 'saving' ? 'Un instant' : state === 'saved' ? 'C’est enregistré' : 'C’est moi'}</button>
+          <button className="go me__save" disabled={state === 'saving' || !name.trim()}>{state === 'saving' ? 'Enregistrement' : state === 'saved' ? 'Enregistré' : 'Enregistrer'}</button>
         </div>
       </form>
 

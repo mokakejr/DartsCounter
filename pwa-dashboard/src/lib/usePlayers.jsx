@@ -9,7 +9,7 @@ const PlayersContext = createContext(null);
 const COLOR = {
   knight: '--mx-pink', ranger: '--mx-orange', engineer: '--ck-5', barbarian: '--mx-violet', mage: '--ice',
   'skeleton-mage': '--ck-1', rogue: '--neon', 'skeleton-minion': '--ck-3', 'rogue-hooded': '--ck-9',
-  'skeleton-rogue': '--mx-pink', 'skeleton-warrior': '--mx-violet', druid: '--ck-1',
+  'skeleton-rogue': '--mx-pink', 'skeleton-warrior': '--mx-violet', druid: '--ck-1', bull: '--neon',
 };
 const channel = v => (v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
 /** Trop sombre pour écrire avec : on garde la couleur du perso. */

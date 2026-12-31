@@ -9,8 +9,14 @@ services:
     depends_on:
       - postgres
       - redis
+    environment:
+      FIGHTERS_DIR: /art/fighters
+      TROPHIES_DIR: /art/trophies
     volumes:
       - uploads_data:/app/uploads
+      # Les persos et les trophées du site, pour dessiner les affiches des messages.
+      - ./shared/fighters:/art/fighters:ro
+      - ./pwa-dashboard/src/trophies:/art/trophies:ro
     networks:
       - default
       - caddy

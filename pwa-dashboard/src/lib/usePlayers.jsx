@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { parseFighter } from '../../../shared/ui/fighters.js';
 import { fetchPlayers } from '../api/players.js';
 import { censorName } from './censor.js';
 
@@ -18,7 +19,7 @@ const readable = hex => {
 const OLD_DEFAULT = '#e61e2a'; // l'ancien site l'enregistrait sans qu'on l'ait choisie
 /** La couleur que le joueur a choisie, ou null. */
 export const chosen = hex => (hex && hex.toLowerCase() !== OLD_DEFAULT && readable(hex) ? hex : null);
-export const fighterColor = fighter => `var(${COLOR[fighter] ?? '--accent'})`;
+export const fighterColor = fighter => `var(${COLOR[parseFighter(fighter).id] ?? '--accent'})`;
 const colorOf = p => chosen(p.accent_color) ?? fighterColor(p.fighter);
 
 /** Les joueurs par nom : pseudo affiché (censuré), perso et couleur. Le nom reste la clé partout. */

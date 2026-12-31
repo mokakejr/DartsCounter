@@ -23,6 +23,8 @@ from app.schemas.league import (
 from app.services import leagues as leagues_service
 from app.services import notifications as notifications_service
 from app.services import players as players_service
+from app.services import rooms
+from app.services.once import claim
 
 router = APIRouter(prefix="/leagues", tags=["leagues"])
 
@@ -204,7 +206,9 @@ async def respect_event(
     from app.services import league_events as events_service
 
     event = await _get_event_or_404(session, league_id, event_id)
-    await events_service.add_respect(session, event)
+    # Un respect par personne et par événement : recliquer ne change rien.
+    if await claim(f"respect:{event.id}:{player.id}", days=31):
+        await events_service.add_respect(session, event)
     return {"respect_count": event.respect_count}
 
 
@@ -215,26 +219,21 @@ async def provoke_from_event(
     player: Player = Depends(get_current_player),
     session: AsyncSession = Depends(get_db),
 ) -> dict:
-    """« Provoquer » — v1 goes through the configured webhooks (no native
-    push infra); the target is named in the message."""
+    """« Provoquer » : une affiche dans le fil du jour, une fois par jour et par joueur."""
     league = await _get_league_or_404(session, league_id)
     _require_member(league, player)
-    from app.services.notifications import notify
-    from app.services.targets.base import GameEvent
-
     event = await _get_event_or_404(session, league_id, event_id)
-    target = await session.get(Player, event.target_id) if event.target_id else None
-    await notify(
-        session,
-        GameEvent(
-            type="provocation",
-            data={
-                "by": player.display_name or player.name,
-                "target": (target.display_name or target.name) if target else None,
-                "story": event.story_text,
-            },
-        ),
-    )
+    if not rooms.is_open():
+        raise HTTPException(429, detail={"retry_after_seconds": rooms.seconds_until_open(), "closed": True})
+    room = await rooms.room_of_league(session, league_id)
+    if room is None:
+        raise HTTPException(409, "This league has no room to post to")
+    if not await claim(room.key(f"provoke:{player.id}:{rooms.now_paris().date()}")):
+        raise HTTPException(429, detail={"retry_after_seconds": rooms.seconds_until_open()})
+    # Le visé répond à celui qui l'a battu ; les autres s'en prennent au visé.
+    rival_id = event.actor_id if event.target_id in (None, player.id) else event.target_id
+    rival = await session.get(Player, rival_id) if rival_id and rival_id != player.id else None
+    await notifications_service.send_provocation(session, room, player, rival)
     return {"status": "sent"}
 
 
@@ -346,8 +345,7 @@ async def test_league_webhook(
         raise HTTPException(404, "No webhook URL configured for this league")
     try:
         target = notifications_service.target_for_url(league.webhook_url)
-        for event in notifications_service.build_test_events():
-            await target.send(event)
+        await target.send(await notifications_service.test_event(player, league.name))
     except Exception as exc:
         raise HTTPException(502, f"Failed to send test notification: {exc}") from exc
     return {"status": "sent"}

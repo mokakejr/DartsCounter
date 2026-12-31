@@ -50,9 +50,8 @@ function Challenge({ challenge, me }) {
 /** Ce qui se passe maintenant, en haut de la page Ligue. Rien ne se passe : rien ne s'affiche. */
 export default function TopBricks() {
   const { player } = useAuth();
-  const { activeLeague, leagues, scope } = useLeague();
-  const members = activeLeague?.players ?? (leagues.length ? leagues.flatMap(l => l.players) : null);
-  const matches = useLive(members);
+  const { scope, ours } = useLeague();
+  const matches = useLive().filter(m => ours(m.players));
   const { rows } = useChallenges(scope);
   const open = rows?.filter(t => t.phase !== 'past').sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at)) ?? [];
   if (!matches.length && !open.length) return null;

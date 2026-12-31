@@ -29,7 +29,7 @@
 .stat .dial { --lit: var(--u-accent); position: absolute; top: -34px; right: -34px; width: 168px; }
 .stat .streak { position: absolute; top: 16px; left: 14px; display: flex; gap: 2px; font-size: 40px; }
 .stat .streak--long { left: 14px; right: 10px; flex-wrap: wrap; font-size: 32px; }
-.stat .tally { position: absolute; top: 14px; right: 10px; width: 88%; max-height: 96px; }
+.stat .tally { position: absolute; top: 14px; right: 10px; width: 88%; max-height: 72px; }
 .stat__papel { position: absolute; top: 0; left: -3%; width: 106%; }
 
 .bymode__rank { display: flex; align-items: center; gap: 12px; font-size: 17px; font-weight: 600; }

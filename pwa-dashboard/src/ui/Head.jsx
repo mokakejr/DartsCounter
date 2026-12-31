@@ -1,11 +1,11 @@
 import { usePlayers } from '../lib/usePlayers.jsx';
-import { HEAD, fighterImage } from './fighters.js';
+import { fighterImage, headAt } from './fighters.js';
 
 /** Une tête dans un carré à la couleur du joueur. */
 export default function Head({ name, size = 44 }) {
   const { of } = usePlayers();
   const { fighter, color } = of(name);
-  const [x, y] = HEAD[fighter] ?? [0.5, 0.4];
+  const [x, y] = headAt(fighter);
   const width = size * 1.75;
   return (
     <span className="head" style={{ '--seat': color, width: size, height: size }}>

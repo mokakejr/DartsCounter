@@ -1,6 +1,6 @@
 import { Suspense, lazy, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
-import { FIGHTERS } from '../../../shared/ui/fighters.js';
+import { FIGHTERS, LOOKS, POSES, fighterOf, parseFighter } from '../../../shared/ui/fighters.js';
 import CricketMark from '../../../shared/ui/CricketMark.jsx';
 import Fit from '../../../shared/ui/Fit.jsx';
 import { updateProfile, uploadImage } from '../api/players.js';
@@ -17,7 +17,19 @@ const FlightEditor = lazy(() => import('../components/FlightEditor.jsx'));
 const MAX_NAME = 12; // même limite que le serveur
 // Les couleurs des jeux, en clair : le serveur garde un code hexadécimal.
 const COLORS = ['#32D4BD', '#FF9F1C', '#B14BFF', '#FF2E88', '#5CC3F0', '#D6F95A', '#FF2D3F', '#80E992', '#5CA5F7', '#EDE4CF'];
+const TABS = ['Perso', 'Look', 'Pose', 'Fond', 'Nom'];
 const hexOf = token => getComputedStyle(document.documentElement).getPropertyValue(token.slice(4, -1)).trim().toUpperCase();
+
+/** Des persos à toucher : le choisi s'allume et porte la coche. */
+const Cast = ({ name, options, worn, onPick, big }) => (
+  <div className={`me__cast${big ? ' me__cast--big' : ''}`} role="radiogroup" aria-label={name}>
+    {options.map((fighter, i) => (
+      <button key={i} type="button" role="radio" aria-checked={fighter === worn} aria-label={`${name} ${i + 1}`} onClick={() => onPick(fighter)}>
+        <img alt="" src={fighterImage(fighter)} />{fighter === worn && <CricketMark marks={3} />}
+      </button>
+    ))}
+  </div>
+);
 
 function Form({ player }) {
   const { token, updatePlayer, logout } = useAuth();
@@ -26,12 +38,14 @@ function Form({ player }) {
   const [shown, setShown] = useState(player.display_name ?? '');
   const [fighter, setFighter] = useState(player.fighter);
   const [color, setColor] = useState(player.accent_color);
+  const [tab, setTab] = useState('Perso');
   const [state, setState] = useState('idle'); // idle | saving | saved | <erreur>
   const [photo, setPhoto] = useState('idle'); // idle | sending | failed
   const [calm, setCalm] = useState(isReducedAnimations);
   const picked = chosen(color)?.toUpperCase();
   const mine = chosen(player.accent_color)?.toUpperCase(); // une couleur d'avant, hors de la liste
   const colors = (mine && !COLORS.includes(mine) ? [mine, ...COLORS] : COLORS).filter(c => c === picked || c !== hexOf(fighterColor(fighter)));
+  const worn = parseFighter(fighter);
   const change = setter => value => { setter(value); setState('idle'); };
 
   async function apply(action) {
@@ -61,20 +75,28 @@ function Form({ player }) {
       <form onSubmit={save}>
         <section className="me__hero"><img alt="" src={fighterImage(fighter)} /><h1><Fit>{censorName(shown.trim() || name || player.name)}</Fit></h1></section>
         <div className="me__edit">
-          <h2>Mon perso</h2>
-          <div className="me__cast" role="radiogroup" aria-label="Mon perso">
-            {FIGHTERS.map((id, i) => <button key={id} type="button" role="radio" aria-checked={id === fighter} aria-label={`Perso ${i + 1}`} onClick={() => change(setFighter)(id)}><img alt="" src={fighterImage(id)} />{id === fighter && <CricketMark marks={3} />}</button>)}
+          <div className="me__tabs" role="tablist" aria-label="Ce que je change">
+            {TABS.map(t => <button key={t} type="button" role="tab" aria-selected={t === tab} onClick={() => setTab(t)}>{t}</button>)}
           </div>
-          <h2>Ma couleur</h2>
-          <div className="me__colors" role="radiogroup" aria-label="Ma couleur">
-            <button type="button" role="radio" aria-checked={!picked} aria-label="Celle du perso" style={{ background: fighterColor(fighter) }} onClick={() => change(setColor)(null)}>{!picked && <Check />}</button>
-            {colors.map((c, i) => <button key={c} type="button" role="radio" aria-checked={c === picked} aria-label={`Couleur ${i + 1}`} style={{ background: c }} onClick={() => change(setColor)(c)}>{c === picked && <Check />}</button>)}
+          <div className="me__panel" role="tabpanel" aria-label={tab}>
+            {tab === 'Perso' && <Cast name="Perso" options={FIGHTERS.map(id => (id === worn.id ? fighter : id))} worn={fighter} onPick={change(setFighter)} />}
+            {tab === 'Look' && <Cast big name="Look" options={LOOKS.map(look => fighterOf({ ...worn, look }))} worn={fighter} onPick={change(setFighter)} />}
+            {tab === 'Pose' && <Cast big name="Pose" options={POSES.map(pose => fighterOf({ ...worn, pose }))} worn={fighter} onPick={change(setFighter)} />}
+            {tab === 'Fond' && (
+              <div className="me__colors" role="radiogroup" aria-label="Fond">
+                <button type="button" role="radio" aria-checked={!picked} aria-label="Celle du perso" style={{ background: fighterColor(fighter) }} onClick={() => change(setColor)(null)}>{!picked && <Check />}</button>
+                {colors.map((c, i) => <button key={c} type="button" role="radio" aria-checked={c === picked} aria-label={`Fond ${i + 1}`} style={{ background: c }} onClick={() => change(setColor)(c)}>{c === picked && <Check />}</button>)}
+              </div>
+            )}
+            {tab === 'Nom' && (
+              <>
+                <label className="field"><span>Pseudo</span><input value={shown} maxLength={Math.max(MAX_NAME, player.display_name?.length ?? 0)} placeholder={player.name} onChange={e => change(setShown)(e.target.value)} /><small>C’est lui qu’on voit partout.</small></label>
+                <label className="field"><span>Nom de connexion</span><input value={name} maxLength={Math.max(MAX_NAME, player.name.length)} autoComplete="username" onChange={e => change(setName)(e.target.value)} /></label>
+              </>
+            )}
           </div>
-          <h2>Mon nom</h2>
-          <label className="field"><span>Pseudo</span><input value={shown} maxLength={Math.max(MAX_NAME, player.display_name?.length ?? 0)} placeholder={player.name} onChange={e => change(setShown)(e.target.value)} /><small>C’est lui qu’on voit partout.</small></label>
-          <label className="field"><span>Nom de connexion</span><input value={name} maxLength={Math.max(MAX_NAME, player.name.length)} autoComplete="username" onChange={e => change(setName)(e.target.value)} /></label>
           {!['idle', 'saving', 'saved'].includes(state) && <p className="fail">{state}</p>}
-          <button className="go me__save" disabled={state === 'saving' || !name.trim()}>{state === 'saving' ? 'Un instant' : state === 'saved' ? 'C’est enregistré' : 'C’est moi'}</button>
+          <button className="go me__save" disabled={state === 'saving' || !name.trim()}>{state === 'saving' ? 'Enregistrement' : state === 'saved' ? 'Enregistré' : 'Enregistrer'}</button>
         </div>
       </form>
 

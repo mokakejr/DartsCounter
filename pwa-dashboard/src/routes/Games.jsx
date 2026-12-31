@@ -18,7 +18,7 @@ const monthName = key => new Date(`${key}-15`).toLocaleDateString('fr-FR', { mon
 export default function Games() {
   const [params] = useSearchParams();
   const name = params.get('joueur');
-  const { scope, activeLeague, leagues } = useLeague();
+  const { scope, ours } = useLeague();
   const { of } = usePlayers();
   const { data, error, reload } = useApi('games', fetchGames);
   const [mode, setMode] = useState('');
@@ -26,8 +26,7 @@ export default function Games() {
   const [shown, setShown] = useState(PAGE);
 
   const mine = useMemo(() => {
-    const members = scope.length ? new Set((activeLeague ? [activeLeague] : leagues).flatMap(l => l.players)) : null;
-    return data?.filter(g => (name ? g.players.includes(name) : !members || g.players.some(p => members.has(p))));
+    return data?.filter(g => (name ? g.players.includes(name) : ours(g.players)));
   }, [data, name, scope.join()]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!mine) {

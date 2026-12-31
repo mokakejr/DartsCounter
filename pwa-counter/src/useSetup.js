@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { fetchPlayers } from './api/players.js';
-import { FIGHTERS } from '../../shared/ui/fighters.js';
+import { FIGHTERS, fighterImage } from '../../shared/ui/fighters.js';
 import { pseudo, rememberPseudos } from './names.js';
 import { loadSetup, saveSetup } from './setup.js';
 
@@ -38,6 +38,8 @@ export default function useSetup() {
       const worn = Object.fromEntries(players.map(p => [p.name, p.fighter]));
       setFighters(worn);
       write(FIGHTERS_KEY, worn);
+      // Les looks choisis sur le site : vus d'avance, sw.js les garde pour le hors-ligne.
+      new Set(Object.values(worn)).forEach(f => { new Image().src = fighterImage(f); });
       write(SERVER_KEY, names);
       // Un joueur supprimé ou renommé quitte la table.
       const known = new Set([...names, ...read(LOCAL_KEY)]);

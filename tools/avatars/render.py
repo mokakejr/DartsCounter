@@ -1,13 +1,18 @@
 """Rendu des avatars : modèles KayKit (Kay Lousberg, CC0) + pose + expression + fléchette.
-   python render.py <dossier KayKit> <perso|_essai:Anim:fraction> <sortie.png> [largeur] [échantillons]"""
+   python render.py <dossier KayKit> <perso[.<look><pose>][@duel]|_essai:Anim:fraction> <sortie.png> [largeur] [échantillons]"""
 import bpy, bmesh, json, math, os, sys
+import numpy as np
 from mathutils import Matrix, Vector
 F, WHO, OUT = sys.argv[1].rstrip('/') + '/', sys.argv[2], sys.argv[3]
+LOOK = 1
 W, SPP = int(sys.argv[4]) if len(sys.argv) > 4 else 624, int(sys.argv[5]) if len(sys.argv) > 5 else 32
 CAST = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cast.json')))
 if WHO.startswith('_essai'): _, a, f = WHO.split(':'); WHO = 'knight'; P = dict(anim=a, at=float(f), hide=['Visor'])
 else:
-    WHO, _, vue = WHO.partition('@'); P = CAST[WHO]                  # « knight@duel » : tourné vers la droite, prêt à lancer
+    WHO, _, vue = WHO.partition('@')                                 # « knight@duel » : tourné vers la droite, prêt à lancer
+    WHO, _, tenue = WHO.partition('.'); P = CAST[WHO]                # « knight.23 » : son 2e look, dans sa 3e pose
+    LOOK, nb = int((tenue or '1')[0]), int((tenue + '11')[1])
+    if nb > 1: P = {**{k: v for k, v in P.items() if k not in ('adj', 'zoom', 'shift', 'dx', 'hand')}, **CAST['@poses'][P.get('poses', ['lancer', 'garde', 'salut'])[nb - 2]]}
     if vue: P = {**P, **CAST['@' + vue], **P.get('@' + vue, {}), 'face': {**P.get('face', {}), **CAST['@' + vue].get('face', {})}}
 WHO = P.get('id', WHO)
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
@@ -116,14 +121,22 @@ if 'skeleton' not in WHO: arrondi(body)
 
 # ── les couleurs : la texture du modèle est une palette de 8 × 4 cases en dégradé.
 #    couleurs = {"colonne,ligne": "#hex"} repeint une case en gardant son dégradé.
+def peindre(im, couleurs):
+    w, hh = im.size; a = np.empty(w * hh * 4, np.float32); im.pixels.foreach_get(a); a = a.reshape(hh, w, 4)
+    for case, hx in couleurs.items():
+        x, y = map(int, case.split(',')); z = a[hh - (y + 1) * hh // 4:hh - y * hh // 4, x * w // 8:(x + 1) * w // 8, :3]
+        c = np.array([int(hx[i:i + 2], 16) / 255 for i in (1, 3, 5)]); lu = z @ np.array([.3, .59, .11]); lu = lu / lu.mean(); z[:] = np.clip(c * lu[..., None] ** .8, 0, 1)
+    im.pixels.foreach_set(a.ravel()); im.update()
 if P.get('couleurs'):
-    import numpy as np
-    for im in [i for i in bpy.data.images if 'texture' in i.name]:
-        w, hh = im.size; a = np.empty(w * hh * 4, np.float32); im.pixels.foreach_get(a); a = a.reshape(hh, w, 4)
-        for case, hx in P['couleurs'].items():
-            x, y = map(int, case.split(',')); z = a[hh - (y + 1) * hh // 4:hh - y * hh // 4, x * w // 8:(x + 1) * w // 8, :3]
-            c = np.array([int(hx[i:i + 2], 16) / 255 for i in (1, 3, 5)]); lu = z @ np.array([.3, .59, .11]); lu = lu / lu.mean(); z[:] = np.clip(c * lu[..., None] ** .8, 0, 1)
-        im.pixels.foreach_set(a.ravel()); im.update()
+    for im in [i for i in bpy.data.images if 'texture' in i.name]: peindre(im, P['couleurs'])
+# ── le look : une autre palette du pack ; les squelettes n'en ont que deux, on repeint le reste
+if LOOK > 1:
+    base = WHO.split('-')[0]; os_ = base == 'skeleton'
+    im = bpy.data.images.load(F + ('kaykit-skeletons/skeleton_texture_%s.png' % 'BAA'[LOOK - 2] if os_ else 'kaykit-adventurers/%s_texture_alt_%s.png' % (base, 'ABC'[LOOK - 2]))); im.pack()
+    if os_: peindre(im, {**CAST['@os'][LOOK - 2], **{c: CAST['@tissu'][LOOK - 2] for c in P.get('tissu', [])}})
+    for m in bpy.data.materials:
+        for nd in (m.node_tree.nodes if m.node_tree else []):
+            if nd.type == 'TEX_IMAGE' and nd.image and nd.image != im and 'texture' in nd.image.name: nd.image = im
 
 # ── la fléchette
 def lathe(pr, m, n=24):
@@ -156,5 +169,4 @@ cam = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', cam); sc.collect
 T = Vector((hd.x * P.get('follow', 1) + P.get('dx', 0), 0, hd.z + P.get('up', .12))); co.location = T + Vector((0, -4.1 * P.get('zoom', 1), -.12)); co.rotation_euler = (T - co.location).to_track_quat('-Z', 'Y').to_euler()
 sc.render.filepath = os.path.abspath(OUT); bpy.ops.render.render(write_still=True)
 if sx < 0:
-    import numpy as np
     im = bpy.data.images.load(sc.render.filepath); a = np.empty(W * W * 4, np.float32); im.pixels.foreach_get(a); im.pixels.foreach_set(a.reshape(W, W, 4)[:, ::-1].ravel()); im.file_format = 'PNG'; im.save()

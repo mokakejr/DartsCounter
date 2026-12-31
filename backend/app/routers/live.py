@@ -13,7 +13,7 @@ from fastapi import APIRouter, HTTPException, Query, WebSocket, WebSocketDisconn
 from pydantic import BaseModel, Field
 
 from app.services import live
-from app.services.notifications import dispatch_game_abandoned, dispatch_game_started
+from app.services.notifications import dispatch_game_started
 
 logger = logging.getLogger(__name__)
 
@@ -141,10 +141,6 @@ async def live_room(
                     # spectators the show).
                     live.record(match, payload)
                     await live.broadcast(match, payload)
-                    # Abandon explicite (le joueur quitte l'écran de jeu) :
-                    # aucune partie ne sera enregistrée, on referme le fil.
-                    if etype == "MATCH_FINISHED" and match.aborted:
-                        await dispatch_game_abandoned(match)
 
             elif role == live.ROLE_SPECTATOR and etype in live.SPECTATOR_EVENTS:
                 if etype == "EMOTE":

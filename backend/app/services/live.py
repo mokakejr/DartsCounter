@@ -62,15 +62,6 @@ class LiveMatch:
     # Clôture automatique (inactivité/abandon) — réversible : une reprise du
     # jeu ressuscite le match, contrairement à une vraie fin de partie.
     aborted: bool = False
-    # Fil Google Chat de la partie : posé à l'annonce du début, relu par la
-    # carte de résultat pour y répondre (cf. services/chat_threads.py).
-    thread_key: str | None = None
-    # Annonce déjà envoyée — plusieurs chemins peuvent déclencher le début
-    # (création locale, READY en REST, READY en WS).
-    announced: bool = False
-    # Message de clôture « partie abandonnée » déjà posté (l'inactivité et le
-    # départ des joueurs peuvent tous deux clôturer le match).
-    closure_announced: bool = False
     # Display state, fed by SCORE_UPDATED deltas — the server doesn't replay
     # game rules, clients are the source of truth (office trust model).
     scores: dict[str, int] = field(default_factory=dict)
@@ -138,10 +129,7 @@ async def close_stale_matches() -> list[LiveMatch]:
     """Une partie qui ne bouge plus depuis 15 min est clôturée (elle sort
     du LiveCarousel, rien n'est enregistré — seul POST /games compte une
     partie). Le chat/emotes des spectateurs ne maintiennent PAS en vie :
-    seule l'activité de jeu touche last_activity.
-
-    Retourne les matchs clôturés — l'appelant (le job du scheduler) s'en sert
-    pour clore leur fil de notification."""
+    seule l'activité de jeu touche last_activity. Retourne les matchs clôturés."""
     closed: list[LiveMatch] = []
     now = time.time()
     for match in list(MATCHES.values()):

@@ -78,13 +78,15 @@ def _level(found: dict) -> LevelRead:
     )
 
 
-async def _members(session: AsyncSession, league_ids: Sequence[uuid.UUID]) -> set[uuid.UUID]:
-    return set((
-        await session.execute(
-            select(LeagueMember.player_id)
-            .where(LeagueMember.league_id.in_(league_ids), LeagueMember.is_active.is_(True))
-        )
-    ).scalars())
+async def _rosters(session: AsyncSession, league_ids: Sequence[uuid.UUID]) -> list[set[uuid.UUID]]:
+    """Les membres actifs, ligue par ligue."""
+    rosters: dict[uuid.UUID, set[uuid.UUID]] = {}
+    for league_id, player_id in await session.execute(
+        select(LeagueMember.league_id, LeagueMember.player_id)
+        .where(LeagueMember.league_id.in_(league_ids), LeagueMember.is_active.is_(True))
+    ):
+        rosters.setdefault(league_id, set()).add(player_id)
+    return list(rosters.values())
 
 
 def rank_progress(rating: int, config: EloConfig) -> RankRead:
@@ -170,12 +172,13 @@ async def league_overview(
     season = await get_active_season(session)
     scope = mode or GLOBAL_SCOPE
 
+    rosters = await _rosters(session, league_ids)
     if len(league_ids) == 1:
         board = await get_leaderboard(session, mode, league_ids[0])
     else:
         board = await get_leaderboard(session, mode)
         if league_ids:
-            together = await _members(session, league_ids)
+            together = set().union(*rosters)
             board = [r for r in board if r.id in together]
     members = {r.id for r in board if r.is_active}
     names = {r.id: r.name for r in board}
@@ -224,9 +227,11 @@ async def league_overview(
         for pid, line in curves.items():
             line.append(now.get(pid))
 
+    # Une partie de la ligue se joue entre ses membres : un seul joueur de
+    # l'extérieur et elle n'en est pas une (même règle que l'Elo et les annonces).
     shown = [
         g for g in everything
-        if g.players and (not league_ids or members.intersection(g.players))
+        if g.players and (not league_ids or any(r.issuperset(g.players) for r in rosters))
     ]
     modes = Counter(elo_scope_for(g.mode) for g in shown if g.counts)
     if mode is not None:
@@ -342,7 +347,7 @@ async def latest_trophies(
     games = await list_all_games_raw(session)
     wanted = None
     if league_ids:
-        members = await _members(session, league_ids)
+        members = set().union(*await _rosters(session, league_ids))
         rows = await session.execute(select(Player.name).where(Player.id.in_(members)))
         wanted = set(rows.scalars())
     by_id = {a["id"]: a for a in ACHIEVEMENTS}

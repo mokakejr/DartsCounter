@@ -37,6 +37,9 @@ export function LeagueProvider({ children }) {
   const activeLeague = leagues.find(l => l.id === activeId) ?? null;
   // Ce que les pages comptent : la ligue active, sinon toutes les miennes réunies.
   const scope = activeLeague ? [activeLeague.id] : leagues.map(l => l.id);
+  // Une partie est la nôtre quand tous ses joueurs sont dans une même ligue (même règle que le serveur).
+  const ours = players => !leagues.length
+    || (activeLeague ? [activeLeague] : leagues).some(l => players.every(p => l.players.includes(p)));
 
   const activateLeague = useCallback((id) => {
     setActiveId(prev => {
@@ -101,7 +104,7 @@ export function LeagueProvider({ children }) {
   return (
     <LeagueContext.Provider
       value={{
-        leagues, activeLeague, scope, ready, refresh,
+        leagues, activeLeague, scope, ours, ready, refresh,
         activateLeague, createLeague, joinLeague, joinDirect, renameLeague, deleteLeague,
         addMember, removeMember, setRole, setWebhook,
       }}

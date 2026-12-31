@@ -1,12 +1,23 @@
-"""Weekly recap aggregation — shared by every notification target.
+"""Les comptes du jour et de la semaine, pour les messages d'une ligue.
 
-Each game dict is expected to look like: {mode, variant, players: [name...],
-winner, duration}. Port of the stats math in the old scripts/weekly-recap.js;
-each target still builds its own message from this.
+Tout part de `room_games` : les parties classées où chaque joueur est de la
+ligue. Le reste (Elo gagné, temps de jeu, duels, séries) se calcule dessus, donc
+rien d'extérieur à la ligue ne peut s'y glisser.
 """
 
+from collections import Counter, defaultdict
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
+from itertools import combinations
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
+
+from app.models import EloHistory, Game, GamePlayer, Player
+from app.models.elo import GLOBAL_SCOPE
+from app.models.game import SOLO_MODES
+from app.services.rooms import PARIS, Room
 
 MODE_LABELS = {
     "Cricket": "Cricket",
@@ -24,104 +35,141 @@ MODE_LABELS = {
     "501": "501",
     "Mexicain": "Mexicain",
 }
-RANK_EMOJI = ["🥇", "🥈", "🥉", "🏅"]
-FR_WEEKDAYS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
-FR_MONTHS = [
-    "janvier", "février", "mars", "avril", "mai", "juin",
-    "juillet", "août", "septembre", "octobre", "novembre", "décembre",
-]
+WEEKDAYS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"]
 
 
 def mode_label(mode: str) -> str:
     return MODE_LABELS.get(mode, mode)
 
 
-def fr_date_label(d: datetime) -> str:
-    # Avoids depending on the fr_FR system locale being installed in the
-    # container — strftime("%A %d %B") would otherwise render in English.
-    return f"{FR_WEEKDAYS[d.weekday()]} {d.day} {FR_MONTHS[d.month - 1]}"
-
-
-def rank_emoji(i: int) -> str:
-    return RANK_EMOJI[i] if i < len(RANK_EMOJI) else "🏅"
-
-
-def fmt_duration(seconds: int) -> str:
-    h, rem = divmod(seconds, 3600)
-    m = rem // 60
-    return f"{h}h{m:02d}" if h else f"{m}m"
-
-
-def format_elo_delta(after: int, delta: int) -> str:
-    sign = "+" if delta >= 0 else ""
-    return f"{after} ({sign}{delta})"
-
-
 @dataclass
-class PlayerWeekStats:
-    name: str
-    wins: int = 0
-    played: int = 0
-    duration: int = 0
+class Played:
+    """Une partie de la ligue. `elo` : {joueur: (avant, après, gagné)}."""
 
-    @property
-    def win_rate(self) -> int:
-        return round(self.wins / self.played * 100) if self.played else 0
+    id: str
+    start: datetime
+    mode: str
+    names: list[str]
+    winner: str | None
+    duration: int
+    elo: dict[str, tuple[int, int, int]] = field(default_factory=dict)
 
-
-@dataclass
-class WeeklySummary:
-    games: list[dict] = field(default_factory=list)
-    ranking: list[PlayerWeekStats] = field(default_factory=list)
-    total_games: int = 0
-    total_seconds: int = 0
-    avg_seconds: int = 0
-    mode_counts: dict[str, int] = field(default_factory=dict)
-    longest: dict | None = None
-    shortest: dict | None = None
-    shanghai_kills: list[dict] = field(default_factory=list)
-
-    @property
-    def is_empty(self) -> bool:
-        return self.total_games == 0
-
-    @property
-    def mode_breakdown(self) -> str:
-        return "  ·  ".join(
-            f"{mode_label(m)}: {c}"
-            for m, c in sorted(self.mode_counts.items(), key=lambda kv: -kv[1])
-        )
+    def delta(self, name: str) -> int:
+        return self.elo[name][2] if name in self.elo else 0
 
 
-def summarize_week(games: list[dict]) -> WeeklySummary:
-    if not games:
-        return WeeklySummary()
-
-    players: dict[str, PlayerWeekStats] = {}
-    for g in games:
-        for name in g["players"]:
-            s = players.setdefault(name, PlayerWeekStats(name=name))
-            s.played += 1
-            s.duration += g.get("duration", 0)
-            if g.get("winner") == name:
-                s.wins += 1
-    ranking = sorted(players.values(), key=lambda s: (-s.wins, -s.played))
-
-    total_games = len(games)
-    total_seconds = sum(g.get("duration", 0) for g in games)
-
-    mode_counts: dict[str, int] = {}
-    for g in games:
-        mode_counts[g["mode"]] = mode_counts.get(g["mode"], 0) + 1
-
-    return WeeklySummary(
-        games=games,
-        ranking=ranking,
-        total_games=total_games,
-        total_seconds=total_seconds,
-        avg_seconds=round(total_seconds / total_games),
-        mode_counts=mode_counts,
-        longest=max(games, key=lambda g: g.get("duration", 0)),
-        shortest=min(games, key=lambda g: g.get("duration", 0)),
-        shanghai_kills=[g for g in games if g.get("variant") == "Shanghai Kill"],
+async def room_games(
+    session: AsyncSession, room: Room, start: datetime | None = None, end: datetime | None = None
+) -> list[Played]:
+    query = (
+        select(Game)
+        .options(selectinload(Game.players).selectinload(GamePlayer.player), selectinload(Game.winner))
+        .where(Game.is_casual.is_(False), Game.mode.not_in(SOLO_MODES))
+        .order_by(Game.date)
     )
+    if start:
+        query = query.where(Game.date >= start)
+    if end:
+        query = query.where(Game.date < end)
+    rows = [
+        g for g in (await session.execute(query)).scalars()
+        if len(g.players) > 1 and room.covers(p.player.name for p in g.players)
+    ]
+    elo: dict = defaultdict(dict)
+    changes = await session.execute(
+        select(EloHistory.game_id, Player.name, EloHistory.elo_before, EloHistory.elo_after, EloHistory.delta)
+        .join(Player, Player.id == EloHistory.player_id)
+        .where(EloHistory.scope == GLOBAL_SCOPE, EloHistory.game_id.in_([g.id for g in rows]))
+    )
+    for game_id, name, before, after, delta in changes:
+        elo[game_id][name] = (before, after, delta)
+    return [
+        Played(
+            id=str(g.id), start=g.date.astimezone(PARIS), mode=g.mode, names=[p.player.name for p in g.players],
+            winner=g.winner.name if g.winner else None, duration=g.duration or 0, elo=elo[g.id],
+        )
+        for g in rows
+    ]  # fmt: skip
+
+
+@dataclass
+class Totals:
+    seconds: int = 0
+    wins: int = 0
+    games: int = 0
+    delta: int = 0
+
+
+def totals(games: list[Played]) -> list[tuple[str, Totals]]:
+    """Chaque joueur, du plus gros gain d'Elo à la plus grosse perte."""
+    out: dict[str, Totals] = defaultdict(Totals)
+    for g in games:
+        for name in g.names:
+            t = out[name]
+            t.seconds += g.duration
+            t.games += 1
+            t.wins += g.winner == name
+            t.delta += g.delta(name)
+    return sorted(out.items(), key=lambda x: (-x[1].delta, -x[1].wins, x[1].games, x[0]))
+
+
+def streak(games: list[Played], name: str) -> int:
+    """Victoires d'affilée jusqu'à la dernière partie."""
+    n = 0
+    for g in reversed(games):
+        if name in g.names:
+            if g.winner != name:
+                break
+            n += 1
+    return n
+
+
+def face_to_face(games: list[Played], a: str, b: str) -> tuple[int, int]:
+    shared = [g for g in games if a in g.names and b in g.names]
+    return sum(g.winner == a for g in shared), sum(g.winner == b for g in shared)
+
+
+def week_bounds(now: datetime) -> tuple[datetime, datetime]:
+    """D'un vendredi 16 h au suivant : aucune partie du week-end ne se perd."""
+    end = (now - timedelta(days=(now.weekday() - 4) % 7)).replace(hour=16, minute=0, second=0, microsecond=0)
+    if end > now:
+        end -= timedelta(days=7)
+    return end - timedelta(days=7), end
+
+
+def _days(games: list[Played], start: datetime) -> list[tuple[str, int]]:
+    """Les parties jour par jour ; un week-end vide ne prend pas de place."""
+    count = Counter(g.start.date() for g in games)
+    days = [start.date() + timedelta(days=i) for i in range(8)]
+    keep = [d for i, d in enumerate(days) if count[d] or (0 < i and d.weekday() < 5)]
+    return [("LMMJVSD"[d.weekday()], count[d]) for d in keep]
+
+
+def summarize_week(games: list[Played], history: list[Played], start: datetime) -> dict | None:
+    """Les chiffres de la semaine, en noms de comptes. None s'il n'y a rien à raconter."""
+    if not games:
+        return None
+    table = totals(games)
+    star, best = table[0]
+    mode, mode_games = Counter(mode_label(g.mode) for g in games).most_common(1)[0]
+    data = {
+        "star": star, "delta": best.delta, "wins": best.wins, "games": best.games,
+        "streak": streak(history, star), "total": len(games), "days": _days(games, start),
+        "mode": next(g.mode for g in games if mode_label(g.mode) == mode), "mode_games": mode_games, "table": table,
+    }  # fmt: skip
+
+    pairs = Counter(pair for g in games for pair in combinations(sorted(g.names), 2) if g.winner in pair)
+    if pairs:
+        (a, b), met = max(pairs.items(), key=lambda x: (x[1], -abs(face_to_face(games, *x[0])[0] * 2 - x[1])))
+        if met >= 2:
+            wins_a, wins_b = face_to_face(games, a, b)
+            data["duel"] = (a, b, wins_a, wins_b) if wins_a >= wins_b else (b, a, wins_b, wins_a)
+
+    wins = [g for g in games if g.winner and g.delta(g.winner) > 0]
+    if wins:
+        g = max(wins, key=lambda g: g.delta(g.winner))
+        data["coup"] = (g.winner, g.delta(g.winner), [n for n in g.names if n != g.winner])
+    longest = max(games, key=lambda g: g.duration)
+    if longest.duration >= 60:
+        data["longest"] = (longest.duration, longest.winner, longest.names)
+    return data

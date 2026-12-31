@@ -206,9 +206,9 @@ async def test_league_webhook_test_endpoint(client, fake_httpx):
     resp = await client.post(test_url, headers=bob)
     assert resp.status_code == 403
 
-    # Admin → 202 et la carte de test part sur l'URL de la ligue.
+    # Admin → 202 et le message d'essai part sur l'URL de la ligue.
     resp = await client.post(test_url, headers=alice)
     assert resp.status_code == 202
-    # Deux cartes (début + résultat), toutes sur l'URL de la ligue.
-    assert len(fake_httpx.calls) == 2
-    assert all(u.startswith("https://chat.example/x") for u, _ in fake_httpx.calls)
+    [(url, body)] = fake_httpx.calls
+    assert url == "https://chat.example/x"
+    assert "arriveront ici" in body["text"]

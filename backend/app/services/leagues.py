@@ -1,9 +1,10 @@
 import logging
 import secrets
 import uuid
+from collections.abc import Iterable
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import func, select
+from sqlalchemy import Select, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -199,6 +200,30 @@ async def transfer_ownership(session: AsyncSession, league: League, new_owner_id
     league.owner_id = new_owner_id
     await session.commit()
     return league
+
+
+def shared_by(names: Iterable[str]) -> Select[tuple[League]]:
+    """Les ligues dont tous ces joueurs sont membres actifs. Un seul extérieur
+    autour de la cible et la partie n'est plus celle de la ligue."""
+    names = set(names)
+    return (
+        select(League)
+        .join(LeagueMember, LeagueMember.league_id == League.id)
+        .join(Player, Player.id == LeagueMember.player_id)
+        .where(Player.name.in_(names), LeagueMember.is_active.is_(True))
+        .group_by(League.id)
+        .having(func.count(func.distinct(Player.id)) == len(names))
+    )
+
+
+async def in_one_league(session: AsyncSession, names: Iterable[str]) -> bool:
+    """Ces joueurs ont-ils une ligue en commun ? La Taverne accueille tout le
+    monde, elle ne compte pas ; et tant qu'aucune autre ligue n'existe, la
+    question ne se pose pas."""
+    own = League.id != TAVERNE_LEAGUE_ID
+    if (await session.execute(shared_by(names).where(own).limit(1))).first():
+        return True
+    return (await session.execute(select(League.id).where(own).limit(1))).first() is None
 
 
 async def _get_or_create_taverne(session: AsyncSession) -> League:

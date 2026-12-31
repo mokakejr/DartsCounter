@@ -29,7 +29,12 @@ export default defineConfig(({ mode }) => {
         srcDir: 'src',
         filename: 'sw.js',
         // Les persos suivent l'app hors-ligne : la sélection s'ouvre aussi au sous-sol.
-        injectManifest: { injectionPoint: 'self.__WB_MANIFEST', globPatterns: ['**/*.{js,css,html}', 'assets/*.webp'] },
+        // Leurs autres looks et poses pèsent trop : sw.js garde ceux qu'on a vus.
+        injectManifest: {
+          injectionPoint: 'self.__WB_MANIFEST',
+          globPatterns: ['**/*.{js,css,html}', 'assets/*.webp'],
+          globIgnores: ['assets/*.[1-4][1-4]-*.webp'],
+        },
         manifest: false, // shipped as a static public/manifest.json instead
         devOptions: { enabled: true, type: 'module' },
       }),

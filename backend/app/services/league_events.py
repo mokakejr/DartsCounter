@@ -228,8 +228,8 @@ async def list_events(
 
 
 async def add_respect(session: AsyncSession, event: LeagueEvent) -> None:
-    """+1 respect, +5 ferveur to both protagonists. ponytail: no per-user
-    dedup — add a respects table if spam ever becomes a thing."""
+    """+1 respect, +5 ferveur to both protagonists. L'appelant limite à un
+    respect par personne et par événement."""
     event.respect_count += 1
     for pid in (event.actor_id, event.target_id):
         if pid is None:

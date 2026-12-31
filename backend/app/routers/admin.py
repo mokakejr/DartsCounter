@@ -21,21 +21,10 @@ from app.services import achievements as ach_service
 from app.services import admin as admin_service
 from app.services import elo_recompute
 from app.services import games as games_service
-from app.services.notifications import _BUILDERS
-from app.services.targets.base import GameEvent
+from app.services.notifications import test_event
+from app.services.targets import _BUILDERS
 
 router = APIRouter(prefix="/admin", tags=["admin"])
-
-_TEST_EVENT = GameEvent(
-    type="game_finished",
-    data={
-        "mode": "Cricket",
-        "players": ["Alice", "Bob"],
-        "scores": [301, 250],
-        "winner": "Alice",
-        "duration": 125,
-    },
-)
 
 
 # ─── Audit log ────────────────────────────────────────────────────────────────
@@ -212,7 +201,7 @@ async def test_webhook(
     if builder is None:
         raise HTTPException(400, f"Unknown target type: {wh.target}")
     try:
-        await builder(wh.url).send(_TEST_EVENT)
+        await builder(wh.url).send(await test_event(admin))
     except Exception as exc:
         raise HTTPException(502, f"Send failed: {exc}") from exc
     await admin_service.log_action(

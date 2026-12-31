@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import CricketMark from '../../../shared/ui/CricketMark.jsx';
 import Fit from '../../../shared/ui/Fit.jsx';
 import { plural } from '../lib/format.js';
+import { opensAt } from '../lib/hours.js';
 import { useAuth } from '../lib/useAuth.jsx';
 import { useLeague } from '../lib/useLeague.jsx';
 import { usePing } from '../lib/usePing.js';
@@ -11,17 +12,18 @@ import './Menu.css';
 
 const clock = ms => `${Math.floor(ms / 60000)} min ${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
 
-/** « Qui joue ? » : un message à tout le monde. On confirme avant d'envoyer. */
+/** « Qui joue ? » : un message dans le salon de la ligue. On confirme avant d'envoyer. */
 function Call({ token }) {
   const { wait, state, send } = usePing(token);
   const [sure, setSure] = useState(false);
+  const closed = opensAt();
   const text = state === 'sending' ? 'Envoi…' : state === 'sent' ? 'C’est envoyé'
-    : wait > 0 ? `Dans ${clock(wait)}` : sure ? 'Oui, prévenir la ligue' : 'Qui joue ?';
+    : closed ? `Qui joue ? ${closed}` : wait > 0 ? `Dans ${clock(wait)}` : sure ? 'Oui, prévenir la ligue' : 'Qui joue ?';
   return (
     <>
-      <button type="button" className="go menu__call" disabled={wait > 0 || state === 'sending'} onClick={() => (sure ? send() : setSure(true))}>{text}</button>
+      <button type="button" className="go menu__call" disabled={closed !== null || wait > 0 || state === 'sending'} onClick={() => (sure ? send() : setSure(true))}>{text}</button>
       {state === 'failed' && <p className="menu__hint">Le message n’est pas parti. Réessaie.</p>}
-      {sure && state === 'idle' && wait === 0 && <p className="menu__hint">Un message partira à tout le monde, à ton nom.</p>}
+      {sure && !closed && state === 'idle' && wait === 0 && <p className="menu__hint">Un message partira dans le salon de ta ligue, à ton nom.</p>}
     </>
   );
 }

@@ -13,9 +13,9 @@ from app.schemas.player import PlayerRead, ProfileUpdate
 from app.services import elo_query
 from app.services import ping as ping_service
 from app.services import players as players_service
-from app.services.notifications import notify
+from app.services.notifications import send_who_plays
 from app.services.overview import player_profile
-from app.services.targets.base import GameEvent
+from app.services.rooms import is_open, seconds_until_open
 from app.services.uploads import InvalidImageError, Slot, save_image
 
 router = APIRouter(tags=["players"])
@@ -154,10 +154,11 @@ async def ping(
     player: Player = Depends(get_current_player),
     session: AsyncSession = Depends(get_db),
 ) -> dict:
+    if not is_open():
+        raise HTTPException(429, detail={"retry_after_seconds": seconds_until_open(), "closed": True})
     if not await ping_service.try_claim_ping(player.id):
         retry_after = await ping_service.ping_retry_after_seconds(player.id)
         raise HTTPException(429, detail={"retry_after_seconds": retry_after})
 
-    event = GameEvent(type="player_ping", data={"by": player.display_name or player.name})
-    await notify(session, event)
+    await send_who_plays(session, player)
     return {"status": "sent"}

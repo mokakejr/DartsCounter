@@ -102,6 +102,7 @@ export function NewsSheet({ league, token, onSave, onClose }) {
   return (
     <Sheet title="Annonces" onClose={onClose}>
       <h2>Annonces</h2>
+      <p className="sheet__text">Un message par jour entre 9 h et 18 h 30, le reste dans son fil, et le récap du vendredi à 16 h. Uniquement les parties entre membres de la ligue.</p>
       <label className="field"><span>Adresse du salon</span>
         <input type="url" value={url} maxLength={500} placeholder="https://chat.googleapis.com/v1/spaces/…" onChange={e => { setUrl(e.target.value); setSaved(null); }} />
         <small>{wrong ? 'L’adresse doit commencer par https://' : 'Un webhook Google Chat ou Discord. Vide : pas d’annonce.'}</small></label>

@@ -1,22 +1,18 @@
-import asyncio
+"""Les messages du salon : ce qui part, où, quand, et surtout ce qui ne part pas."""
+
 import uuid
 from datetime import datetime, timedelta, timezone
 from urllib.parse import parse_qsl, urlsplit
 
 import pytest
 
-from app.services.recap import summarize_week
-from app.workers.scheduler import _week_bounds
+from app.core.db import async_session
+from app.services import live, notifications, recap, rooms
+from app.services.rooms import PARIS
 
-GAME = {
-    "date": "2026-01-01T10:00:00Z",
-    "mode": "Cricket",
-    "variant": "Normal",
-    "duration": 120,
-    "players": ["Alice", "Bob"],
-    "scores": [10, 20],
-    "winner": "Alice",
-}
+ROOM = "https://chat.example/ligue"
+# La toute première victoire fait toujours changer de rang : on part juste sous un palier.
+WON = "Alice gagne et passe Or I."
 
 
 async def _auth(client, name):
@@ -25,365 +21,492 @@ async def _auth(client, name):
     return {"Authorization": f"Bearer {resp.json()['access_token']}"}
 
 
-@pytest.fixture
-async def affiliated(client):
-    """Alice et Bob avec un compte — donc membres de la Taverne. Sans ça, ce
-    sont des extérieurs et plus rien n'est annoncé, ni sur le webhook d'une
-    ligue ni sur le canal global (cf. dispatch_to_leagues)."""
-    return {name: await _auth(client, name) for name in ("Alice", "Bob")}
-
-
-async def test_game_finished_notification_dispatched(client, affiliated, fake_httpx):
-    await client.post("/webhooks", json={"target": "google_chat", "url": "https://chat.example/x"})
-
-    resp = await client.post("/games", json=GAME)
-    assert resp.status_code == 201
-
-    assert len(fake_httpx.calls) == 1
-    url, body = fake_httpx.calls[0]
-    assert url == "https://chat.example/x"
-    card = body["cardsV2"][0]["card"]
-    assert "Alice" in card["header"]["title"]
-    assert "Cricket" in card["header"]["title"]
-
-
-async def test_game_finished_notification_includes_elo_delta(client, affiliated, fake_httpx):
-    await client.post("/webhooks", json={"target": "google_chat", "url": "https://chat.example/x"})
-
-    resp = await client.post("/games", json=GAME)
-    assert resp.status_code == 201
-
-    _, body = fake_httpx.calls[0]
-    card = body["cardsV2"][0]["card"]
-    score_lines = card["sections"][0]["widgets"][0]["textParagraph"]["text"]
-    assert "Alice" in score_lines and "Bob" in score_lines
-    assert "(+" in score_lines
-    assert "(-" in score_lines
-
-
-async def test_game_finished_ranks_by_score_desc_not_submission_order(client, affiliated, fake_httpx):
-    await client.post("/webhooks", json={"target": "google_chat", "url": "https://chat.example/x"})
-    for name in ("Carol", "Dave"):
-        await _auth(client, name)
-
-    # Bob (winner, 300) submitted last, Carol (100) before Dave (200): the
-    # podium must come out Bob, Dave, Carol regardless of payload order.
-    resp = await client.post("/games", json={
-        **GAME,
-        "players": ["Carol", "Dave", "Bob"],
-        "scores": [100, 200, 300],
-        "winner": "Bob",
-    })
-    assert resp.status_code == 201
-
-    _, body = fake_httpx.calls[0]
-    score_lines = body["cardsV2"][0]["card"]["sections"][0]["widgets"][0]["textParagraph"]["text"]
-    lines = score_lines.split("\n")
-    assert "Bob" in lines[0] and lines[0].startswith("🥇")
-    assert "Dave" in lines[1] and lines[1].startswith("🥈")
-    assert "Carol" in lines[2] and lines[2].startswith("🥉")
-
-
-async def test_game_finished_cutthroat_ranks_by_score_asc(client, affiliated, fake_httpx):
-    from app.core.db import async_session
-    from app.services.elo_config import create_score_direction
-
-    # Tests build the schema with create_all, not Alembic, so the migration
-    # that seeds Cricket/CutThroat -> lower_is_better is not applied here.
-    async with async_session() as session:
-        await create_score_direction(session, "Cricket", "Cut Throat", True)
-
-    await client.post("/webhooks", json={"target": "google_chat", "url": "https://chat.example/x"})
-    for name in ("Théo", "Stevy", "Léo"):
-        await _auth(client, name)
-
-    # Cut Throat: lowest score wins — Stevy (200) must rank 3rd, behind
-    # Léo (150), even though 200 would be 2nd in a normal game.
-    resp = await client.post("/games", json={
-        **GAME,
-        "variant": "CutThroat",
-        "players": ["Théo", "Stevy", "Léo"],
-        "scores": [50, 200, 150],
-        "winner": "Théo",
-    })
-    assert resp.status_code == 201
-
-    _, body = fake_httpx.calls[0]
-    score_lines = body["cardsV2"][0]["card"]["sections"][0]["widgets"][0]["textParagraph"]["text"]
-    lines = score_lines.split("\n")
-    assert "Théo" in lines[0] and lines[0].startswith("🥇")
-    assert "Léo" in lines[1] and lines[1].startswith("🥈")
-    assert "Stevy" in lines[2] and lines[2].startswith("🥉")
-
-
-async def test_idempotent_retry_does_not_renotify(client, affiliated, fake_httpx):
-    await client.post("/webhooks", json={"target": "google_chat", "url": "https://chat.example/x"})
-    payload = {**GAME, "id": "22222222-2222-2222-2222-222222222222"}
-
-    await client.post("/games", json=payload)
-    await client.post("/games", json=payload)
-
-    assert len(fake_httpx.calls) == 1
-
-
-async def test_tie_game_sends_egalite_message(client, affiliated, fake_httpx):
-    await client.post("/webhooks", json={"target": "google_chat", "url": "https://chat.example/x"})
-
-    resp = await client.post("/games", json={**GAME, "winner": None})
-    assert resp.status_code == 201
-
-    _, body = fake_httpx.calls[0]
-    card = body["cardsV2"][0]["card"]
-    assert "Égalité" in card["header"]["title"]
-
-
-def test_week_bounds_starts_on_monday():
-    friday = datetime(2026, 6, 19, 17, 0)  # a Friday
-    monday, end = _week_bounds(friday)
-    assert monday.weekday() == 0
-    assert monday.date() == (friday - timedelta(days=4)).date()
-    assert end == friday
-
-
-def test_summarize_week_empty():
-    summary = summarize_week([])
-    assert summary.is_empty
-    assert summary.total_games == 0
-
-
-def test_summarize_week_ranks_by_wins():
-    games = [
-        {"mode": "Cricket", "variant": "Normal", "players": ["Alice", "Bob"], "winner": "Alice", "duration": 100},
-        {"mode": "Cricket", "variant": "Normal", "players": ["Alice", "Bob"], "winner": "Alice", "duration": 200},
-        {"mode": "FiftyOne", "variant": "Normal", "players": ["Alice", "Bob"], "winner": "Bob", "duration": 50},
-    ]
-    summary = summarize_week(games)
-    assert not summary.is_empty
-    assert summary.total_games == 3
-    assert summary.total_seconds == 350
-    assert summary.ranking[0].name == "Alice"
-    assert summary.ranking[0].wins == 2
-    assert summary.longest["duration"] == 200
-    assert summary.shortest["duration"] == 50
-
-
-async def test_weekly_recap_dispatches_to_configured_target(client, fake_httpx):
-    await client.post("/webhooks", json={"target": "discord", "url": "https://discord.example/x"})
-    # Date must fall within "this week" for send_weekly_recap's date filter to pick it up.
-    today = datetime.now(timezone.utc).isoformat()
-    await client.post("/games", json={**GAME, "date": today})
-    fake_httpx.calls = []  # drop the game_finished call triggered above
-
-    from app.workers.scheduler import send_weekly_recap
-
-    await send_weekly_recap()
-
-    assert len(fake_httpx.calls) == 1
-    url, body = fake_httpx.calls[0]
-    assert url == "https://discord.example/x"
-    embed = body["embeds"][0]
-    assert embed["title"] == "🎯 Récap de la semaine"
-    assert "Alice" in embed["fields"][0]["value"]  # classement
-    assert "Cricket" in embed["fields"][1]["value"]  # en chiffres
-
-
-# ─── Annonce de toutes les parties (fix du silence post-#86) ─────────────────
-
-async def test_casual_game_is_not_announced(client, affiliated, fake_httpx):
-    await client.post("/webhooks", json={"target": "google_chat", "url": "https://chat.example/x"})
-
-    # Une amicale reste dans l'historique perso, mais ne sort pas de l'appli.
-    resp = await client.post("/games", json={**GAME, "is_casual": True})
-    assert resp.status_code == 201
-    assert resp.json()["is_casual"] is True
-
-    assert fake_httpx.calls == []
-
-
-def test_should_announce_finish():
-    from app.schemas.game import GamePlayerRead, GameRead
-    from app.services.notifications import should_announce_finish
-
-    def game(**kw):
-        base = dict(
-            id=uuid.uuid4(), date=datetime(2026, 1, 1, tzinfo=timezone.utc), mode="Cricket",
-            variant="Normal", duration=120, winner="Alice", is_casual=False,
-            players=[GamePlayerRead(name="Alice", score=10, position=1),
-                     GamePlayerRead(name="Bob", score=20, position=2)],
-        )
-        return GameRead(**{**base, **kw})
-
-    assert should_announce_finish(game())
-    assert not should_announce_finish(game(is_casual=True))
-    assert not should_announce_finish(game(mode="Bob27"))
-    assert not should_announce_finish(
-        game(players=[GamePlayerRead(name="Alice", score=27, position=1)])
-    )
-
-
-async def test_solo_training_game_not_announced(client, fake_httpx):
-    await client.post("/webhooks", json={"target": "google_chat", "url": "https://chat.example/x"})
-
-    # Un entraînement solo (Bob27, 1 joueur) ne doit déclencher aucun webhook.
-    resp = await client.post("/games", json={
-        **GAME, "mode": "Bob27", "variant": None,
-        "players": ["Alice"], "scores": [27], "winner": "Alice", "is_casual": True,
-    })
-    assert resp.status_code == 201
-    assert fake_httpx.calls == []
-
-
-async def test_no_targets_at_all_logs_warning(client, affiliated, fake_httpx, caplog):
-    import logging
-
-    with caplog.at_level(logging.WARNING, logger="app.services.notifications"):
-        resp = await client.post("/games", json=GAME)
-        assert resp.status_code == 201
-
-    assert fake_httpx.calls == []
-    assert any("No webhook targets configured" in r.message for r in caplog.records)
-
-
-# ─── Routage par ligue ───────────────────────────────────────────────────────
-
-async def _league_with_webhook(client, headers, name, url, members=()):
-    created = (await client.post("/leagues", json={"name": name}, headers=headers)).json()
-    for member_headers in members:
-        resp = await client.post(
-            "/leagues/join", json={"code": created["invite_code"]}, headers=member_headers
-        )
+async def _league(client, headers, members=(), name="Ligue", url=ROOM):
+    league = (await client.post("/leagues", json={"name": name}, headers=headers)).json()
+    for member in members:
+        resp = await client.post("/leagues/join", json={"code": league["invite_code"]}, headers=member)
         assert resp.status_code == 200
-    resp = await client.patch(
-        f"/leagues/{created['id']}/webhook", json={"webhook_url": url}, headers=headers
-    )
-    assert resp.status_code == 200
-    return resp.json()
-
-
-async def test_league_webhook_routes_and_skips_global(client, affiliated, fake_httpx):
-    await client.post("/webhooks", json={"target": "google_chat", "url": "https://chat.example/global"})
-    league = await _league_with_webhook(
-        client, affiliated["Alice"], "CONNECTED PRODUCTS", "https://chat.example/league",
-        members=[affiliated["Bob"]],
-    )
-    assert league["webhook_url"] == "https://chat.example/league"
-
-    await client.post("/games", json=GAME)  # Alice ET Bob sont membres actifs
-
-    # Dès qu'une ligue a un webhook, game_finished ne part plus sur le global.
-    assert [u for u, _ in fake_httpx.calls] == ["https://chat.example/league"]
-
-
-async def test_game_with_an_outsider_is_not_announced_to_the_league(client, affiliated, fake_httpx):
-    await client.post("/webhooks", json={"target": "google_chat", "url": "https://chat.example/global"})
-    # Bob a un compte mais n'entre pas dans la ligue : il reste un extérieur.
-    await _league_with_webhook(
-        client, affiliated["Alice"], "Ligue A", "https://chat.example/league"
-    )
-
-    await client.post("/games", json=GAME)
-    assert fake_httpx.calls == []
-
-
-async def test_ghost_member_counts_as_an_outsider(client, affiliated, fake_httpx):
-    await client.post("/webhooks", json={"target": "google_chat", "url": "https://chat.example/global"})
-    league = await _league_with_webhook(
-        client, affiliated["Alice"], "Ligue A", "https://chat.example/league",
-        members=[affiliated["Bob"]],
-    )
-
-    await client.post("/games", json=GAME)
-    assert len(fake_httpx.calls) == 1
-
-    # Bob quitte la ligue (is_active=False) : la table n'est plus complète.
-    mine = (await client.get("/leagues/mine", headers=affiliated["Bob"])).json()
-    members = next(row for row in mine if row["id"] == league["id"])["members"]
-    bob_id = next(m["id"] for m in members if m["name"] == "Bob")
-    resp = await client.delete(f"/leagues/{league['id']}/members/{bob_id}", headers=affiliated["Bob"])
-    assert resp.status_code == 204
-    fake_httpx.calls = []
-
-    await client.post("/games", json={**GAME, "id": "33333333-3333-3333-3333-333333333333"})
-    assert fake_httpx.calls == []
-
-
-async def test_casual_game_never_reaches_a_league_webhook(client, affiliated, fake_httpx):
-    await _league_with_webhook(
-        client, affiliated["Alice"], "Ligue A", "https://chat.example/league",
-        members=[affiliated["Bob"]],
-    )
-
-    await client.post("/games", json={**GAME, "is_casual": True})
-    assert fake_httpx.calls == []
-
-
-async def test_no_league_match_means_no_announcement(client, fake_httpx):
-    await client.post("/webhooks", json={"target": "google_chat", "url": "https://chat.example/global"})
-    alice = await _auth(client, "Alice")
-    league = (await client.post("/leagues", json={"name": "Ligue A"}, headers=alice)).json()
-    await client.patch(
-        f"/leagues/{league['id']}/webhook",
-        json={"webhook_url": "https://chat.example/league"},
-        headers=alice,
-    )
-
-    # Partie entre deux non-membres : aucun webhook (ni ligue, ni global).
-    await client.post("/games", json={**GAME, "players": ["Carol", "Dave"], "winner": "Carol"})
-    assert fake_httpx.calls == []
-
-
-async def test_two_leagues_same_url_announce_once(client, affiliated, fake_httpx):
-    for name in ("Ligue A", "Ligue B"):
-        await _league_with_webhook(
-            client, affiliated["Alice"], name, "https://chat.example/shared",
-            members=[affiliated["Bob"]],
-        )
-
-    await client.post("/games", json=GAME)
-    assert len(fake_httpx.calls) == 1
-
-
-async def test_weekly_recap_stays_on_global_targets(client, fake_httpx):
-    await client.post("/webhooks", json={"target": "discord", "url": "https://discord.example/x"})
-    alice = await _auth(client, "Alice")
-    league = (await client.post("/leagues", json={"name": "Ligue A"}, headers=alice)).json()
-    await client.patch(
-        f"/leagues/{league['id']}/webhook",
-        json={"webhook_url": "https://chat.example/league"},
-        headers=alice,
-    )
-
-    today = datetime.now(timezone.utc).isoformat()
-    await client.post("/games", json={**GAME, "date": today})
-    fake_httpx.calls = []
-
-    from app.workers.scheduler import send_weekly_recap
-
-    await send_weekly_recap()
-
-    # Le récap hebdo reste sur le canal global, pas sur les webhooks de ligue.
-    assert [u for u, _ in fake_httpx.calls] == ["https://discord.example/x"]
-
-
-# ─── Fil de discussion : début de partie + résultat en réponse ────────────────
-
-
-LIVE_MATCH = {"mode": "Cricket", "players": ["Alice", "Bob"], "options": {"isCasual": False}}
+    if url:
+        await client.patch(f"/leagues/{league['id']}/webhook", json={"webhook_url": url}, headers=headers)
+    return league
 
 
 @pytest.fixture
-def instant_announce(monkeypatch):
-    """Neutralise le délai anti-faux-départ pour que l'annonce parte tout de
-    suite dans les tests."""
-    monkeypatch.setattr("app.services.notifications.ANNOUNCE_DELAY_SECONDS", 0)
+async def team(client):
+    """Alice, Bob et Chloé dans une ligue avec un salon ; Zoé n'en est pas."""
+    who = {n: await _auth(client, n) for n in ("Alice", "Bob", "Chloé", "Zoé")}
+    who["league"] = await _league(client, who["Alice"], [who["Bob"], who["Chloé"]])
+    return who
 
 
-async def _start_live_match(client, body=None):
-    resp = await client.post("/live/matches", json=body or LIVE_MATCH)
-    assert resp.status_code == 201
-    # L'annonce part dans une tâche de fond : on lui laisse la main.
-    await asyncio.sleep(0.05)
-    return resp.json()
+@pytest.fixture
+def play(client, clock):
+    """Enregistre une partie lancée `ago` minutes plus tôt."""
+
+    async def _play(players=("Alice", "Bob"), scores=None, winner="first", at=None, **extra):
+        start = at or clock.now - timedelta(minutes=12)
+        body = {
+            "date": start.isoformat(), "mode": "Cricket", "duration": 600, "players": list(players),
+            "scores": scores or [100 - 10 * i for i in range(len(players))],
+            "winner": players[0] if winner == "first" else winner, **extra,
+        }  # fmt: skip
+        resp = await client.post("/games", json=body)
+        assert resp.status_code == 201
+        return resp.json()
+
+    return _play
+
+
+def _match(players=("Alice", "Bob"), mode="Cricket", options=None):
+    return live.create_match(mode, list(players), options=options)
+
+
+def _texts(fake):
+    return [body.get("text") for _, body in fake.calls]
+
+
+async def _run(job):
+    async with async_session() as session:
+        return await job(session)
+
+
+# ─── Une partie finie ────────────────────────────────────────────────────────
+
+
+async def test_result_lands_in_the_thread_of_the_day_with_its_poster(client, team, play, fake_httpx, clock, tmp_path):
+    await play()
+
+    [(url, body)] = fake_httpx.calls
+    assert url.startswith(ROOM)
+    assert body["text"] == WON
+    assert body["thread"]["threadKey"] == f"dc-{team['league']['id']}-2026-06-16"
+    image = body["cardsV2"][0]["card"]["sections"][0]["widgets"][0]["image"]["imageUrl"]
+    svg = (tmp_path / "uploads" / "affiches" / image.rsplit("/", 1)[1]).read_text()
+    assert "ALICE GAGNE" in svg and "Bob" in svg
+
+
+@pytest.mark.parametrize(
+    "game",
+    [
+        {"players": ("Alice", "Zoé")},  # un compte d'ailleurs
+        {"players": ("Alice", "Bob", "Invité")},  # un invité sans compte
+        {"players": ("Zoé", "Alice"), "winner": None},
+        {"is_casual": True},
+        {"players": ("Alice",), "mode": "Bob27"},
+    ],
+)
+async def test_what_never_reaches_the_room(client, team, play, fake_httpx, game):
+    await play(**game)
+    assert fake_httpx.calls == []
+
+
+async def test_a_member_who_left_is_an_outsider(client, team, play, fake_httpx):
+    me = (await client.get("/players/me", headers=team["Bob"])).json()
+    await client.delete(f"/leagues/{team['league']['id']}/members/{me['id']}", headers=team["Bob"])
+    await play()
+    assert fake_httpx.calls == []
+
+
+async def test_a_retry_of_the_same_game_is_silent(client, team, play, fake_httpx):
+    game_id = str(uuid.uuid4())
+    await play(id=game_id)
+    await play(id=game_id)
+    assert len(fake_httpx.calls) == 1
+
+
+async def test_tie(client, team, play, fake_httpx):
+    await play(winner=None, scores=[50, 50])
+    assert _texts(fake_httpx) == ["Égalité entre Alice et Bob."]
+
+
+async def test_pseudo_is_shown_and_escaped(client, team, play, fake_httpx, tmp_path):
+    await client.patch("/players/me", json={"display_name": "L&O <3"}, headers=team["Alice"])
+    await play()
+    assert _texts(fake_httpx) == ["L&O <3 gagne et passe Or I."]
+    [poster] = (tmp_path / "uploads" / "affiches").glob("*.jpg")
+    assert "L&amp;O &lt;3 GAGNE" in poster.read_text()
+
+
+@pytest.mark.parametrize(
+    ("now", "start"),
+    [
+        ((2026, 6, 16, 8, 50), (2026, 6, 16, 8, 30)),  # avant l'ouverture
+        ((2026, 6, 16, 18, 45), (2026, 6, 16, 18, 31)),  # lancée après 18 h 30
+        ((2026, 6, 17, 9, 30), (2026, 6, 16, 17, 0)),  # la veille, remontée par la file hors ligne
+    ],
+)
+async def test_out_of_hours_is_silent(client, team, play, fake_httpx, clock, now, start):
+    clock.at(*now)
+    await play(at=datetime(*start, tzinfo=PARIS))
+    assert fake_httpx.calls == []
+
+
+async def test_only_one_highlight_streak(client, team, play, fake_httpx, tmp_path):
+    for _ in range(3):
+        await play(("Alice", "Bob", "Chloé"))
+    shown = [p.read_text() for p in (tmp_path / "uploads" / "affiches").glob("*.jpg")]
+    assert sum("3 VICTOIRES D’AFFILÉE" in s for s in shown) <= 1
+    assert len(fake_httpx.calls) == 3
+
+
+async def test_streak_ignores_games_played_outside_the_league(client, team, play):
+    await play()
+    await play(("Bob", "Zoé"))
+    await play(("Zoé", "Alice"))
+    await play()
+    async with async_session() as session:
+        [room] = await rooms.list_rooms(session)
+        games = await recap.room_games(session, room)
+    assert [set(g.names) for g in games] == [{"Alice", "Bob"}] * 2
+    assert recap.streak(games, "Alice") == 2
+
+
+async def test_new_number_one(client, team, play, fake_httpx):
+    await play(("Bob", "Chloé"))
+    await play(("Bob", "Alice"))
+    fake_httpx.calls.clear()
+    for _ in range(4):
+        await play(("Alice", "Bob"))
+    assert "Alice gagne et devient numéro 1." in _texts(fake_httpx)
+
+
+# ─── La première partie du jour ──────────────────────────────────────────────
+
+
+async def test_first_game_opens_the_day_once(client, team, play, fake_httpx, clock):
+    match = _match()
+    await notifications.dispatch_game_started(match, delay=0)
+    await notifications.dispatch_game_started(_match(("Bob", "Chloé")), delay=0)
+    await play()
+
+    assert _texts(fake_httpx) == ["Alice et Bob lancent la journée. Les gradins sont ouverts.", WON]
+    first, second = (body for _, body in fake_httpx.calls)
+    assert first["thread"] == second["thread"]
+    button = first["cardsV2"][0]["card"]["sections"][0]["widgets"][1]["buttonList"]["buttons"][0]
+    assert button["onClick"]["openLink"]["url"].endswith(f"/watch/{match.id}")
+
+    clock.now += timedelta(days=1)
+    await notifications.dispatch_game_started(_match(), delay=0)
+    assert len(fake_httpx.calls) == 3
+
+
+async def test_a_result_already_opened_the_day(client, team, play, fake_httpx):
+    await play()
+    await notifications.dispatch_game_started(_match(), delay=0)
+    assert _texts(fake_httpx) == [WON]
+
+
+async def test_starts_that_stay_silent(client, team, fake_httpx, clock):
+    gone = _match()
+    gone.aborted = gone.finished = True
+    for match in (
+        gone, _match(("Alice", "Zoé")), _match(("Alice",)), _match(mode="Bob's 27"), _match(options={"isCasual": True}),
+    ):  # fmt: skip
+        await notifications.dispatch_game_started(match, delay=0)
+    clock.at(2026, 6, 16, 18, 30)
+    await notifications.dispatch_game_started(_match(), delay=0)
+    assert fake_httpx.calls == []
+
+
+async def test_many_players_in_one_sentence(client, team, fake_httpx):
+    await notifications.dispatch_game_started(_match(("Alice", "Bob", "Chloé")), delay=0)
+    assert _texts(fake_httpx) == ["Alice, Bob et un autre lancent la journée. Les gradins sont ouverts."]
+
+
+# ─── Le bilan de 18 h 30 ─────────────────────────────────────────────────────
+
+
+async def test_day_summary_is_the_last_message(client, team, play, fake_httpx, clock):
+    await play()
+    await play(("Bob", "Chloé"))
+    await play(("Zoé", "Alice"))
+    assert await _run(notifications.send_day_summaries) == 0  # il est 11 h
+    clock.at(2026, 6, 16, 18, 30)
+    assert await _run(notifications.send_day_summaries) == 1
+    assert await _run(notifications.send_day_summaries) == 0
+    assert _texts(fake_httpx)[-1].startswith("2 parties, et la journée d")
+    assert "Zoé" not in str(fake_httpx.calls)
+
+    await play(at=datetime(2026, 6, 16, 18, 10, tzinfo=PARIS))
+    assert len(fake_httpx.calls) == 3
+
+
+async def test_day_summary_waits_for_the_game_in_progress(client, team, play, fake_httpx, clock):
+    await play()
+    match, stranger, late = _match(), _match(("Alice", "Zoé")), _match(("Bob", "Chloé"))
+    match.created_at = stranger.created_at = datetime(2026, 6, 16, 18, 20, tzinfo=PARIS).timestamp()
+    late.created_at = datetime(2026, 6, 16, 18, 31, tzinfo=PARIS).timestamp()
+    clock.at(2026, 6, 16, 18, 32)
+    assert await _run(notifications.send_day_summaries) == 0
+    await play(at=datetime(2026, 6, 16, 18, 20, tzinfo=PARIS))
+    match.finished = True
+    assert await _run(notifications.send_day_summaries) == 0  # le temps de l'enregistrer
+    match.last_activity -= 120
+    assert await _run(notifications.send_day_summaries) == 1
+    assert _texts(fake_httpx) == [WON, "Alice gagne et passe Or II.", "2 parties, et la journée d’Alice."]
+
+
+async def test_no_game_no_summary(client, team, fake_httpx, clock):
+    clock.at(2026, 6, 16, 18, 30)
+    await _run(notifications.send_day_summaries)
+    assert fake_httpx.calls == []
+
+
+# ─── Le vendredi ─────────────────────────────────────────────────────────────
+
+
+async def test_week_recap(client, team, play, fake_httpx, clock, tmp_path):
+    await play(at=datetime(2026, 6, 12, 15, 0, tzinfo=PARIS))  # avant le dernier vendredi 16 h
+    await play(at=datetime(2026, 6, 12, 17, 0, tzinfo=PARIS))
+    await play(("Bob", "Chloé"), at=datetime(2026, 6, 14, 15, 0, tzinfo=PARIS), duration=3900)
+    await play(("Zoé", "Alice"), at=datetime(2026, 6, 15, 12, 0, tzinfo=PARIS), duration=9000)
+    clock.at(2026, 6, 19, 16, 0)
+    fake_httpx.calls.clear()
+    assert await _run(notifications.send_week_recaps) == 1
+    assert await _run(notifications.send_week_recaps) == 0
+
+    [(url, body)] = fake_httpx.calls
+    assert url == ROOM and "thread" not in body
+    assert body["text"].startswith("La semaine d")
+    drawn = max((tmp_path / "uploads" / "affiches").glob("*.jpg"), key=lambda p: p.stat().st_mtime_ns).read_text()
+    assert ">1 H 15<" in drawn and ">10 MIN<" in drawn and ">1 H 05<" in drawn  # Bob, Alice, Chloé
+    assert "ZOÉ" not in drawn and "2 H 30" not in drawn
+
+
+async def test_empty_week_is_silent(client, team, fake_httpx, clock):
+    clock.at(2026, 6, 19, 16, 0)
+    assert await _run(notifications.send_week_recaps) == 0
+    assert fake_httpx.calls == []
+
+
+@pytest.mark.parametrize(("hour", "sent"), [(15, 0), (16, 1)])
+async def test_friday_summary_only_if_someone_played_after_the_recap(client, team, play, fake_httpx, clock, hour, sent):
+    clock.at(2026, 6, 19, 18, 30)
+    await play(at=datetime(2026, 6, 19, hour, 30, tzinfo=PARIS))
+    assert await _run(notifications.send_day_summaries) == sent
+
+
+def test_week_bounds_run_from_friday_to_friday():
+    friday = datetime(2026, 6, 19, 16, 0, tzinfo=PARIS)
+    assert recap.week_bounds(friday) == (friday - timedelta(days=7), friday)
+    assert recap.week_bounds(friday + timedelta(minutes=50)) == (friday - timedelta(days=7), friday)
+    assert recap.week_bounds(friday - timedelta(minutes=1))[1] == friday - timedelta(days=7)
+
+
+def test_summarize_week():
+    def game(day, names, winner, delta, duration=600, mode="Cricket"):
+        elo = {n: (10000, 10000 + d, d) for n, d in zip(names, [delta] + [-delta] * (len(names) - 1))}
+        return recap.Played(str(day), datetime(2026, 6, day, 12, tzinfo=PARIS), mode, names, winner, duration, elo)
+
+    games = [
+        game(15, ["A", "B"], "A", 20), game(16, ["B", "A"], "B", 30, 1800), game(16, ["A", "B", "C"], "A", 50, mode="Shanghai"),
+        game(17, ["A", "C"], "A", 10, mode="Shanghai"),
+    ]  # fmt: skip
+    data = recap.summarize_week(games, games, datetime(2026, 6, 12, 16, tzinfo=PARIS))
+    assert (data["star"], data["delta"], data["wins"], data["games"], data["streak"]) == ("A", 50, 3, 4, 2)
+    assert data["days"] == [("L", 1), ("M", 2), ("M", 1), ("J", 0), ("V", 0)]  # week-end vide : il disparaît
+    assert data["duel"] == ("A", "B", 2, 1)
+    assert data["coup"] == ("A", 50, ["B", "C"])
+    assert data["longest"] == (1800, "B", ["B", "A"])
+    assert recap.summarize_week([], games, datetime(2026, 6, 12, 16, tzinfo=PARIS)) is None
+
+
+# ─── Les boutons ─────────────────────────────────────────────────────────────
+
+
+async def test_who_plays_every_fifteen_minutes(client, team, fake_httpx, fake_redis):
+    assert (await client.post("/players/ping", headers=team["Alice"])).status_code == 202
+    again = await client.post("/players/ping", headers=team["Alice"])
+    assert again.status_code == 429 and 0 < again.json()["detail"]["retry_after_seconds"] <= 900
+    fake_redis.store = {k: v for k, v in fake_redis.store.items() if "ping" not in k}  # un quart d'heure plus tard
+    assert (await client.post("/players/ping", headers=team["Alice"])).status_code == 202
+    assert _texts(fake_httpx) == ["Alice cherche un adversaire."] * 2
+
+
+async def test_who_plays_only_in_my_leagues(client, team, fake_httpx):
+    await client.post("/players/ping", headers=team["Zoé"])
+    assert fake_httpx.calls == []
+
+
+@pytest.mark.parametrize(("when", "wait"), [((2026, 6, 16, 18, 30), 14.5), ((2026, 6, 17, 8, 0), 1)])
+async def test_who_plays_waits_for_the_morning(client, team, fake_httpx, clock, when, wait):
+    clock.at(*when)
+    resp = await client.post("/players/ping", headers=team["Alice"])
+    assert resp.status_code == 429
+    assert resp.json()["detail"] == {"retry_after_seconds": int(wait * 3600), "closed": True}
+    assert fake_httpx.calls == []
+
+
+async def _event(client, team):
+    """Alice écrase Bob : un événement dans le journal, visant Bob."""
+    feed = (await client.get(f"/leagues/{team['league']['id']}/events", headers=team["Bob"])).json()
+    return f"/leagues/{team['league']['id']}/events/{feed[0]['id']}"
+
+
+async def test_provoke_once_a_day_face_to_face(client, team, play, fake_httpx, clock):
+    await play(scores=[40, 0])
+    event = await _event(client, team)
+    fake_httpx.calls.clear()
+    assert (await client.post(f"{event}/provoke", headers=team["Bob"])).status_code == 202
+    assert (await client.post(f"{event}/provoke", headers=team["Bob"])).status_code == 429
+    assert (await client.post(f"{event}/provoke", headers=team["Chloé"])).status_code == 202
+    assert _texts(fake_httpx) == ["Bob veut sa revanche contre Alice.", "Chloé défie Bob."]
+    clock.at(2026, 6, 16, 19)
+    assert (await client.post(f"{event}/provoke", headers=team["Alice"])).json()["detail"]["closed"] is True
+
+
+async def test_one_respect_per_person(client, team, play):
+    await play(scores=[40, 0])
+    event = await _event(client, team)
+    for headers, count in ((team["Bob"], 1), (team["Bob"], 1), (team["Chloé"], 2)):
+        assert (await client.post(f"{event}/respect", headers=headers)).json() == {"respect_count": count}
+
+
+# ─── Les nouvelles du matin ──────────────────────────────────────────────────
+
+
+async def test_challenge_from_launch_to_podium(client, team, fake_httpx, clock):
+    clock.at(2026, 6, 15, 8, 0)
+    created = await client.post(
+        "/tournaments",
+        json={
+            "league_id": team["league"]["id"], "title": "Sprint 51",
+            "starts_at": "2026-06-15T00:00:00+02:00", "ends_at": "2026-06-17T20:00:00+02:00",
+        },
+        headers=team["Alice"],
+    )  # fmt: skip
+    assert created.status_code == 201
+    from app.models import TournamentEntry
+
+    async with async_session() as session:
+        for name, used, best in (("Alice", 3, 14), ("Bob", 1, 17), ("Zoé", 1, 9)):
+            me = (await client.get("/players/me", headers=team[name])).json()
+            session.add(
+                TournamentEntry(
+                    tournament_id=uuid.UUID(created.json()["id"]), player_id=uuid.UUID(me["id"]),
+                    tickets_used=used, best_value=best, best_at=datetime.now(timezone.utc),
+                )
+            )  # fmt: skip
+        await session.commit()
+    async with async_session() as session:  # les arrivées dans la ligue ne sont pas le sujet ici
+        [room] = await rooms.list_rooms(session)
+        for p in room.members.values():
+            await notifications.claim(room.key(f"welcome:{p.id}"))
+
+    for when in ((15, 8, 50), (15, 9, 0), (15, 9, 10), (16, 9, 0), (17, 9, 0), (17, 9, 10), (17, 18, 40), (18, 9, 0), (19, 9, 0)):
+        clock.at(2026, 6, *when)
+        await _run(notifications.send_morning_news)
+    assert _texts(fake_httpx) == [
+        "Nouveau challenge : Sprint 51.",
+        "Dernier jour pour Sprint 51.",
+        "Sprint 51 est fini. Alice gagne avec 14 fléchettes.",  # Zoé a fait mieux, mais n'est pas de la ligue
+    ]
+
+
+async def test_champion_of_the_month(client, team, play, fake_httpx, clock):
+    from datetime import date
+
+    from app.models import Season
+    from app.models.season import SeasonStanding
+
+    async with async_session() as session:
+        [room] = await rooms.list_rooms(session)
+        season = Season(name="Août 2026", start_date=date(2026, 8, 1), end_date=date(2026, 8, 31), is_active=False)
+        session.add(season)
+        await session.flush()
+        for i, name in enumerate(("Alice", "Bob"), 1):
+            session.add(
+                SeasonStanding(
+                    season_id=season.id, league_id=room.league_id, player_id=room.members[name].id, position=i,
+                    rating=11000 - i, games=12, wins=6, rank_label="Or III", is_champion=i == 1,
+                )
+            )  # fmt: skip
+        await session.commit()
+        for p in room.members.values():
+            await notifications.claim(room.key(f"welcome:{p.id}"))
+    for when in ((2026, 9, 1, 9, 0), (2026, 9, 1, 9, 10), (2026, 9, 2, 9, 0)):
+        clock.at(*when)
+        await _run(notifications.send_morning_news)
+    assert _texts(fake_httpx) == ["Alice remporte le titre d’août."]
+
+
+async def test_new_member_is_welcomed_once(client, team, fake_httpx, clock):
+    clock.now = datetime.now(PARIS).replace(hour=12)
+    async with async_session() as session:
+        [room] = await rooms.list_rooms(session)
+        for p in room.members.values():
+            await notifications.claim(room.key(f"welcome:{p.id}"))
+    await client.post("/leagues/join", json={"code": team["league"]["invite_code"]}, headers=team["Zoé"])
+    await _run(notifications.send_morning_news)
+    await _run(notifications.send_morning_news)
+    assert _texts(fake_httpx) == ["Bienvenue à Zoé."]
+
+
+# ─── Les salons ──────────────────────────────────────────────────────────────
+
+
+async def test_global_address_serves_the_only_league(client, play, fake_httpx):
+    await client.post("/webhooks", json={"target": "google_chat", "url": "https://chat.example/global"})
+    alice, bob, zoe = [await _auth(client, n) for n in ("Alice", "Bob", "Zoé")]
+    await _league(client, alice, [bob], url=None)
+    await play()
+    await play(("Alice", "Zoé"))
+    assert _texts(fake_httpx) == [WON]
+
+    await _league(client, zoe, [alice], name="Autre", url=None)  # deux ligues : on ne devine plus
+    await play()
+    assert len(fake_httpx.calls) == 1
+
+
+async def test_two_leagues_sharing_an_address_get_one_copy(client, team, play, fake_httpx):
+    await _league(client, team["Alice"], [team["Bob"]], name="Bis")
+    await play()
+    assert len(fake_httpx.calls) == 1
+
+
+async def test_each_league_gets_its_own_games(client, team, play, fake_httpx):
+    await _league(client, team["Zoé"], [team["Alice"]], name="Bis", url="https://chat.example/bis")
+    await play(("Alice", "Zoé"))
+    await play(("Alice", "Bob"))
+    assert [(u.split("?")[0], t) for (u, _), t in zip(fake_httpx.calls, _texts(fake_httpx))] == [
+        ("https://chat.example/bis", WON), (ROOM, "Alice gagne et passe Or II."),
+    ]  # fmt: skip
+
+
+async def test_a_broken_address_never_breaks_the_game(client, team, play, fake_httpx):
+    fake_httpx.fail = True
+    await play()
+
+
+async def test_redis_down_means_silence_not_a_lost_game(client, team, play, fake_httpx, monkeypatch):
+    class Down:
+        def __getattr__(self, _):
+            raise ConnectionError("redis")
+
+    monkeypatch.setattr("app.services.once.redis_client", Down())
+    await play()
+    await notifications.dispatch_game_started(_match(), delay=0)
+    assert fake_httpx.calls == []
+
+
+async def test_a_poster_that_cannot_be_drawn_leaves_the_text(client, team, play, fake_httpx, monkeypatch):
+    monkeypatch.setattr("app.services.posters.render", lambda *a: 1 / 0)
+    await play()
+    [(_, body)] = fake_httpx.calls
+    assert body["text"] == WON and "cardsV2" not in body
+
+
+async def test_discord_gets_the_same_poster(client, play, fake_httpx):
+    alice, bob = [await _auth(client, n) for n in ("Alice", "Bob")]
+    await _league(client, alice, [bob], url="https://discord.com/api/webhooks/1")
+    await play()
+    [(_, body)] = fake_httpx.calls
+    assert body["content"] == WON and body["embeds"][0]["image"]["url"].endswith(".jpg")
+
+
+async def test_league_test_button(client, team, fake_httpx):
+    assert (await client.post(f"/leagues/{team['league']['id']}/webhook/test", headers=team["Alice"])).status_code == 202
+    assert _texts(fake_httpx) == ["C’est branché. Les messages de Ligue arriveront ici."]
 
 
 def test_threaded_url_preserves_existing_query_params():
@@ -396,180 +519,64 @@ def test_threaded_url_preserves_existing_query_params():
     assert parsed["messageReplyOption"] == "REPLY_MESSAGE_FALLBACK_TO_NEW_THREAD"
 
 
-async def test_game_start_announced_with_watch_link(client, affiliated, fake_httpx, instant_announce):
-    await client.post("/webhooks", json={"target": "google_chat", "url": "https://chat.example/x"})
-
-    match = await _start_live_match(client)
-
-    assert len(fake_httpx.calls) == 1
-    url, body = fake_httpx.calls[0]
-    assert "messageReplyOption=REPLY_MESSAGE_FALLBACK_TO_NEW_THREAD" in url
-    assert body["thread"]["threadKey"]
-    card = body["cardsV2"][0]["card"]
-    assert "ÇA COMMENCE" in card["header"]["title"]
-    assert "Alice vs Bob" in card["header"]["subtitle"]
-    buttons = card["sections"][-1]["widgets"][-1]["buttonList"]["buttons"]
-    assert buttons[0]["onClick"]["openLink"]["url"].endswith(f"/watch/{match['id']}")
+# ─── Les affiches ────────────────────────────────────────────────────────────
 
 
-async def test_result_is_posted_as_a_reply_in_the_game_thread(client, affiliated, fake_httpx, instant_announce):
-    await client.post("/webhooks", json={"target": "google_chat", "url": "https://chat.example/x"})
+@pytest.mark.posters
+async def test_posters_are_real_images(client, team, play, fake_httpx, tmp_path):
+    from PIL import Image
 
-    match = await _start_live_match(client)
-    _, start_body = fake_httpx.calls[0]
-
-    resp = await client.post("/games", json={**GAME, "live_match_id": match["id"]})
-    assert resp.status_code == 201
-
-    assert len(fake_httpx.calls) == 2
-    _, result_body = fake_httpx.calls[1]
-    assert result_body["thread"]["threadKey"] == start_body["thread"]["threadKey"]
+    await play()
+    [poster] = (tmp_path / "uploads" / "affiches").glob("*.jpg")
+    assert Image.open(poster).size[0] == 1000
 
 
-async def test_game_without_live_match_is_not_threaded(client, affiliated, fake_httpx):
-    await client.post("/webhooks", json={"target": "google_chat", "url": "https://chat.example/x"})
+@pytest.mark.parametrize("count", [1, 3, 12, 14, 25])
+def test_new_site_poster_forgets_nobody(count):
+    from app.services.posters import draw
+    from app.services.posters.kit import Who
 
-    # Partie remontée par la file offline : aucun match live, donc aucun fil.
-    resp = await client.post("/games", json=GAME)
-    assert resp.status_code == 201
-
-    url, body = fake_httpx.calls[0]
-    assert "thread" not in body
-    assert url == "https://chat.example/x"
+    drawn = draw.new_site([Who(f"Pseudo{i:02d}", "knight", "#FF2D8A") for i in range(count)])
+    assert all(f"PSEUDO{i:02d}" in drawn for i in range(count))
 
 
-async def test_rematch_within_the_window_reuses_the_thread():
-    from app.services import chat_threads
+def test_every_opponent_is_on_the_result():
+    from app.services.posters import draw
+    from app.services.posters.kit import Who
 
-    first = chat_threads.thread_key_for(["Alice", "Bob"], "match-1")
-    # Revanche immédiate, joueurs identiques (ordre indifférent).
-    assert chat_threads.thread_key_for(["Bob", "Alice"], "match-2") == first
-    # Un autre plateau ouvre son propre fil.
-    assert chat_threads.thread_key_for(["Alice", "Carol"], "match-3") != first
-
-
-async def test_thread_is_not_reused_after_the_grouping_window():
-    from app.services import chat_threads
-
-    first = chat_threads.thread_key_for(["Alice", "Bob"], "match-1")
-    entry = chat_threads._THREADS[frozenset({"Alice", "Bob"})]
-    entry["last_activity"] -= chat_threads.GROUP_WINDOW_SECONDS + 1
-
-    assert chat_threads.thread_key_for(["Alice", "Bob"], "match-2") != first
+    others = [(Who(f"Rival{i}", "mage", "#FF2D8A"), -i) for i in range(1, 8)]
+    drawn = draw.result("Cricket", Who("Alice", "knight", "#FF2D8A"), 28, others)
+    assert all(f">Rival{i}<" in drawn for i in range(1, 8))
 
 
-async def test_casual_and_solo_matches_are_not_announced(client, fake_httpx, instant_announce):
-    await client.post("/webhooks", json={"target": "google_chat", "url": "https://chat.example/x"})
-
-    await _start_live_match(client, {**LIVE_MATCH, "options": {"isCasual": True}})
-    # Le front envoie le LIBELLÉ du mode au registre live, pas la clé en base.
-    await _start_live_match(client, {"mode": "Bob's 27", "players": ["Alice", "Bob"]})
-    await _start_live_match(client, {"mode": "Cricket", "players": ["Alice"]})
-
-    assert fake_httpx.calls == []
+# ─── Les annonces ────────────────────────────────────────────────────────────
 
 
-async def test_false_start_is_never_announced(client, fake_httpx):
-    from app.services import live
-    from app.services.notifications import dispatch_game_started
+async def test_new_site_goes_to_one_league_with_its_players_only(client, team, fake_httpx, tmp_path, monkeypatch):
+    from app.core.config import get_settings
 
-    await client.post("/webhooks", json={"target": "google_chat", "url": "https://chat.example/x"})
-    match = live.create_match("Cricket", ["Alice", "Bob"])
+    # Zoé et Bob ont une autre ligue, avec son propre salon : elle ne reçoit rien, et Zoé n'apparaît pas.
+    await _league(client, team["Zoé"], [team["Bob"]], name="Bis", url="https://chat.example/bis")
+    await client.patch("/players/me", json={"display_name": "Lilou"}, headers=team["Chloé"])
+    async with async_session() as session:
+        with pytest.raises(RuntimeError):  # une adresse de développement, que Google ne pourrait pas ouvrir
+            await notifications.send_new_site(session, "Ligue")
+        monkeypatch.setattr(get_settings(), "public_api_url", "https://api.example")
+        monkeypatch.setattr(get_settings(), "dashboard_url", "https://site.example")
+        assert await notifications.send_new_site(session, "Inconnue") is None
+        assert (await notifications.send_new_site(session, "Ligue", dry_run=True))[1:] == (3, False)
+        assert fake_httpx.calls == []
+        poster, count, sent = await notifications.send_new_site(session, " ligue ")
+        assert (count, sent) == (3, True)
 
-    async def finish_during_the_delay():
-        await asyncio.sleep(0.01)
-        match.finished = True
-        match.aborted = True
-
-    await asyncio.gather(dispatch_game_started(match, delay=0.05), finish_during_the_delay())
-
-    assert fake_httpx.calls == []
-    # La réservation est rendue : une reprise du jeu pourra encore annoncer.
-    assert match.announced is False
-
-
-async def test_abandoned_match_closes_its_thread(client, affiliated, fake_httpx, instant_announce):
-    from app.services import live
-    from app.services.notifications import dispatch_game_abandoned
-
-    await client.post("/webhooks", json={"target": "google_chat", "url": "https://chat.example/x"})
-    match_id = (await _start_live_match(client))["id"]
-    match = live.get_match(match_id)
-    _, start_body = fake_httpx.calls[0]
-
-    match.finished = True
-    match.aborted = True
-    await dispatch_game_abandoned(match)
-
-    assert len(fake_httpx.calls) == 2
-    _, body = fake_httpx.calls[1]
-    assert "interrompue" in body["text"]
-    assert body["thread"]["threadKey"] == start_body["thread"]["threadKey"]
-
-    # Les trois chemins de clôture peuvent se déclencher (abandon explicite,
-    # départ des joueurs, inactivité) : pas de doublon.
-    await dispatch_game_abandoned(match)
-    assert len(fake_httpx.calls) == 2
-
-
-async def test_explicit_abort_over_the_socket_closes_the_thread(client, affiliated, fake_httpx, instant_announce):
-    """Le compteur émet MATCH_FINISHED{aborted:true} quand un joueur quitte
-    l'écran de jeu — c'est le chemin d'abandon le plus courant."""
-    from app.services import live
-    from app.services.notifications import dispatch_game_abandoned
-
-    await client.post("/webhooks", json={"target": "google_chat", "url": "https://chat.example/x"})
-    match = live.get_match((await _start_live_match(client))["id"])
-
-    live.apply_player_event(match, "Alice", {"event": "MATCH_FINISHED", "aborted": True})
-    assert match.aborted is True
-    await dispatch_game_abandoned(match)
-
-    assert len(fake_httpx.calls) == 2
-    assert "interrompue" in fake_httpx.calls[1][1]["text"]
-
-
-async def test_abandon_is_silent_when_the_start_was_never_announced(client, fake_httpx):
-    from app.services import live
-    from app.services.notifications import dispatch_game_abandoned
-
-    await client.post("/webhooks", json={"target": "google_chat", "url": "https://chat.example/x"})
-    match = live.create_match("Cricket", ["Alice", "Bob"])
-
-    await dispatch_game_abandoned(match)
-
-    assert fake_httpx.calls == []
-
-
-async def test_discord_only_posts_the_result(client, affiliated, fake_httpx, instant_announce):
-    await client.post("/webhooks", json={"target": "discord", "url": "https://discord.example/x"})
-
-    match = await _start_live_match(client)
-    assert fake_httpx.calls == []  # Discord ne sait pas répondre en fil : on n'annonce pas
-
-    await client.post("/games", json={**GAME, "live_match_id": match["id"]})
-    assert len(fake_httpx.calls) == 1
-    _, body = fake_httpx.calls[0]
-    assert "embeds" in body and "thread" not in body
-
-
-async def test_rank_change_shown_on_the_result_card(client, fake_httpx):
-    from app.services.targets.google_chat import _game_finished_body
-
-    body = _game_finished_body({
-        "mode": "Cricket",
-        "players": ["Alice", "Bob"],
-        "scores": [10, 20],
-        "winner": "Alice",
-        "duration": 120,
-        "elo": {"Alice": {"before": 10182, "after": 10200, "delta": 18}},
-        "rank_changes": {"Alice": {"rank": "Diamant I", "up": True}},
-    })
-    score_lines = body["cardsV2"][0]["card"]["sections"][0]["widgets"][0]["textParagraph"]["text"]
-    assert "⬆️" in score_lines and "Diamant I" in score_lines
-
-
-# ─── Annonces (nouveau jeu...) : tous les canaux, une fois chacun ────────────
+    [(url, body)] = fake_httpx.calls
+    assert url == ROOM and "thread" not in body
+    image, buttons = body["cardsV2"][0]["card"]["sections"][0]["widgets"]
+    assert image["image"]["imageUrl"] == poster
+    assert buttons["buttonList"]["buttons"][0]["onClick"]["openLink"]["url"] == "https://site.example/#/profile"
+    drawn = (tmp_path / "uploads" / "affiches" / poster.rsplit("/", 1)[1]).read_text()
+    assert all(n in drawn for n in ("ALICE", "BOB", "LILOU"))
+    assert "CHLOÉ" not in drawn and "ZOÉ" not in drawn
 
 
 def _announcement(**extra):
@@ -649,7 +656,7 @@ def test_announce_script_decodes_the_workflow_payload():
     assert dry_run is True
     assert event.data["text"] == "L'été\nà « Paris » 🎯"
     assert "subtitle" not in event.data
-    assert event.data["button"]["text"] == "OUVRIR L'APPLI 🎯"
+    assert event.data["button"]["text"] == "OUVRIR L'APPLI"
 
 
 def test_announce_script_requires_title_and_text():

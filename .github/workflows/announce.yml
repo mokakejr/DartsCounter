@@ -8,18 +8,28 @@ name: Annonce
 on:
   workflow_dispatch:
     inputs:
+      new_site:
+        description: "L'affiche du nouveau site (ignore le titre et le texte)"
+        type: boolean
+        default: false
+      league:
+        description: "Avec l'affiche : la seule ligue à prévenir"
+        required: false
+        default: ""
       title:
         description: "Titre de la carte"
-        required: true
+        required: false
+        default: ""
       subtitle:
         description: "Sous-titre (facultatif)"
         required: false
         default: ""
       text:
         description: "Texte (\\n pour un retour à la ligne)"
-        required: true
+        required: false
+        default: ""
       button_text:
-        description: "Texte du bouton vers l'appli (vide = « OUVRIR L'APPLI 🎯 »)"
+        description: "Texte du bouton vers l'appli (vide = « OUVRIR L'APPLI »)"
         required: false
         default: ""
       dry_run:
@@ -41,9 +51,12 @@ jobs:
           TEXT: ${{ inputs.text }}
           BUTTON_TEXT: ${{ inputs.button_text }}
           DRY_RUN: ${{ inputs.dry_run }}
+          NEW_SITE: ${{ inputs.new_site }}
+          LEAGUE: ${{ inputs.league }}
         run: |
           b64=$(jq -cn '{title: env.TITLE, subtitle: env.SUBTITLE, text: env.TEXT,
-                         button_text: env.BUTTON_TEXT, dry_run: (env.DRY_RUN == "true")}' | base64 -w0)
+                         button_text: env.BUTTON_TEXT, dry_run: (env.DRY_RUN == "true"),
+                         new_site: (env.NEW_SITE == "true"), league: env.LEAGUE}' | base64 -w0)
           echo "b64=$b64" >> "$GITHUB_OUTPUT"
 
       - name: Send from the prod backend

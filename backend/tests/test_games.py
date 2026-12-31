@@ -236,3 +236,29 @@ async def test_created_game_carries_active_season(client):
     async with async_session() as session:
         game = (await session.execute(select(Game).where(Game.id == game_id))).scalar_one()
         assert game.season_id == season_id
+
+
+async def test_elo_only_moves_between_members_of_one_league(client):
+    """Avec quelqu'un de l'extérieur, la partie est gardée mais reste amicale."""
+    from tests.test_leagues import _create_league, _signup
+
+    async def play(day, *players):
+        game = (await client.post("/games", json={
+            "date": f"2026-01-{day:02d}T10:00:00Z", "mode": "Cricket", "duration": 60,
+            "players": players, "scores": [20, 10], "winner": players[0],
+        })).json()
+        rows = (await client.get("/stats/leaderboard")).json()
+        return game["is_casual"], {r["name"]: r["elo"] for r in rows if r["games"]}
+
+    alice, _bob = await _signup(client, "Alice"), await _signup(client, "Bob")
+    # Seule la Taverne existe : pas de ligue, pas de règle.
+    casual, first = await play(1, "Alice", "Bob")
+    assert not casual and first["Alice"] > first["Bob"]
+
+    league = await _create_league(client, alice)
+    casual, second = await play(2, "Alice", "Bob")  # la Taverne en commun ne suffit pas
+    assert casual and second == first
+
+    await client.post(f"/leagues/{league['id']}/members", json={"name": "Bob"}, headers=alice)
+    casual, third = await play(3, "Alice", "Bob")
+    assert not casual and third["Alice"] > first["Alice"]

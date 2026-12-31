@@ -74,7 +74,6 @@ RECAP_AT = time(16, 0)
 _SOLO_MODE_NAMES = SOLO_MODES | {mode_label(m) for m in SOLO_MODES}
 MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août",
           "septembre", "octobre", "novembre", "décembre"]  # fmt: skip
-WORDS = ["zéro", "une", "deux", "trois", "quatre", "cinq", "six", "sept"]
 
 
 def _site(path: str = "/") -> str:
@@ -114,11 +113,8 @@ async def dispatch_game_started(match, delay: float | None = None) -> None:
                 if not await claim(room.key(f"play:{now.date()}")):
                     continue
                 players = [_who(room, n) for n in match.players]
-                names = [w.name for w in players]
-                others = len(names) - 2
-                who = _and(names) if others < 1 else f"{names[0]}, {names[1]} et {WORDS[min(others, 7)].replace('une', 'un')} autre{'s' * (others > 1)}"
                 await room.send(
-                    f"{who} lancent la journée. Les gradins sont ouverts.",
+                    f"{_and([w.name for w in players])} lancent la journée. Les gradins sont ouverts.",
                     await publish(draw.playing, players),
                     ("Monter dans les gradins", f"{get_settings().counter_url}/watch/{match.id}"),
                     day=now.date(),

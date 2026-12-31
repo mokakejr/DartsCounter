@@ -14,7 +14,7 @@ else:
     LOOK, nb = int((tenue or '1')[0]), int((tenue + '11')[1])
     if nb > 1: P = {**{k: v for k, v in P.items() if k not in ('adj', 'zoom', 'shift', 'dx', 'hand')}, **CAST['@poses'][P.get('poses', ['lancer', 'garde', 'salut'])[nb - 2]]}
     if vue: P = {**P, **CAST['@' + vue], **P.get('@' + vue, {}), 'face': {**P.get('face', {}), **CAST['@' + vue].get('face', {})}}
-WHO = P.get('id', WHO)
+WHO = P.get('id', WHO); BASE = P.get('base', WHO)                     # le modèle du pack dont il a le corps
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
 
 def imp(p):
@@ -40,7 +40,7 @@ def play(name, fr):
         elif o.animation_data: o.animation_data_clear()
     sc.frame_set(int(f), subframe=f % 1); bpy.context.view_layer.update(); return {n: o.matrix_world.copy() for n, o in L.items()}
 REST = play('T-Pose', 0); POSE = play(P['anim'], P['at'])
-ch = imp(('kaykit-skeletons/' if 'skeleton' in WHO else 'kaykit-adventurers/') + WHO + '.glb')
+ch = imp(('kaykit-skeletons/' if 'skeleton' in WHO else 'kaykit-adventurers/') + BASE + '.glb')
 for o in [o for o in ch if o.name.startswith('Icosphere')]: ch.remove(o); bpy.data.objects.remove(o)
 rig = next(o for o in ch if o.type == 'ARMATURE'); body = next(o for o in ch if o.type == 'MESH' and o.name.endswith('_Body'))
 for o in ch:
@@ -78,6 +78,7 @@ def islands(me):
     for vs in g.values():
         lo = Vector([min(v.co[k] for v in vs) for k in range(3)]); hi = Vector([max(v.co[k] for v in vs) for k in range(3)]); out.append((vs, (lo + hi) / 2, hi - lo))
     return out
+if WHO == 'bull': __import__('bull').sculpter(body, rig, islands)
 def tr(vs, c, rot=0, sx=1, sz=1, dx=0, dz=0, dy=0, sy=1):
     r = math.radians(rot); k, s = math.cos(r), math.sin(r)
     for v in vs:
@@ -131,8 +132,9 @@ if P.get('couleurs'):
     for im in [i for i in bpy.data.images if 'texture' in i.name]: peindre(im, P['couleurs'])
 # ── le look : une autre palette du pack ; les squelettes n'en ont que deux, on repeint le reste
 if LOOK > 1:
-    base = WHO.split('-')[0]; os_ = base == 'skeleton'
+    base = BASE.split('-')[0]; os_ = base == 'skeleton'
     im = bpy.data.images.load(F + ('kaykit-skeletons/skeleton_texture_%s.png' % 'BAA'[LOOK - 2] if os_ else 'kaykit-adventurers/%s_texture_alt_%s.png' % (base, 'ABC'[LOOK - 2]))); im.pack()
+    if P.get('looks'): peindre(im, {**P['couleurs'], **P['looks'][LOOK - 2]})
     if os_: peindre(im, {**CAST['@os'][LOOK - 2], **{c: CAST['@tissu'][LOOK - 2] for c in P.get('tissu', [])}})
     for m in bpy.data.materials:
         for nd in (m.node_tree.nodes if m.node_tree else []):

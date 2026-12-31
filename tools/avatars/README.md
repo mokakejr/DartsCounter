@@ -15,6 +15,9 @@ Les fichiers `.glb` viennent du paquet npm `@nice2dev/assets-3d-games` 1.1.0
   n'en ont que deux, `@os` et `@tissu` repeignent le reste. Les poses 2 à 4 sont dans `@poses`
   (`poses` choisit lesquelles quand la sienne leur ressemble trop). `knight.2@duel` : le
   face-à-face du 2e look. L'image porte le même nom que le perso.
+- `bull.py` : le Bull n'est pas dans le pack. C'est le corps et le squelette du barbare
+  (`base`), avec une tête sculptée ici et attachée à l'os de la tête : il suit les poses et
+  les animations comme les autres. Ses looks repeignent la palette (`looks`).
 - `render.py` : le rendu, avec Blender en module Python (`bpy`).
 
 ```bash

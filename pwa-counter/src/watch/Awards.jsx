@@ -1,4 +1,4 @@
-import { censorName } from '../censor.js';
+import { pseudo } from '../names.js';
 import Mascot, { mascotFor } from './Mascot.jsx';
 import { AWARDS } from './commentary.js';
 import { crowdAwards } from './story.js';
@@ -13,7 +13,7 @@ export default function Awards({ story, fans, colorOf }) {
       {awards.map(a => (
         <li key={a.id} className="awards__one">
           <Mascot id={mascotFor(a.name, fans[a.name]?.avatar)} scarf={colorOf?.(fans[a.name]?.side)} mood="cheer" />
-          <p><b>{AWARDS[a.id].title}</b>{censorName(a.name)}<small>{AWARDS[a.id].text(a.score)}</small></p>
+          <p><b>{AWARDS[a.id].title}</b>{pseudo(a.name)}<small>{AWARDS[a.id].text(a.score)}</small></p>
         </li>
       ))}
     </ul>

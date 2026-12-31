@@ -3,7 +3,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { apiGet, apiPost } from '../api/client.js';
 import { connectLive } from '../live.js';
 import { MODE_ROUTE } from '../modes/registry.js';
-import { censorName } from '../censor.js';
+import { pseudo, usePseudos } from '../names.js';
 import { rememberGame } from '../setup.js';
 import './RemoteLobby.css';
 
@@ -13,6 +13,7 @@ import './RemoteLobby.css';
  * tapé « Prêt » (MATCH_STARTED).
  */
 export default function RemoteLobby() {
+  usePseudos();
   const { matchId } = useParams();
   const { state } = useLocation();
   const navigate = useNavigate();
@@ -122,7 +123,7 @@ export default function RemoteLobby() {
                   disabled={taken}
                   onClick={() => setMe(p)}
                 >
-                  {censorName(p)}, c'est moi{taken ? ' (déjà connecté)' : ''}
+                  {pseudo(p)}, c'est moi{taken ? ' (déjà connecté)' : ''}
                 </button>
               );
             })}
@@ -133,7 +134,7 @@ export default function RemoteLobby() {
           <div className="lobby__players">
             {match.players.map(p => (
               <div key={p} className={`lobby__player${readySet.has(p) ? ' lobby__player--ready' : ''}`}>
-                <span>{censorName(p)}{p === me ? ' (toi)' : ''}</span>
+                <span>{pseudo(p)}{p === me ? ' (toi)' : ''}</span>
                 <span>{readySet.has(p) ? '✓ Prêt' : '… en attente'}</span>
               </div>
             ))}

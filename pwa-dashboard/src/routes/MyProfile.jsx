@@ -6,6 +6,8 @@ import FlightEditor from '../components/FlightEditor.jsx';
 import { isReducedAnimations, setReducedAnimations } from '../lib/performanceMode.js';
 import './MyProfile.css';
 
+const MAX_NAME = 12; // même limite que le serveur
+
 export default function MyProfile() {
   const auth = useAuth();
   const p = auth.player;
@@ -91,7 +93,7 @@ export default function MyProfile() {
           className="myprofile__input"
           value={name}
           onChange={e => setName(e.target.value)}
-          maxLength={20}
+          maxLength={Math.max(MAX_NAME, p.name.length)}
         />
 
         <label className="myprofile__label">Nom affiché</label>
@@ -99,7 +101,7 @@ export default function MyProfile() {
           className="myprofile__input"
           value={displayName}
           onChange={e => setDisplayName(e.target.value)}
-          maxLength={40}
+          maxLength={Math.max(MAX_NAME, p.display_name?.length ?? 0)}
           placeholder={p.name}
         />
 

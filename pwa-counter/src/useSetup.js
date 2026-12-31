@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { fetchPlayers } from './api/players.js';
-import { censorName } from './censor.js';
 import { FIGHTERS } from './fighters.js';
+import { pseudo, rememberPseudos } from './names.js';
 import { loadSetup, saveSetup } from './setup.js';
 
 // Deux listes séparées, pour qu'un joueur renommé côté serveur ne laisse pas de
@@ -21,7 +21,6 @@ export default function useSetup() {
   const [setup, setSetup] = useState(loadSetup);
   const [local, setLocal] = useState(() => read(LOCAL_KEY));
   const [server, setServer] = useState(() => read(SERVER_KEY));
-  const [profiles, setProfiles] = useState({});
   const [games, setGames] = useState(() => read(GAMES_KEY, {}));
 
   const update = useCallback(patch => setSetup(s => saveSetup({ ...s, ...patch })), []);
@@ -29,7 +28,7 @@ export default function useSetup() {
   useEffect(() => {
     fetchPlayers().then(players => {
       const names = [...players].sort(byAge).map(p => p.name);
-      setProfiles(Object.fromEntries(players.map(p => [p.name, p])));
+      rememberPseudos(players);
       setServer(names);
       const played = Object.fromEntries(players.map(p => [p.name, p.games_total ?? 0]));
       setGames(played);
@@ -54,7 +53,7 @@ export default function useSetup() {
 
   return {
     setup, update, names, add,
-    label: name => censorName(profiles[name]?.display_name || name),
+    label: pseudo,
     fighter: name => FIGHTERS[Math.max(0, known.indexOf(name)) % FIGHTERS.length],
   };
 }

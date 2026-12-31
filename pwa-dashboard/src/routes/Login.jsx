@@ -25,7 +25,7 @@ export default function Login() {
     } catch (err) {
       if (err.status === 401) setError('Nom ou mot de passe incorrect.');
       else if (err.status === 409) setError('Ce nom est déjà pris.');
-      else if (err.status === 422) setError('Le mot de passe doit faire au moins 8 caractères.');
+      else if (err.status === 422) setError('12 caractères maximum pour le nom, 8 minimum pour le mot de passe.');
       else setError('Une erreur est survenue, réessaie.');
     }
     setBusy(false);

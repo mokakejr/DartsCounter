@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import confetti from 'canvas-confetti';
 import { censorName } from '../censor.js';
+import { pseudo, usePseudos } from '../names.js';
 import { playSample, plop, reduced } from '../juice.js';
 import { speak } from '../speech.js';
 import BetStrip from '../watch/BetStrip.jsx';
@@ -39,10 +40,10 @@ function useWide() {
 /** Ce qui mérite d'être crié : { key, text }, ou null. */
 function shoutOf(story, live, matchPoint) {
   const { id } = story.turn;
-  if (story.finished) return story.winner ? { key: 'fin', text: `${censorName(story.winner)} gagne !` } : null;
+  if (story.finished) return story.winner ? { key: 'fin', text: `${pseudo(story.winner)} gagne !` } : null;
   if (matchPoint) return matchPoint.player ? { key: `point-${id}`, text: 'Balle de match' } : { key: 'derniere', text: 'Dernière manche' };
   const out = live.facts.find(f => f.type === 'out');
-  if (out) return { key: `out-${out.name}`, text: `${censorName(out.name)} est mort` };
+  if (out) return { key: `out-${out.name}`, text: `${pseudo(out.name)} est mort` };
   const moment = story.turn.moments.at(-1);
   if (moment) return { key: `${moment}-${id}-${story.turn.moments.length}`, text: `${moment} !` };
   return null;
@@ -55,6 +56,7 @@ function Shout({ shout }) {
 
 /** Les gradins : tout savoir du match, et le vivre à plusieurs. */
 export default function WatchGame() {
+  usePseudos();
   const { matchId } = useParams();
   const navigate = useNavigate();
   const [me, setMe] = useState(() => localStorage.getItem(NAME_KEY));
@@ -113,8 +115,8 @@ function Match({ stands, me, onLeave, onChangeFace }) {
     const snapshot = player => ({ ...meta, ...story, round: roundOf(story), turn_player: player });
     // Au Cricket, le tour d'un joueur n'apparaît qu'à sa première touche :
     // on prévient dès que le suivant peut conclure.
-    return computeMatchPoint(snapshot(story.turn.player), censorName)
-      ?? (story.kind === 'cricket' ? computeMatchPoint(snapshot(nextPlayer(story)), censorName) : null);
+    return computeMatchPoint(snapshot(story.turn.player), pseudo)
+      ?? (story.kind === 'cricket' ? computeMatchPoint(snapshot(nextPlayer(story)), pseudo) : null);
   }, [story, meta]);
 
   // La foule réagit au tour énorme dès qu'il se dessine, au tour raté quand il
@@ -134,14 +136,14 @@ function Match({ stands, me, onLeave, onChangeFace }) {
 
   // ── Son et commentateur ────────────────────────────────────────────────
   const reply = chat.findLast(m => m.fresh && m.from_player) ?? null;
-  useEffect(() => { if (sound && reply) speak(`${censorName(reply.sender_id)} répond : ${reply.message}`); }, [reply?.key, sound]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (sound && reply) speak(`${pseudo(reply.sender_id)} répond : ${reply.message}`); }, [reply?.key, sound]); // eslint-disable-line react-hooks/exhaustive-deps
   const toldTurn = useRef(story.turns.length);
   useEffect(() => {
     const isNew = story.turns.length > toldTurn.current;
     toldTurn.current = story.turns.length;
     if (!sound || !isNew) return;
     const turn = story.turns.at(-1);
-    speak(comment({ ...turn, player: censorName(turn.player) }, readTurn(story, turn)));
+    speak(comment({ ...turn, player: pseudo(turn.player) }, readTurn(story, turn)));
   }, [story, sound]);
   const moment = story.turn.moments.at(-1);
   const heard = useRef(story.turn.moments.length);

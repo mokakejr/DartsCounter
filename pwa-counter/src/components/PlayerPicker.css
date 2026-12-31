@@ -1,10 +1,8 @@
 /* Plein écran, aux couleurs du jeu qui l'ouvre. */
 .picker {
-  --slant: 30px;
-  --card-h: 128px;
-  --tag-h: 21px;
-  --name: 21px;
-  --side: var(--sp-3);
+  --card-h: 134px;
+  --name: 25px;
+  --tick: 26px;
   position: fixed;
   inset: 0;
   z-index: var(--z-modal);
@@ -25,27 +23,26 @@
 .picker input::placeholder { color: var(--u-soft); opacity: 1; }
 .picker form button { padding: 0 var(--sp-4); border: none; border-radius: var(--r-md); background: var(--u-accent); color: var(--u-ink); font: 600 var(--fs-md)/1 var(--font-body); }
 
-.picker ul { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: start; gap: 9px 0; min-height: 0; margin: 0; padding: var(--sp-3) calc(var(--side) + var(--slant) - 6px) var(--sp-4) var(--side); overflow: hidden auto; overscroll-behavior: contain; list-style: none; }
+.picker ul { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: start; gap: var(--sp-2); min-height: 0; margin: 0; padding: var(--sp-3) var(--sp-4) var(--sp-4); overflow: hidden auto; overscroll-behavior: contain; list-style: none; }
 .picker ul:empty { display: none; }
-.picker li { container-type: inline-size; }
 /* Personne de choisi, ou une recherche en cours : tout le monde est en couleur.
-   Sinon, ceux qui ne jouent pas passent en gris. */
-.picker:not(.picker--open) .fighter:not(.fighter--on) img { filter: grayscale(1) brightness(0.72); }
-.picker:not(.picker--open) .fighter:not(.fighter--on) b { color: color-mix(in srgb, var(--text) 78%, var(--bg)); }
+   Sinon, ceux qui ne jouent pas s'effacent. */
+.picker:not(.picker--open) .fighter:not(.fighter--on) img { filter: saturate(0.35) brightness(0.62); }
+.picker:not(.picker--open) .fighter:not(.fighter--on) b { color: color-mix(in srgb, var(--text) 74%, var(--bg)); }
 .picker > p { flex: 1; margin: 0; padding: var(--sp-3) var(--sp-4); color: var(--u-soft); font-size: var(--fs-md); }
 .picker > .u-go { width: auto; margin: var(--sp-2) var(--sp-4) calc(var(--sp-3) + env(safe-area-inset-bottom)); }
 
 @media (min-width: 768px) and (min-height: 600px) {
-  .picker { --slant: 48px; --card-h: 206px; --tag-h: 30px; --name: 32px; --side: var(--sp-5); }
+  .picker { --card-h: 214px; --name: 38px; --tick: 38px; }
   .picker > header { padding: var(--sp-4) var(--sp-6) 0; }
   .picker h2 { font-size: 44px; }
   .picker__clear { font-size: var(--fs-lg); }
   .picker form { order: 0; flex: 0 1 420px; margin-left: auto; }
   .picker > header { flex-wrap: nowrap; }
-  .picker ul { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: var(--sp-3); }
+  .picker ul { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-3); padding-inline: var(--sp-6); }
   .picker > .u-go { margin-inline: var(--sp-6); }
 }
 @media (min-width: 1024px) and (min-height: 600px) and (orientation: landscape) {
-  .picker { --slant: 60px; --card-h: 268px; --tag-h: 34px; --name: 36px; }
+  .picker { --card-h: 270px; --name: 42px; }
   .picker ul { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }

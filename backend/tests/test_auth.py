@@ -69,3 +69,30 @@ async def test_login_rejected_for_player_with_no_account(client):
     )
     resp = await client.post("/auth/login", json={"name": "Alice", "password": "anything"})
     assert resp.status_code == 401
+
+
+async def test_signup_limits_new_names_but_not_existing_ones(client):
+    long_name = "Jean-Christophe"
+    resp = await client.post("/auth/signup", json={"name": long_name, "password": "hunter22"})
+    assert resp.status_code == 422
+
+    # A name already used on the counter before the limit can still be claimed.
+    await client.post(
+        "/games",
+        json={
+            "date": "2026-01-01T10:00:00Z",
+            "mode": "Cricket",
+            "players": [long_name, "Bob"],
+            "scores": [10, 20],
+            "winner": "Bob",
+        },
+    )
+    resp = await client.post("/auth/signup", json={"name": long_name, "password": "hunter22"})
+    assert resp.status_code == 201
+
+    # ...and its owner can still save the rest of their profile.
+    headers = {"Authorization": f"Bearer {resp.json()['access_token']}"}
+    resp = await client.patch("/players/me", json={"name": long_name, "accent_color": "#ff0000"}, headers=headers)
+    assert resp.status_code == 200
+    resp = await client.patch("/players/me", json={"display_name": "Trop long pour la carte"}, headers=headers)
+    assert resp.status_code == 422

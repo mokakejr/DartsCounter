@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import FighterCard from './FighterCard.jsx';
 import './PlayerPicker.css';
 
-const MAX_NAME = 20;
+const MAX_NAME = 12; // même limite que le serveur
 const plain = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 /** Qui joue ? On touche les cartes dans l'ordre de jeu ; un nom inconnu

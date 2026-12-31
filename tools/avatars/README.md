@@ -9,7 +9,7 @@ Les fichiers `.glb` viennent du paquet npm `@nice2dev/assets-3d-games` 1.1.0
 - `render.py` : le rendu, avec Blender en module Python (`bpy`).
 
 ```bash
-python render.py <…/files> knight knight.png 640 20
+python render.py <…/files> knight knight.png 1024 24
 ```
 
 Les images finales sont dans `pwa-counter/public/avatars/` (WebP, fond transparent).

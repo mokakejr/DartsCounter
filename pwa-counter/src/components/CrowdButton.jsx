@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { censorName } from '../censor.js';
+import { pseudo } from '../names.js';
 import Sheet from './Sheet.jsx';
 import { ChatForm, ChatList } from '../watch/Chat.jsx';
 import Mascot, { mascotFor } from '../watch/Mascot.jsx';
@@ -54,10 +54,10 @@ function CrowdSheet({ crowd, current, me, muted, onToggle, emit, onClose }) {
         <div className="camps">
           {camps.map(({ name, crew }) => (
             <section key={name ?? 'neutre'} className="camps__one" style={{ '--side': campColor(players, name) ?? 'var(--ck-soft)' }}>
-              <h3>{name ? `Pour ${name}` : 'Pas de favori'}</h3>
+              <h3>{name ? `Pour ${pseudo(name)}` : 'Pas de favori'}</h3>
               <ul>
                 {crew.map(([who, f]) => (
-                  <li key={who}><Mascot id={mascotFor(who, f.avatar)} scarf={campColor(players, f.side)} />{censorName(who)}</li>
+                  <li key={who}><Mascot id={mascotFor(who, f.avatar)} scarf={campColor(players, f.side)} />{pseudo(who)}</li>
                 ))}
               </ul>
             </section>
@@ -70,13 +70,13 @@ function CrowdSheet({ crowd, current, me, muted, onToggle, emit, onClose }) {
           {!me && (
             <div className="camps__authors" role="group" aria-label="Qui répond ?">
               {players.map(name => (
-                <button key={name} aria-pressed={name === author} style={{ '--side': campColor(players, name) }} onClick={() => setAuthor(name)}>{censorName(name)}</button>
+                <button key={name} aria-pressed={name === author} style={{ '--side': campColor(players, name) }} onClick={() => setAuthor(name)}>{pseudo(name)}</button>
               ))}
             </div>
           )}
           <ChatForm
             lines={comebacks}
-            placeholder={`${censorName(author)} répond…`}
+            placeholder={`${pseudo(author)} répond…`}
             onSend={message => { emit({ event: 'CHAT_MESSAGE', player: author, message }); onClose(); }}
           />
         </>

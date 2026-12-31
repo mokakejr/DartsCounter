@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import hash_password, verify_password
 from app.models import Player
+from app.services.players import NameTooLongError, check_name_length
 
 
 class NameTakenError(Exception):
@@ -20,6 +21,7 @@ async def signup(session: AsyncSession, name: str, password: str) -> Player:
         raise NameTakenError(name)
 
     if player is None:
+        check_name_length(name)
         player = Player(name=name, password_hash=hash_password(password))
         session.add(player)
     else:

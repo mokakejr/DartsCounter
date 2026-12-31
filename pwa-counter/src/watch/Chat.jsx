@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { censorName } from '../censor.js';
+import { pseudo } from '../names.js';
 import Mascot, { mascotFor } from './Mascot.jsx';
 import { CHAT_COOLDOWN_MS } from './useStands.js';
 import { campColor } from './labels.js';
@@ -17,7 +17,7 @@ export function ChatList({ chat, fans, players, isMine = () => false }) {
       {chat.map((m, i) => (
         <li key={m.key ?? i} className={`chat__msg${isMine(m) ? ' chat__msg--me' : ''}${m.from_player ? ' chat__msg--player' : ''}`} style={{ '--side': campColor(players, m.sender_id) }}>
           {!m.from_player && <span className="chat__face"><Mascot id={mascotFor(m.sender_id, m.avatar)} scarf={campColor(players, fans[m.sender_id]?.side)} /></span>}
-          <p><small>{censorName(m.sender_id)}</small>{m.message}</p>
+          <p><small>{pseudo(m.sender_id)}</small>{m.message}</p>
         </li>
       ))}
     </ol>

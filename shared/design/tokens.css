@@ -97,6 +97,17 @@
 
   --neon: #FF2D3F; /* zone à viser sur la cible (Shanghai, Killer) */
 
+  /* ── La place d'un joueur (cartes, têtes) : les couleurs des jeux, dans
+   * l'ordre de jeu, pour que deux voisins ne se confondent pas. */
+  --seat-1: var(--ck-5);
+  --seat-2: var(--mx-orange);
+  --seat-3: var(--mx-violet);
+  --seat-4: var(--mx-pink);
+  --seat-5: var(--ice);
+  --seat-6: var(--ck-1);
+  --seat-7: var(--neon);
+  --seat-8: var(--accent);
+
   /* ── Mascottes des gradins — leurs couleurs propres, nulle part ailleurs ── */
   --fan-pink:   #FF4D8D;
   --fan-orange: #FF7A2F;

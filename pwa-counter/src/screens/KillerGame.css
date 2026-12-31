@@ -29,6 +29,7 @@
 
 /* ── Current player ─────────────────────────────────── */
 .kg__player {
+  min-width: 0;
   display: flex; flex-direction: column; gap: 2px;
   margin: 12px 0 16px;
 }
@@ -96,7 +97,7 @@
 }
 .kg__status-row--active { border-color: var(--primary); }
 .kg__status-row--out { opacity: 0.4; }
-.kg__status-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kg__status-name { font-weight: 600; }
 .kg__status-num { color: var(--muted); font-variant-numeric: tabular-nums; }
 .kg__status-lives { color: var(--win); font-variant-numeric: tabular-nums; }
 .kg__status-row--out .kg__status-lives { color: var(--muted); letter-spacing: 0.06em; }

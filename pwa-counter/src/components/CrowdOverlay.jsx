@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { speak } from '../speech.js';
-import { censorName } from '../censor.js';
+import { pseudo } from '../names.js';
 import Mascot, { mascotFor } from '../watch/Mascot.jsx';
 import { campColor, online } from '../watch/labels.js';
 import './CrowdOverlay.css';
@@ -27,7 +27,7 @@ export default function CrowdOverlay({ crowd, message, current, muted }) {
     lastKey.current = message.key;
     if (muted || message.from_player) return;
     // Lecture vocale façon Twitch — les mains du joueur sont occupées.
-    speak(`${censorName(message.sender_id)} dit : ${message.message}`);
+    speak(`${pseudo(message.sender_id)} dit : ${message.message}`);
     setMessages(list => [...list.filter(m => m.sender_id !== message.sender_id), message]);
     const t = setTimeout(() => {
       timers.current.delete(t);
@@ -54,7 +54,7 @@ export default function CrowdOverlay({ crowd, message, current, muted }) {
         const cheering = fan.side === current;
         return (
           <li key={name} className={said ? 'crowd-side__talk' : cheering ? 'crowd-side__cheer' : ''}>
-            {said && <p key={said.key}><b>{censorName(name)}</b>{said.message}</p>}
+            {said && <p key={said.key}><b>{pseudo(name)}</b>{said.message}</p>}
             <span><Mascot id={mascotFor(name, fan.avatar)} scarf={campColor(players, fan.side)} mood={said ? 'talk' : cheering ? 'cheer' : 'idle'} /></span>
           </li>
         );

@@ -1,39 +1,39 @@
-/* --slant : le décalage entre le haut et le bas de la carte ; --card-h : sa hauteur. */
+/* Même recette que .brick (PlayHome.css) : un fond uni, un éclat en haut à droite,
+   le dessin qui s'efface sous le texte. --card-h et --name viennent de l'écran. */
 .fighter {
-  --shape: polygon(var(--slant) 0, 100% 0, calc(100% - var(--slant)) 100%, 0 100%);
-  --edge: 2px;
-  --seat: color-mix(in srgb, var(--text) 30%, var(--bg));
+  --ground: var(--surface-2);
+  --glow: color-mix(in srgb, var(--text) 9%, var(--surface-2));
   position: relative;
-  width: calc(100% + var(--slant) - 6px);
+  display: block;
+  width: 100%;
   height: var(--card-h);
-}
-.fighter--on { --edge: 5px; }
-.fighter > button { position: absolute; inset: 0; z-index: 3; padding: 0; border: none; background: none; clip-path: var(--shape); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-.fighter__glow, .fighter__card, .fighter__card::before { position: absolute; inset: 0; }
-.fighter--on .fighter__glow { filter: drop-shadow(0 0 7px var(--seat)); }
-.fighter__card { clip-path: var(--shape); background: var(--seat); }
-/* Le filet clair au cœur du néon. */
-.fighter--on .fighter__card::before { content: ''; inset: 2.5px; clip-path: var(--shape); background: color-mix(in srgb, var(--seat) 25%, var(--text)); }
-.fighter > button:focus-visible ~ .fighter__glow .fighter__card { background: var(--text); }
-.fighter__inner { position: absolute; inset: var(--edge); overflow: hidden; clip-path: var(--shape); background: linear-gradient(var(--bg) 4%, var(--seat)); }
-.fighter img { position: absolute; left: 50%; top: 46%; width: 116%; max-width: none; transform: translate(-47%, -50%); pointer-events: none; }
-/* Seule la main et la fléchette passent devant le cadre. */
-.fighter .fighter__pop { clip-path: inset(12% 64% 42% 0); }
-.fighter em { position: absolute; inset: auto 0 0; height: var(--tag-h); padding-right: var(--slant); border-top: 2px solid var(--bg); background: var(--text); color: var(--bg); font: 400 calc(var(--tag-h) * 0.68)/var(--tag-h) var(--font-display); text-align: center; text-transform: uppercase; letter-spacing: 0.4px; }
-.fighter b {
-  position: absolute;
-  left: calc(var(--slant) * 0.24 + 5px);
-  bottom: 7px;
-  z-index: 2;
+  padding: 0;
+  overflow: hidden;
+  border: none;
+  border-radius: 20px;
+  background: radial-gradient(110% 90% at 100% 0%, var(--glow), transparent 78%), var(--ground);
   color: var(--text);
-  font: 400 clamp(11px, calc(185cqw / var(--len)), var(--name))/1 var(--font-display);
-  text-transform: uppercase;
-  white-space: nowrap;
-  -webkit-text-stroke: 0.2em var(--bg);
-  paint-order: stroke fill;
-  pointer-events: none;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.15s var(--ease-out);
 }
-.fighter--on b { bottom: calc(var(--tag-h) + 9px); }
-.fighter--on { animation: fighter-in 0.28s var(--ease-out); }
-@keyframes fighter-in { 0% { transform: scale(0.94); filter: brightness(2); } 60% { transform: scale(1.04); } 100% { transform: none; } }
+.fighter:active { transform: scale(0.96); }
+.fighter--on {
+  --ground: color-mix(in srgb, var(--seat) 30%, var(--bg));
+  --glow: color-mix(in srgb, var(--seat) 82%, var(--bg));
+  animation: fighter-in 0.28s var(--ease-out);
+}
+.fighter img { position: absolute; top: 52%; left: 54%; height: 124%; max-width: none; transform: translate(-50%, -50%); pointer-events: none; }
+.fighter::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, var(--ground) 16%, transparent 46%); }
+.fighter b { position: absolute; z-index: 1; inset: auto 10px 9px; font: 400 var(--name)/1.05 var(--font-display); text-transform: uppercase; }
+.fighter .cmark { --mark: var(--tick); --mark-on: var(--seat); --mark-check: var(--bg); position: absolute; z-index: 1; top: 6px; right: 6px; }
+@keyframes fighter-in { 0% { transform: scale(0.94); } 60% { transform: scale(1.03); } 100% { transform: none; } }
 [data-reduce-animations] .fighter--on { animation: none; }
+
+@media (min-width: 768px) and (min-height: 600px) {
+  .fighter { border-radius: 24px; }
+  .fighter b { inset: auto 16px 14px; }
+  .fighter .cmark { top: 10px; right: 10px; }
+}

@@ -6,6 +6,7 @@ import {
 } from '../modes/mexicain.js';
 import { postGame } from '../postGame.js';
 import ExitConfirmModal from './ExitConfirmModal.jsx';
+import Fit from '../components/Fit.jsx';
 import ElapsedTimer from '../components/ElapsedTimer.jsx';
 import SvgBoard from '../components/SvgBoard.jsx';
 import VictoryOverlay from '../components/VictoryOverlay.jsx';
@@ -18,7 +19,7 @@ import useTargetSpin from '../components/useTargetSpin.js';
 import { useLiveMatch } from '../useLiveMatch.js';
 import { clearResume, loadResume, saveResume } from '../resume.js';
 import { bigHit, smallHit } from '../juice.js';
-import { censorName } from '../censor.js';
+import { pseudo } from '../names.js';
 import './ShanghaiGame.css';
 import './MexicainGame.css';
 
@@ -298,7 +299,7 @@ export default function MexicainGame() {
           {rows.map(r => (
             <div key={r.names.join('|')} className={`sg__podium-row${r.rank === 1 && !remoteAborted ? ' sg__podium-row--first' : ''}`}>
               <span className="sg__podium-rank">#{r.rank}</span>
-              <span className="sg__podium-name">{r.names.map(censorName).join(' · ')}</span>
+              <span className="sg__podium-name">{r.names.map(pseudo).join(' · ')}</span>
               <span className="sg__podium-pts">{r.rank === 1 ? '♥'.repeat(game.players.find(p => p.name === r.names[0])?.lives ?? 0) : '☠️'}</span>
             </div>
           ))}
@@ -344,9 +345,9 @@ export default function MexicainGame() {
           {last.replay ? (
             <p className="mex__recap-title">Égalité générale<br />manche rejouée !</p>
           ) : last.eliminated.length ? (
-            <p className="mex__recap-title">☠️ {last.eliminated.map(censorName).join(' et ')} {last.eliminated.length > 1 ? 'sont éliminés' : 'est éliminé'} !</p>
+            <p className="mex__recap-title">☠️ {last.eliminated.map(pseudo).join(' et ')} {last.eliminated.length > 1 ? 'sont éliminés' : 'est éliminé'} !</p>
           ) : (
-            <p className="mex__recap-title">💔 {last.losers.map(censorName).join(' et ')} perd{last.losers.length > 1 ? 'ent' : ''} une vie</p>
+            <p className="mex__recap-title">💔 {last.losers.map(pseudo).join(' et ')} perd{last.losers.length > 1 ? 'ent' : ''} une vie</p>
           )}
           <div className="mex__recap-rows">
             {Object.entries(last.scores)
@@ -356,7 +357,7 @@ export default function MexicainGame() {
                 const lost = last.losers.includes(name);
                 return (
                   <div key={name} className={`mex__recap-row${lost ? ' mex__recap-row--lost' : ''}`}>
-                    <span className="mex__recap-name">{censorName(name)}</span>
+                    <span className="mex__recap-name">{pseudo(name)}</span>
                     <span className="mex__recap-pts">{pts} pts</span>
                     <span className="mex__recap-lives">
                       {p?.eliminated ? '☠️' : '♥'.repeat(p?.lives ?? 0)}{lost && !p?.eliminated ? ' 💔' : ''}
@@ -375,7 +376,7 @@ export default function MexicainGame() {
           les deux écrans la voient. */}
       {remote && !myTurn && phase === 'playing' && !spin.spinning && (
         <div className="sg__remote-overlay">
-          <p className="sg__remote-title">Au tour de {censorName(thrower?.name)}…</p>
+          <p className="sg__remote-title">Au tour de {pseudo(thrower?.name)}…</p>
           <p className="sg__remote-sub">
             {oppLeft
               ? '⚠️ Déconnecté — il peut revenir avec le même lien'
@@ -425,7 +426,7 @@ export default function MexicainGame() {
       </div>
 
       <div className="sg__player">
-        <span className="sg__player-name">{censorName(thrower?.name)}</span>
+        <Fit className="sg__player-name">{pseudo(thrower?.name)}</Fit>
         <span className="sg__player-total">
           {toBeat == null ? 'ouvre la manche' : `à battre : ${toBeat}`}
         </span>
@@ -443,10 +444,10 @@ export default function MexicainGame() {
               className={`mex__row${active ? ' mex__row--active' : ''}${p.eliminated ? ' mex__row--out' : ''}`}
               aria-current={active || undefined}
             >
-              <span className="mex__row-name">
-                {censorName(p.name)}
+              <Fit className="mex__row-name">
+                {pseudo(p.name)}
                 {!active && pts != null && pts === toBeat && <small>à battre</small>}
-              </span>
+              </Fit>
               <span className="mex__row-lives">{p.eliminated ? '☠️' : `${'♥'.repeat(p.lives)}${'♡'.repeat(MEX_LIVES - p.lives)}`}</span>
               <span className="mex__row-pts">{p.eliminated ? '' : pts == null ? '…' : pts}</span>
             </div>

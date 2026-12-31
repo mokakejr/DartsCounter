@@ -30,7 +30,7 @@
   ],
   "flight": "#FFC61A",
   "face": {
-   "mouth": "coin",
+   "mouth": "rire",
    "brow": [
     6,
     -14
@@ -42,7 +42,9 @@
    "eye": [
     0.7,
     1
-   ]
+   ],
+   "ms": 0.6,
+   "mz": 1.37
   }
  },
  "skeleton-warrior": {
@@ -133,7 +135,7 @@
   "flight": "#5B9BFF",
   "zoom": 1.12,
   "face": {
-   "mouth": "langue",
+   "mouth": "rire",
    "eye": [
     1.1,
     0.16
@@ -141,7 +143,8 @@
    "eyew": [
     1.1,
     1.4
-   ]
+   ],
+   "ms": 0.85
   }
  },
  "ranger": {
@@ -198,12 +201,13 @@
   ],
   "flight": "#FF4B4B",
   "face": {
-   "mouth": "oh",
-   "brow": -22,
+   "mouth": "rire",
+   "brow": -6,
    "lift": 0.05,
    "eye": 1.25,
    "eyew": 1.2,
-   "mz": 1.4
+   "mz": 1.38,
+   "ms": 0.75
   }
  },
  "skeleton-mage": {

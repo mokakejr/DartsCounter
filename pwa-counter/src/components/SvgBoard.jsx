@@ -252,7 +252,6 @@ function SectorNumber({ index }) {
 function SectorLabel({ index, text }) {
   const angle = sectorMidAngle(index);
   const flip = angle > 180;
-  const short = text.length > 11 ? `${text.slice(0, 10)}…` : text;
   return (
     <text
       x={flip ? -57 : 57}
@@ -260,8 +259,10 @@ function SectorLabel({ index, text }) {
       className="svgboard__label"
       textAnchor="middle"
       dominantBaseline="central"
+      // Un long pseudo se resserre dans son secteur au lieu d'être coupé.
+      {...(text.length > 11 && { textLength: 62, lengthAdjust: 'spacingAndGlyphs' })}
     >
-      {short}
+      {text}
     </text>
   );
 }

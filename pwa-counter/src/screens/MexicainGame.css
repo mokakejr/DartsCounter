@@ -117,7 +117,7 @@
   }
   .mex__row { padding: var(--sp-2) var(--sp-4); border-radius: var(--r-md); }
   .mex__row { gap: var(--sp-2); }
-  .mex__row-name { font-size: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mex__row-name { font-size: 20px; }
   .mex__row-lives { font-size: 20px; letter-spacing: 0.04em; }
   .mex__row-pts { font-size: 34px; line-height: 1; }
   .mex__row-name small { font-size: var(--fs-sm); }

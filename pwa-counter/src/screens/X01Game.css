@@ -84,7 +84,7 @@
   }
   .x01__row { padding: var(--sp-2) var(--sp-4); border-radius: var(--r-md); }
   .x01__row--active { background: var(--accent-soft); }
-  .x01__row-name { font-size: 20px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .x01__row-name { font-size: 20px; }
   .x01__row-meta { font-size: var(--fs-md); color: var(--muted-2); }
   .x01__row-left { font-size: 48px; }
   .x01 .f51__board-darts { align-self: center; }

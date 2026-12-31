@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import Face from '../components/Face.jsx';
+import Fit from '../components/Fit.jsx';
 import ModeArt from '../components/ModeArt.jsx';
 import Pick from '../components/Pick.jsx';
 import PlayerPicker from '../components/PlayerPicker.jsx';
@@ -102,7 +103,7 @@ export default function PlaySetup() {
             {players.map((p, i) => (
               <li key={p}>
                 <Face fighter={fighter(p)} seat={i} />
-                <span>{label(p)}</span>
+                <Fit className="prep__name">{label(p)}</Fit>
                 {!game.solo && <button aria-label={`Retirer ${label(p)}`} onClick={() => seat(players.filter(n => n !== p))}>✕</button>}
               </li>
             ))}

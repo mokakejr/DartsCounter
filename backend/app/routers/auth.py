@@ -17,6 +17,8 @@ async def signup(payload: SignupRequest, session: AsyncSession = Depends(get_db)
         player = await auth_service.signup(session, payload.name, payload.password)
     except auth_service.NameTakenError:
         raise HTTPException(409, "This name is already taken")
+    except auth_service.NameTooLongError:
+        raise HTTPException(422, "Name is too long")
     await leagues_service.ensure_default_league(session, player)
     return TokenResponse(access_token=create_access_token(player.id), player=player_to_read(player))
 

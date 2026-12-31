@@ -1,25 +1,34 @@
 import { fighterImage } from '../fighters.js';
+import CricketMark from './CricketMark.jsx';
+import Fit from './Fit.jsx';
 import './FighterCard.css';
 
-/** La carte penchée d'un joueur. Allumée à la couleur de sa place quand il joue
- *  (seat ≥ 0) : son perso sort alors du cadre. `tag` : la bande du bas. */
+const LONG = 12;
+/** Un long pseudo se coupe en deux lignes, au séparateur le plus proche du milieu. */
+function lines(name) {
+  if (name.length <= LONG) return [name];
+  const cuts = [...name.matchAll(/[\s\-_.]/g)].map(m => m.index + 1).filter(i => i > 1 && i < name.length - 1);
+  const mid = name.length / 2;
+  const at = cuts.sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid))[0] ?? Math.ceil(mid);
+  return [name.slice(0, at).trim(), name.slice(at)];
+}
+
+/** La carte d'un joueur : une brique, comme celles des jeux. Elle prend la couleur
+ *  de sa place et la coche du Cricket quand il joue (seat ≥ 0). `tag` : sa place,
+ *  pour les lecteurs d'écran. */
 export default function FighterCard({ name, fighter, seat, tag, onToggle }) {
   const on = seat >= 0;
-  const src = fighterImage(fighter);
   return (
-    <div className={`fighter${on ? ' fighter--on' : ''}`} style={{ '--seat': on ? `var(--cat-${(seat % 8) + 1})` : undefined, '--len': [...name].length }}>
-      {/* Seule la forme penchée se touche : les rectangles, eux, se chevauchent. */}
-      <button aria-pressed={on} aria-label={on ? `${name}, ${tag}` : name} onClick={onToggle} />
-      <span className="fighter__glow" aria-hidden="true">
-        <span className="fighter__card">
-          <span className="fighter__inner">
-            <img src={src} alt="" />
-            {on && <em>{tag}</em>}
-          </span>
-        </span>
-      </span>
-      {on && <img className="fighter__pop" src={src} alt="" aria-hidden="true" />}
-      <b aria-hidden="true">{name}</b>
-    </div>
+    <button
+      className={`fighter${on ? ' fighter--on' : ''}`}
+      style={{ '--seat': on ? `var(--seat-${(seat % 8) + 1})` : undefined }}
+      aria-pressed={on}
+      aria-label={on ? `${name}, ${tag}` : name}
+      onClick={onToggle}
+    >
+      <img src={fighterImage(fighter)} alt="" />
+      <b>{lines(name).map(l => <Fit key={l}>{l}</Fit>)}</b>
+      {on && <CricketMark marks={3} />}
+    </button>
   );
 }

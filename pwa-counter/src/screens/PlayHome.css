@@ -10,7 +10,7 @@
 .home__faces { display: flex; }
 .home__faces .face { box-shadow: 0 0 0 3px var(--bg); }
 .home__faces .face + .face { margin-left: -9px; }
-.home__names { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-md); font-weight: 600; }
+.home__names { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.3; text-align: left; font-size: var(--fs-md); font-weight: 600; }
 .home__edit { font-size: var(--fs-md); text-decoration: underline; text-underline-offset: 4px; color: var(--muted-2); }
 
 .home__quick, .brick { position: relative; overflow: hidden; border-radius: 20px; isolation: isolate; transition: transform 0.15s var(--ease-out); }
@@ -21,7 +21,7 @@
 
 .home__quick { display: flex; align-items: center; min-height: 68px; padding: 0 var(--sp-4); }
 .home__quick::after { background: linear-gradient(to right, var(--u-ground) 60%, transparent 90%); }
-.home__quick span { z-index: 1; max-width: 66%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-md); color: var(--u-soft); }
+.home__quick span { z-index: 1; max-width: 72%; padding: var(--sp-2) 0; overflow-wrap: anywhere; line-height: 1.3; font-size: var(--fs-md); color: var(--u-soft); }
 .home__quick b { display: block; font: 400 var(--fs-xl)/1.15 var(--font-display); text-transform: uppercase; color: var(--u-text); }
 .home__quick .art { --art: 44%; --art-em: 10px; }
 .home__quick .art__board { transform: translate(4%, -22%); }

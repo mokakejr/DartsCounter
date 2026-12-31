@@ -10,11 +10,12 @@ import Fit from '../../../shared/ui/Fit.jsx';
 import ElapsedTimer from '../components/ElapsedTimer.jsx';
 import SvgBoard from '../components/SvgBoard.jsx';
 import EmoteSplash from '../components/EmoteSplash.jsx';
+import RemoteBar from '../components/RemoteBar.jsx';
 import CrowdButton from '../components/CrowdButton.jsx';
 import CrowdOverlay from '../components/CrowdOverlay.jsx';
 import Tribunes from '../components/Tribunes.jsx';
-import { useLiveMatch } from '../useLiveMatch.js';
 import { pseudo } from '../names.js';
+import { useTable } from '../useTable.js';
 import './HalveItGame.css';
 
 function boardHighlight(target) {
@@ -32,66 +33,28 @@ export default function HalveItGame() {
   // remote, la variante transite par les options du match.
   const sequence = HALVEIT_SEQUENCES[isSeqShort ? 'short' : 'standard'];
   const liveId = state?.liveId ?? null;
-  // Remote (Epic 13): chaque client ne saisit que ses propres tours, l'état
-  // adverse arrive par les deltas WS.
   const remote = state?.remote ?? false;
-  const me = state?.me ?? null;
 
   const [game, setGame] = useState(() => initialHalveItState(players, sequence));
   const [input, setInput] = useState('');
   const [phase, setPhase] = useState('playing'); // 'playing' | 'finished'
   const [showExit, setShowExit] = useState(false);
-  // [{game}] — undo traverses confirmed turns too
+  // les tables d'avant — undo traverses confirmed turns too
   const [history, setHistory] = useState([]);
-  const startedAt = useRef(Date.now());
-  const [oppLeft, setOppLeft] = useState(false);
-  // Fin à distance sans vainqueur (abandon/inactivité).
-  const [remoteAborted, setRemoteAborted] = useState(false);
+  const startedAt = useRef(state?.startedAt ?? Date.now());
 
-  // Diffusion live (Epic 11) + Mode Focus (12.2) — comme 51/Cricket/Shanghai.
-  const { emit, emote, chatMessage, crowd } = useLiveMatch(liveId, remote ? me : players[0], {
-    onEvent(e) {
-      if (!remote) return;
-      if (e.player_id && e.player_id !== me) setOppLeft(false); // il est vivant
-      if (e.event === 'PLAYER_LEFT' && e.player_id !== me) {
-        setOppLeft(true);
-        return;
-      }
-      // NB: pour TURN_CHANGED le serveur pose player_id = event.player (le
-      // NOUVEAU joueur), pas l'émetteur — on ne filtre les échos que sur les
-      // deltas où player_id est bien l'expéditeur ; le reste est idempotent.
-      if (e.event === 'SCORE_UPDATED' && e.scores) {
-        if (e.player_id === me) return; // écho de mon propre delta
-        setGame(g => ({
-          ...g,
-          scores: players.map((n, i) => e.scores[n] ?? g.scores[i]),
-          // les émissions portent round = currentRound + 1 (affichage)
-          currentRound: e.round != null ? e.round - 1 : g.currentRound,
-        }));
-      } else if (e.event === 'TURN_CHANGED' && e.player) {
-        const idx = players.indexOf(e.player);
-        setGame(g => ({
-          ...g,
-          currentPlayer: idx !== -1 ? idx : g.currentPlayer,
-          currentRound: e.round != null ? e.round - 1 : g.currentRound,
-        }));
-      } else if (e.event === 'MATCH_FINISHED') {
-        // leader() recalcule le vainqueur depuis les scores synchronisés.
-        setGame(g => ({ ...g, finished: true }));
-        if (!e.winner) setRemoteAborted(true);
-        setPhase('finished');
-      } else if (e.event === 'STATE' && e.match) {
-        // Reconnexion : l'état Halve It, c'est exactement scores + round +
-        // joueur — le snapshot serveur suffit.
-        const m = e.match;
-        setGame(g => ({
-          ...g,
-          scores: players.map((n, i) => m.scores?.[n] ?? g.scores[i]),
-          currentPlayer: Math.max(players.indexOf(m.turn_player), 0),
-          currentRound: m.round != null ? Math.max(m.round - 1, 0) : g.currentRound,
-        }));
-        if (m.finished) setPhase('finished');
-      }
+  const table = { game, phase };
+  const { emit, emote, chatMessage, crowd, myTurn, leave, again, voices, bar } = useTable(state, {
+    players,
+    current: players[game.currentPlayer],
+    table,
+    history,
+    finished: phase === 'finished',
+    load(t, past) {
+      setGame(t.game);
+      setPhase(t.phase);
+      setHistory(past);
+      setInput('');
     },
   });
   const [focusMode, setFocusMode] = useState(false);
@@ -107,8 +70,6 @@ export default function HalveItGame() {
   const points = parseInt(input, 10) || 0;
   const willHalve = input !== '' && points === 0;
   const currentScore = game.scores[player];
-  // Handover (13.2): hors de mon tour, la saisie est verrouillée.
-  const myTurn = !remote || players[player] === me;
 
   function pressDigit(d) {
     if (!myTurn) return;
@@ -124,9 +85,7 @@ export default function HalveItGame() {
 
   function confirm() {
     if (!myTurn) return;
-    // Remote : un tour confirmé est déjà chez l'adversaire — undo désactivé.
-    if (remote) setHistory([]);
-    else setHistory(h => [...h, { game }]);
+    setHistory(h => [...h, table]);
     const scored = scoreRound(game, player, points);
     emit({
       event: 'SCORE_UPDATED',
@@ -144,6 +103,7 @@ export default function HalveItGame() {
         startedAt: startedAt.current,
         isCasual: true,
         liveId,
+        id: state?.gameId,
       });
     } else {
       emit({ event: 'TURN_CHANGED', player: players[scored.currentPlayer], round: scored.currentRound + 1 });
@@ -154,7 +114,7 @@ export default function HalveItGame() {
   }
 
   function undo() {
-    if (remote || !history.length) return;
+    if (!history.length) return;
     const prev = history[history.length - 1];
     const back = players[prev.game.currentPlayer];
     emit({ event: 'MOMENT', kind: 'undo', player: back });
@@ -177,22 +137,22 @@ export default function HalveItGame() {
       .sort((a, b) => b.score - a.score);
     return (
       <div className="hi hi--finished">
-        <p className="hi__fin-eyebrow">{remoteAborted ? 'PARTIE INTERROMPUE' : 'FIN DE PARTIE'}</p>
+        <p className="hi__fin-eyebrow">FIN DE PARTIE</p>
         <div className="hi__podium">
           {ranked.map((r, rank) => (
-            <div key={r.name} className={`hi__podium-row${rank === 0 && !remoteAborted ? ' hi__podium-row--first' : ''}`}>
+            <div key={r.name} className={`hi__podium-row${rank === 0 ? ' hi__podium-row--first' : ''}`}>
               <span className="hi__podium-rank">#{rank + 1}</span>
               <span className="hi__podium-name">{pseudo(r.name)}</span>
               <span className="hi__podium-pts">{r.score} pts</span>
             </div>
           ))}
-          {win === null && !remoteAborted && <p className="hi__podium-tie">Égalité !</p>}
+          {win === null && <p className="hi__podium-tie">Égalité !</p>}
         </div>
         <Tribunes liveId={liveId} />
         <div className="hi__fin-actions">
           <button
             className="hi__btn hi__btn--secondary"
-            onClick={() => navigate('/setup', { state: { mode: 'halveIt', isCasual: true, variant: state?.variant } })}
+            onClick={() => navigate('/setup', { state: { mode: 'halveIt', isCasual: true, variant: state?.variant, again } })}
           >
             REJOUER
           </button>
@@ -208,41 +168,25 @@ export default function HalveItGame() {
     <div className="hi" style={{ '--players': players.length }}>
       <ExitConfirmModal
         open={showExit}
-        onConfirm={() => {
-          // Quitter = clore le match live, sinon il reste 🔴 LIVE au dashboard.
-          emit({ event: 'MATCH_FINISHED', aborted: true });
-          navigate('/');
-        }}
+        remote={remote}
+        onConfirm={leave}
         onCancel={() => setShowExit(false)}
       />
 
       <EmoteSplash emote={focusMode ? null : emote} />
       <CrowdOverlay crowd={crowd} message={chatMessage} current={players[player]} muted={focusMode} />
 
-      {/* Verrouillage hors tour (13.2) — pas de compteur de fléchettes :
-          la saisie adverse est un total au pavé numérique. */}
-      {remote && !myTurn && (
-        <div className="hi__remote-overlay">
-          <p className="hi__remote-title">Au tour de {pseudo(players[player])}…</p>
-          <p className="hi__remote-sub">
-            {oppLeft
-              ? '⚠️ Déconnecté — il peut revenir avec le même lien'
-              : 'saisie en cours'}
-          </p>
-        </div>
-      )}
-
       <div className="hi__header">
         <button className="hi__back" onClick={() => setShowExit(true)}>←</button>
-        {liveId && <CrowdButton className="hi__back" crowd={crowd} current={players[player]} me={remote ? me : null} muted={focusMode} onToggle={toggleFocus} emit={emit} />}
+        {liveId && <CrowdButton className="hi__back" crowd={crowd} current={players[player]} authors={voices} muted={focusMode} onToggle={toggleFocus} emit={emit} />}
         <div className="hi__round-badge">
           R<span className="hi__round-num">{game.currentRound + 1}</span>
           <span className="hi__round-sep">/</span>
           {sequence.length}
         </div>
         <ElapsedTimer startedAt={startedAt.current} />
+        <RemoteBar {...bar} />
       </div>
-
       <div className="hi__target">
         <div className="hi__target-ring">
           <span className="hi__target-num">{roundLabel(target)}</span>
@@ -302,10 +246,7 @@ export default function HalveItGame() {
         </button>
       </div>
 
-      {/* Undo — remote : un tour confirmé est déjà chez l'adversaire. */}
-      {!remote && (
-        <button className="hi__undo" onClick={undo} disabled={history.length === 0}>⟲ Annuler</button>
-      )}
+      <button className="hi__undo" onClick={undo} disabled={history.length === 0}>⟲ Annuler</button>
     </div>
   );
 }

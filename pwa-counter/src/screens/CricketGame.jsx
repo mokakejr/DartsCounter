@@ -13,13 +13,14 @@ import { postGame } from '../postGame.js';
 import ExitConfirmModal from './ExitConfirmModal.jsx';
 import ElapsedTimer from '../components/ElapsedTimer.jsx';
 import EmoteSplash from '../components/EmoteSplash.jsx';
+import RemoteBar, { WinCheck } from '../components/RemoteBar.jsx';
 import CrowdButton from '../components/CrowdButton.jsx';
 import CrowdOverlay from '../components/CrowdOverlay.jsx';
 import Tribunes from '../components/Tribunes.jsx';
-import { useLiveMatch } from '../useLiveMatch.js';
 import { clearResume, loadResume, saveResume } from '../resume.js';
 import VictoryOverlay from '../components/VictoryOverlay.jsx';
 import { pseudo } from '../names.js';
+import { useTable } from '../useTable.js';
 import CricketBoard from '../components/CricketBoard.jsx';
 import './CricketGame.css';
 
@@ -93,10 +94,7 @@ export default function CricketGame() {
   const variant = state?.variant === 'cutthroat' ? 'cutthroat' : 'normal';
   const isCasual = state?.isCasual ?? false;
   const variantLabel = variant === 'cutthroat' ? 'CutThroat' : 'Normal';
-  // Remote (Epic 13): chaque client ne saisit que ses propres tours, l'état
-  // adverse arrive par les deltas WS.
   const remote = state?.remote ?? false;
-  const me = state?.me ?? null;
 
   // Reprise apres reload accidentel : l'etat de jeu est snapshotte a chaque
   // coup (voir l'effet saveResume plus bas). Hors remote : l'état y est
@@ -110,24 +108,19 @@ export default function CricketGame() {
   );
   const [dartsUsed, setDartsUsed] = useState(resume?.phase === 'turn-done' ? 0 : resume?.dartsUsed ?? 0);
   const [multiplier, setMultiplier] = useState(1);
-  // phase: 'playing' | 'turn-done' (à distance, vue boutons) | 'finished'
+  // phase: 'playing' | 'finished'
   const [phase, setPhase] = useState('playing');
   // SC always uses the board (grid) view; Cricket remembers last choice
   const [view, setView] = useState(() => isSC ? 'apk' : loadView());
-  const [history, setHistory] = useState([]); // [{game, dartsUsed, phase}]
+  const [history, setHistory] = useState([]); // les tables d'avant
   const [showExit, setShowExit] = useState(false);
   // null | {type:'double'|'triple'|'bedNumber', player} | {type:'bedMultiplier', player, number}
   const [scoringDialog, setScoringDialog] = useState(null);
-  const startedAt = useRef(Date.now());
+  const startedAt = useRef(state?.startedAt ?? Date.now());
   const liveId = state?.liveId ?? null;
-  const [oppLeft, setOppLeft] = useState(false);
-  // Fin à distance sans vainqueur (adversaire parti / inactivité) — pas de
-  // VictoryOverlay sur un match avorté.
-  const [remoteAborted, setRemoteAborted] = useState(false);
-  // Les émissions passent par des useEffect([game]) : appliquer un delta
-  // adverse re-déclencherait ces effects et renverrait l'état en boucle.
-  // Le drapeau est posé avant chaque setGame entrant et relâché par un
-  // effect placé APRÈS les deux émetteurs (ordre d'exécution garanti).
+  // Ce qui part aux gradins l'est par des useEffect([game]) : une table reçue
+  // d'un autre téléphone ne doit pas repartir d'ici une seconde fois. Le
+  // drapeau est relâché par un effect placé APRÈS les deux émetteurs.
   const inbound = useRef(false);
   // Ce qui vient d'être touché, joint au prochain SCORE_UPDATED : les gradins
   // ne peuvent pas le déduire du tableau (les marques plafonnent à 3).
@@ -135,60 +128,29 @@ export default function CricketGame() {
 
   const labels = isSC ? SC_LABELS : CRICKET_LABELS;
 
-  // Diffusion live (Epic 11) + Mode Focus (12.2) — comme 51/Shanghai.
-  const { emit, emote, chatMessage, crowd } = useLiveMatch(liveId, remote ? me : players[0], {
-    onEvent(e) {
-      if (!remote) return;
-      if (e.player_id && e.player_id !== me) setOppLeft(false); // il est vivant
-      if (e.event === 'PLAYER_LEFT' && e.player_id !== me) {
-        setOppLeft(true);
-        return;
-      }
-      // NB: pour TURN_CHANGED le serveur pose player_id = event.player (le
-      // NOUVEAU joueur), pas l'émetteur — on ne filtre les échos que sur les
-      // deltas où player_id est bien l'expéditeur ; le reste est idempotent.
-      if (e.event === 'SCORE_UPDATED' && e.scores) {
-        if (e.player_id === me) return; // écho de mon propre delta
-        inbound.current = true;
-        setGame(g => ({
-          ...g,
-          points: players.map((n, i) => e.scores[n] ?? g.points[i]),
-          marks: e.detail?.kind === 'cricket' && e.detail.marks ? e.detail.marks : g.marks,
-        }));
-      } else if (e.event === 'TURN_CHANGED' && e.player) {
-        const idx = players.indexOf(e.player);
-        if (idx !== -1) {
-          inbound.current = true;
-          setGame(g => ({ ...g, currentPlayer: idx }));
-        }
-        setDartsUsed(0);
-        setMultiplier(1);
-        setPhase('playing');
-        setHistory([]); // un tour confirmé est déjà chez l'adversaire
-      } else if (e.event === 'MATCH_FINISHED') {
-        const idx = players.indexOf(e.winner);
-        if (idx !== -1) {
-          inbound.current = true;
-          setGame(g => ({ ...g, winner: idx }));
-        } else {
-          setRemoteAborted(true);
-        }
-        setPhase('finished');
-      } else if (e.event === 'STATE' && e.match) {
-        // Reconnexion en pleine partie : le snapshot serveur fait foi
-        // (points + tableau des marques via detail + tour).
-        const m = e.match;
-        inbound.current = true;
-        setGame(g => ({
-          ...g,
-          points: players.map((n, i) => m.scores?.[n] ?? g.points[i]),
-          marks: m.detail?.kind === 'cricket' && m.detail.marks ? m.detail.marks : g.marks,
-          currentPlayer: Math.max(players.indexOf(m.turn_player), 0),
-        }));
-        if (m.finished) setPhase('finished');
-      }
+  // À distance : la colonne d'un autre, qu'on vient de toucher. On demande avant
+  // de noter à sa place.
+  const [asked, setAsked] = useState(null);
+  const table = { game, dartsUsed, phase };
+  const { emit, emote, chatMessage, crowd, isMine, myTurn, leave, again, voices, bar } = useTable(state, {
+    players,
+    current: players[game.currentPlayer],
+    table,
+    history,
+    finished: phase === 'finished',
+    load(t, past) {
+      inbound.current = true;
+      setGame(t.game);
+      setDartsUsed(t.dartsUsed);
+      setPhase(t.phase);
+      setHistory(past);
+      setMultiplier(1);
+      setScoringDialog(null);
+      setAsked(null);
     },
   });
+  // À distance, la touche qui gagne attend un dernier mot.
+  const won = remote && game.winner !== null && phase === 'playing';
   const [focusMode, setFocusMode] = useState(false);
   function toggleFocus() {
     setFocusMode(f => {
@@ -199,8 +161,6 @@ export default function CricketGame() {
 
   const player = game.currentPlayer;
   const isAPK = view === 'apk';
-  // Handover (13.2): hors de mon tour, la saisie est verrouillée.
-  const myTurn = !remote || players[player] === me;
 
   // Une synchro complète par évolution d'état : points + tableau des marques
   // (le spectateur suit l'avancée du Cricket cible par cible) — couvre tous
@@ -209,7 +169,7 @@ export default function CricketGame() {
     if (!remote && phase !== 'finished') {
       saveResume(isSC ? '/super-cricket' : '/cricket', players, { game, dartsUsed, phase , nav: state });
     }
-    if (inbound.current) return; // delta adverse : ne pas le renvoyer
+    if (inbound.current) return;
     emit({
       event: 'SCORE_UPDATED',
       scores: Object.fromEntries(players.map((n, i) => [n, game.points[i]])),
@@ -236,15 +196,13 @@ export default function CricketGame() {
   }
 
   function pushHistory() {
-    setHistory(h => [...h, { game, dartsUsed, phase }]);
+    setHistory(h => [...h, table]);
   }
 
   // Undo traverses confirmed turns too — history is only cleared by leaving
-  // the screen. Remote: l'historique est vidé aux frontières de tour, l'undo
-  // reste donc borné à mon tour en cours (le re-broadcast via l'effect
-  // SCORE_UPDATED auto-corrige l'écran adverse).
+  // the screen.
   function undo() {
-    if (!history.length || !myTurn) return;
+    if (!history.length) return;
     const prev = history[history.length - 1];
     emit({
       event: 'MOMENT', kind: 'undo', player: players[prev.game.currentPlayer], hits: prev.dartsUsed,
@@ -259,6 +217,11 @@ export default function CricketGame() {
 
   function finishIfWon(next, mode) {
     if (next.winner === null) return false;
+    if (!remote) finish(next, mode);
+    return true;
+  }
+
+  function finish(next, mode) {
     emit({ event: 'MATCH_FINISHED', winner: players[next.winner] });
     postGame({
       mode, variant: variantLabel,
@@ -267,19 +230,13 @@ export default function CricketGame() {
       startedAt: startedAt.current,
       isCasual,
       liveId,
+      id: state?.gameId,
     });
     setPhase('finished');
-    return true;
   }
 
-  // Fin du tour en vue boutons, à la 3ᵉ fléchette. Sur le même appareil on passe
-  // tout seul au joueur suivant ; à distance il faut confirmer (SUIVANT), car
-  // l'adversaire prend la main sur son propre écran.
+  // Fin du tour en vue boutons, à la 3ᵉ fléchette : au joueur suivant.
   function endTurn(g) {
-    if (remote) {
-      setPhase('turn-done');
-      return;
-    }
     setGame(nextPlayer(g));
     setDartsUsed(0);
     setMultiplier(1);
@@ -288,7 +245,7 @@ export default function CricketGame() {
   // ── Vue tableau : on touche la case de n'importe quel joueur ───────────────
 
   // Pas de tour à valider : la case touchée donne la main à son joueur. À
-  // distance, chacun ne peut toucher que sa colonne.
+  // distance aussi, dans les colonnes de ceux qui jouent sur ce téléphone.
   function commitTap(p, tIdx, next) {
     pushHistory();
     lastHit.current = { player: players[p], label: labels[tIdx], n: 1 };
@@ -298,7 +255,9 @@ export default function CricketGame() {
   }
 
   function tapCell(p, tIdx) {
-    if (phase !== 'playing' || !myTurn || (remote && p !== player)) return;
+    if (phase !== 'playing' || won) return;
+    if (!isMine(players[p])) { setAsked(players[p]); return; }
+    setAsked(null);
 
     // SC special targets (DBL/TRP/BED): once the player has closed it, further
     // taps score points via a number/multiplier picker instead of just marking.
@@ -318,7 +277,6 @@ export default function CricketGame() {
   // ── SC scoring dialogs: DOUBLE/TRIPLE/BED points once the target is closed ──
 
   function applySpecialScoring(targetIdx, pts) {
-    if (!myTurn) return;
     const p = scoringDialog.player;
     setScoringDialog(null);
     commitTap(p, targetIdx, addSpecialScoring(game, p, targetIdx, pts));
@@ -374,17 +332,6 @@ export default function CricketGame() {
     if (used >= 3) endTurn(game);
   }
 
-  // À distance seulement : je rends la main à l'adversaire. Le tour confirmé
-  // est déjà chez lui, l'undo ne franchit donc pas cette frontière (13.2).
-  function confirmTurn() {
-    if (!myTurn) return;
-    setHistory([]);
-    setGame(nextPlayer);
-    setDartsUsed(0);
-    setMultiplier(1);
-    setPhase('playing');
-  }
-
   // ── Finished screen ────────────────────────────────────────────────────────────
   if (phase === 'finished') {
     // Le vainqueur d'abord : à égalité de points, c'est la fermeture qui départage.
@@ -393,9 +340,7 @@ export default function CricketGame() {
       .sort((a, b) => b.won - a.won || (variant === 'cutthroat' ? a.pts - b.pts : b.pts - a.pts));
     return (
       <div className="cg cg--finished">
-        {!remoteAborted && (
-          <VictoryOverlay winner={ranked[0]?.name} losers={ranked.slice(1).map(r => r.name)} />
-        )}
+        <VictoryOverlay winner={ranked[0]?.name} losers={ranked.slice(1).map(r => r.name)} />
         <p className="cg__eyebrow">FIN DE PARTIE</p>
         <div className="cg__podium">
           {ranked.map((r, rank) => (
@@ -409,7 +354,7 @@ export default function CricketGame() {
         <Tribunes liveId={liveId} />
         <div className="cg__fin-actions">
           <button className="cg__btn cg__btn--secondary"
-            onClick={() => navigate('/setup', { state: { mode: isSC ? 'superCricket' : 'cricket', variant } })}>
+            onClick={() => navigate('/setup', { state: { mode: isSC ? 'superCricket' : 'cricket', variant, again } })}>
             REJOUER
           </button>
           <button className="cg__btn cg__btn--primary" onClick={() => navigate('/')}>ACCUEIL</button>
@@ -422,11 +367,8 @@ export default function CricketGame() {
     <div className={`cg${isSC ? ' cg--sc' : ''}`}>
       <ExitConfirmModal
         open={showExit}
-        onConfirm={() => {
-          emit({ event: 'MATCH_FINISHED', aborted: true });
-          clearResume();
-          navigate('/');
-        }}
+        remote={remote}
+        onConfirm={leave}
         onCancel={() => setShowExit(false)}
       />
 
@@ -451,21 +393,12 @@ export default function CricketGame() {
       <EmoteSplash emote={focusMode ? null : emote} />
       <CrowdOverlay crowd={crowd} message={chatMessage} current={players[player]} muted={focusMode} />
 
-      {/* Verrouillage hors tour (13.2) — bandeau fin plutôt qu'un overlay :
-          on regarde les marques adverses tomber en direct. */}
-      {remote && !myTurn && (
-        <div className="cg__remote-banner">
-          <span className="cg__remote-title">Au tour de {pseudo(players[player])}…</span>
-          <span className="cg__remote-sub">
-            {oppLeft ? '⚠️ Déconnecté — il peut revenir avec le même lien' : 'saisie verrouillée'}
-          </span>
-        </div>
-      )}
+      {won && <WinCheck winner={players[game.winner]} mine={myTurn} onConfirm={() => finish(game, isSC ? 'SuperCricket' : 'Cricket')} onUndo={undo} />}
 
       {/* Header */}
       <div className="cg__header">
         <button className="cg__back" onClick={() => setShowExit(true)}>&larr;</button>
-        {liveId && <CrowdButton className="cg__back" crowd={crowd} current={players[player]} me={remote ? me : null} muted={focusMode} onToggle={toggleFocus} emit={emit} />}
+        {liveId && <CrowdButton className="cg__back" crowd={crowd} current={players[player]} authors={voices} muted={focusMode} onToggle={toggleFocus} emit={emit} />}
         <div className="cg__title-wrap">
           <span className="cg__title">{isSC ? 'SUPER CRICKET' : 'CRICKET'}</span>
           {variant === 'cutthroat' && <span className="cg__title-sub">CUT THROAT</span>}
@@ -477,6 +410,7 @@ export default function CricketGame() {
             {isAPK ? 'Boutons' : 'Tableau'}
           </button>
         )}
+        <RemoteBar {...bar} asked={asked ?? (myTurn ? bar.away[0] : null)} />
       </div>
 
       <CricketBoard
@@ -486,8 +420,7 @@ export default function CricketGame() {
         marks={game.marks}
         points={game.points}
         current={player}
-        onTap={isAPK && phase === 'playing' && myTurn ? tapCell : undefined}
-        onlyCurrent={remote}
+        onTap={isAPK && phase === 'playing' ? tapCell : undefined}
       />
 
       <div className="cg__controls">
@@ -512,7 +445,7 @@ export default function CricketGame() {
                   key={lbl}
                   className="cg__tgt"
                   onClick={() => tapTarget(tIdx)}
-                  disabled={dartsUsed >= 3 || !myTurn}
+                  disabled={dartsUsed >= 3 || won || !myTurn}
                 >
                   {lbl}
                 </button>
@@ -520,13 +453,6 @@ export default function CricketGame() {
               <button className="cg__tgt" onClick={tapMiss} disabled={dartsUsed >= 3 || !myTurn}>MISS</button>
             </div>
           </div>
-        )}
-
-        {/* À distance, il faut dire à l'adversaire que c'est à lui. */}
-        {remote && (isAPK || phase === 'turn-done') && (
-          <button className="cg__btn cg__btn--primary cg__btn--wide" onClick={confirmTurn} disabled={!myTurn}>
-            SUIVANT &rarr;
-          </button>
         )}
 
         <div className="cg__bar">

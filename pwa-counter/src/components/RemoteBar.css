@@ -1,0 +1,56 @@
+/* Même recette que les briques : un fond à la couleur du joueur, sans cadre.
+   Elle vit dans l'en-tête du jeu, sur sa propre ligne : rien à changer dans les
+   mises en page, téléphone comme tablette. */
+:has(> .rbar) { flex-wrap: wrap; row-gap: var(--sp-2); }
+.rbar {
+  --ground: color-mix(in srgb, var(--seat) 26%, var(--bg));
+  --face: 34px;
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex: 1 0 100%;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 4px 0 7px;
+  border-radius: 16px;
+  background: radial-gradient(80% 160% at 100% 0%, color-mix(in srgb, var(--seat) 52%, var(--bg)), transparent 80%), var(--ground);
+  color: var(--text);
+}
+.rbar__text { flex: 1; min-width: 0; font: 400 21px/1.1 var(--font-display); text-transform: uppercase; text-align: left; }
+.rbar button { flex: 0 0 auto; min-height: 48px; padding: 0 10px; border: none; background: none; color: inherit; font: 600 14px/1.1 var(--font-body); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.rbar--mine { background: var(--seat); color: var(--bg); animation: rbar-in 0.3s var(--ease-out); }
+.rbar--mine .face { background: color-mix(in srgb, var(--seat) 45%, var(--bg)); }
+@keyframes rbar-in { 0% { transform: scale(0.96); } 60% { transform: scale(1.02); } 100% { transform: none; } }
+[data-reduce-animations] .rbar--mine { animation: none; }
+
+/* Le bouton se remplit, puis le tour passe tout seul. */
+.passing { position: relative; overflow: hidden; }
+.passing::after { content: ''; position: absolute; inset: 0; background: color-mix(in srgb, var(--bg) 28%, transparent); transform-origin: right; animation: passing 1.5s linear forwards; pointer-events: none; }
+@keyframes passing { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+.wcheck { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-3); padding: var(--sp-5); background: color-mix(in srgb, var(--bg) 88%, transparent); text-align: center; }
+.wcheck p { font-size: var(--fs-xl); }
+.wcheck__name { width: 100%; max-width: 420px; font: 400 64px/1 var(--font-display); text-transform: uppercase; }
+.wcheck__wait { color: var(--muted-2); }
+.wcheck button { width: 100%; max-width: 420px; min-height: 64px; border: none; border-radius: 20px; color: inherit; font: 600 18px/1.1 var(--font-body); cursor: pointer; }
+.wcheck .wcheck__ok { margin-top: var(--sp-4); background: var(--accent); color: var(--accent-ink); font: 400 26px/1.1 var(--font-display); text-transform: uppercase; }
+.wcheck__undo { background: var(--surface-2); }
+
+/* Sur téléphone la barre dit déjà qui joue : le grand prénom rend sa place. */
+@media (max-width: 767px), (max-height: 599px) {
+  :has(> .rbar) ~ div > :is(.sg__player-name, .kg__player-name) { display: none; }
+  :has(> .rbar) ~ :is(.hi__player, .f51__player),
+  .sg:not(.mex) > :has(> .rbar) ~ .sg__player { display: none; }
+  :has(> .rbar) ~ .kg__player { margin-block: var(--sp-2); }
+  .sg > :has(> .rbar) { margin-bottom: var(--sp-2); }
+  .sg:not(.mex) > :has(> .rbar) ~ .sg__board .svgboard { width: min(62vw, 20svh, 260px); }
+  .mex > :has(> .rbar) ~ .sg__board .svgboard { width: min(70vw, 23svh, 300px); }
+}
+
+@media (min-width: 768px) and (min-height: 600px) {
+  body:has(.rbar) { --bar: 68px; }
+  .rbar { --face: 44px; min-height: 60px; padding-left: 10px; border-radius: 20px; }
+  .rbar__text { font-size: 28px; }
+  .rbar button { min-height: 60px; padding: 0 18px; font-size: 18px; }
+}

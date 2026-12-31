@@ -429,26 +429,6 @@
   letter-spacing: 0.04em;
 }
 
-/* ── Verrouillage hors tour (Epic 13.2) — même pattern que le 51 ─────── */
-.sg__remote-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 30;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  background: rgba(10, 10, 14, 0.82);
-  backdrop-filter: blur(2px);
-}
-.sg__remote-title {
-  font-size: 22px;
-  font-weight: 900;
-  margin: 0;
-}
-.sg__remote-sub { color: #9a9aa3; margin: 0; }
-
 /* ── Vue tablette ───────────────────────────────────────── */
 /* Réservé aux tablettes : la hauteur minimale écarte les téléphones couchés,
    dont l'affichage ne change pas. */
@@ -456,7 +436,7 @@
   .sg:not(.sg--finished) {
     /* La cible prend toute la hauteur que laissent les autres blocs (405px)
        et les lignes de joueurs (3 par ligne). */
-    --board: min(80vw, max(280px, calc(100svh - 405px - var(--list-rows, 1) * 60px)));
+    --board: min(80vw, max(280px, calc(100svh - var(--bar, 0px) - 405px - var(--list-rows, 1) * 60px)));
     display: grid;
     align-items: stretch;
     gap: var(--sp-3) var(--sp-4);
@@ -543,9 +523,6 @@
   .sg__action .sg__btn { height: 100%; font-size: var(--fs-xl); border-radius: var(--r-md); }
   .sg__undo { grid-area: undo; height: auto; min-height: 68px; margin: 0; font-size: var(--fs-lg); border-radius: var(--r-md); }
   .sg__undo-placeholder { grid-area: undo; }
-
-  .sg__remote-title { font-size: var(--fs-3xl); }
-  .sg__remote-sub { font-size: var(--fs-xl); }
 
   .sg--finished { padding: var(--sp-6); }
   .sg__fin-eyebrow { font-size: var(--fs-md); }

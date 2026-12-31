@@ -12,9 +12,9 @@ import './CrowdButton.css';
  * Le bouton des gradins, côté joueurs : combien de monde regarde et, au tap,
  * qui est là et pour qui, tout ce qui s'est dit, et de quoi répondre. C'est
  * aussi là qu'on coupe les gradins (Mode Focus).
- * `me` : le joueur de cet écran à distance, null sur un téléphone partagé.
+ * `authors` : ceux qui jouent sur ce téléphone, et peuvent donc répondre.
  */
-export default function CrowdButton({ className, crowd, current, me, muted, onToggle, emit }) {
+export default function CrowdButton({ className, crowd, current, authors, muted, onToggle, emit }) {
   const [open, setOpen] = useState(false);
   const count = online(crowd.fans).length;
   return (
@@ -29,16 +29,16 @@ export default function CrowdButton({ className, crowd, current, me, muted, onTo
         {count > 0 && <span className="crowd-button__count">{count}</span>}
       </button>
       {open && createPortal(
-        <CrowdSheet crowd={crowd} current={current} me={me} muted={muted} onToggle={onToggle} emit={emit} onClose={() => setOpen(false)} />,
+        <CrowdSheet crowd={crowd} current={current} authors={authors} muted={muted} onToggle={onToggle} emit={emit} onClose={() => setOpen(false)} />,
         document.body,
       )}
     </>
   );
 }
 
-function CrowdSheet({ crowd, current, me, muted, onToggle, emit, onClose }) {
+function CrowdSheet({ crowd, current, authors, muted, onToggle, emit, onClose }) {
   const { fans, players, chat } = crowd;
-  const [author, setAuthor] = useState(me ?? current);
+  const [author, setAuthor] = useState(authors.includes(current) ? current : authors[0]);
   const here = online(fans);
   const camps = [...players, null]
     .map(name => ({ name, crew: here.filter(([, f]) => (f.side ?? null) === name) }))
@@ -64,12 +64,12 @@ function CrowdSheet({ crowd, current, me, muted, onToggle, emit, onClose }) {
           ))}
         </div>
       )}
-      {chat.length > 0 && <ChatList chat={chat} fans={fans} players={players} isMine={m => m.from_player && (!me || m.sender_id === me)} />}
+      {chat.length > 0 && <ChatList chat={chat} fans={fans} players={players} isMine={m => m.from_player && authors.includes(m.sender_id)} />}
       {here.length > 0 && (
         <>
-          {!me && (
+          {authors.length > 1 && (
             <div className="camps__authors" role="group" aria-label="Qui répond ?">
-              {players.map(name => (
+              {authors.map(name => (
                 <button key={name} aria-pressed={name === author} style={{ '--side': campColor(players, name) }} onClick={() => setAuthor(name)}>{pseudo(name)}</button>
               ))}
             </div>

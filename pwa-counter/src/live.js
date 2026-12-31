@@ -7,13 +7,13 @@ import { apiPost } from './api/client.js';
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 const WS_URL = API_URL.replace(/^http/, 'ws');
 
-export async function createLiveMatch({ mode, players, variant = null, remote = false, options = null, timeoutMs = 1500 }) {
+export async function createLiveMatch({ mode, players, variant = null, remote = false, options = null, follows = null, timeoutMs = 1500 }) {
   try {
     // Le lancement d'une partie locale ne doit jamais attendre le réseau :
     // au-delà du timeout on joue sans diffusion (les retries d'apiPost
     // pourraient sinon bloquer plusieurs secondes).
     return await Promise.race([
-      apiPost('/live/matches', { mode, players, variant, remote, options }),
+      apiPost('/live/matches', { mode, players, variant, remote, options, follows }),
       new Promise(resolve => setTimeout(() => resolve(null), timeoutMs)),
     ]);
   } catch {
@@ -21,33 +21,41 @@ export async function createLiveMatch({ mode, players, variant = null, remote = 
   }
 }
 
+const PROBE_MS = 3000; // sans réponse d'ici là, la connexion est morte
+
 /**
  * Room WebSocket avec reconnexion simple et file d'émission.
- * onEvent(payload) reçoit tous les événements entrants.
+ * onEvent(payload) reçoit tous les événements entrants. `names()` : les joueurs
+ * de ce téléphone (ou le nom du spectateur), relus à chaque connexion.
+ * `keep` : partie à distance, on revient toujours — et dès que l'écran se rallume,
+ * parce qu'un téléphone en veille perd sa connexion sans s'en rendre compte.
  */
-export function connectLive(matchId, { role, name, onEvent, onClose }) {
+export function connectLive(matchId, { role, names, keep = false, onEvent, onClose, onStatus }) {
   let socket = null;
   let closed = false;
   let retries = 0;
+  let retry = null;
+  let probe = null;
   const queue = [];
 
   function open() {
+    clearTimeout(retry);
     if (closed) return;
-    try {
-      socket = new WebSocket(
-        `${WS_URL}/ws/live/${matchId}?role=${encodeURIComponent(role)}&name=${encodeURIComponent(name)}`
-      );
-    } catch {
-      return;
-    }
-    socket.onopen = () => {
+    const query = new URLSearchParams([['role', role], ['v', '2'], ...names().map(n => ['name', n])]);
+    let ws;
+    try { ws = new WebSocket(`${WS_URL}/ws/live/${matchId}?${query}`); } catch { return; }
+    socket = ws;
+    ws.onopen = () => {
       retries = 0;
-      while (queue.length) socket.send(JSON.stringify(queue.shift()));
+      onStatus?.(true);
+      while (queue.length) ws.send(JSON.stringify(queue.shift()));
     };
-    socket.onmessage = (e) => {
+    ws.onmessage = (e) => {
+      clearTimeout(probe);
       try { onEvent?.(JSON.parse(e.data)); } catch { /* frame illisible */ }
     };
-    socket.onclose = (e) => {
+    ws.onclose = (e) => {
+      if (ws !== socket) return; // déjà remplacée
       socket = null;
       // 4404 = room inexistante/expirée : inutile d'insister.
       if (e?.code === 4404) {
@@ -55,26 +63,45 @@ export function connectLive(matchId, { role, name, onEvent, onClose }) {
         onClose?.(4404);
         return;
       }
-      if (!closed && retries < 5) {
+      onStatus?.(false);
+      if (!closed && (keep || retries < 5)) {
         retries += 1;
-        setTimeout(open, Math.min(1000 * retries, 5000));
+        retry = setTimeout(open, Math.min(1000 * retries, 5000));
       } else if (!closed) {
         onClose?.(e?.code ?? 0);
       }
     };
-    socket.onerror = () => {};
+    ws.onerror = () => {};
+  }
+
+  function wake() {
+    if (closed || document.visibilityState === 'hidden') return;
+    if (socket?.readyState !== WebSocket.OPEN) { retries = 0; open(); return; }
+    // Une TABLE sans état : le serveur répond par la sienne (voir useTable).
+    socket.send(JSON.stringify({ event: 'TABLE' }));
+    clearTimeout(probe);
+    probe = setTimeout(() => { socket?.close(); open(); }, PROBE_MS);
   }
 
   open();
+  if (keep) {
+    document.addEventListener('visibilitychange', wake);
+    window.addEventListener('online', wake);
+  }
 
   return {
     send(event) {
       if (closed) return;
       if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(event));
-      else if (queue.length < 50) queue.push(event);
+      // Une TABLE n'attend pas : au retour du réseau, useTable renvoie la dernière.
+      else if (event.event !== 'TABLE' && queue.length < 50) queue.push(event);
     },
     close() {
       closed = true;
+      clearTimeout(retry);
+      clearTimeout(probe);
+      document.removeEventListener('visibilitychange', wake);
+      window.removeEventListener('online', wake);
       socket?.close();
     },
   };

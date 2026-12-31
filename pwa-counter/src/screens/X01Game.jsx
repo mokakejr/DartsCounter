@@ -13,12 +13,13 @@ import ElapsedTimer from '../components/ElapsedTimer.jsx';
 import SvgBoard from '../components/SvgBoard.jsx';
 import VictoryOverlay from '../components/VictoryOverlay.jsx';
 import EmoteSplash from '../components/EmoteSplash.jsx';
+import RemoteBar from '../components/RemoteBar.jsx';
 import CrowdButton from '../components/CrowdButton.jsx';
 import CrowdOverlay from '../components/CrowdOverlay.jsx';
 import Tribunes from '../components/Tribunes.jsx';
-import { useLiveMatch } from '../useLiveMatch.js';
 import { clearResume, loadResume, saveResume } from '../resume.js';
 import { pseudo } from '../names.js';
+import { useAutoPass, useTable } from '../useTable.js';
 import './FiftyOneGame.css';
 import './X01Game.css';
 
@@ -43,69 +44,35 @@ export default function X01Game() {
   const players = state?.players ?? ['J1', 'J2'];
   const isCasual = state?.isCasual ?? false;
   const liveId = state?.liveId ?? null;
-  // Remote (Epic 13): chaque client ne saisit que ses propres tours, l'état
-  // adverse arrive par les deltas WS.
   const remote = state?.remote ?? false;
-  const me = state?.me ?? null;
 
   const resume = remote ? null : loadResume(route, players);
   const [game, setGame] = useState(() => resume?.game ?? initialX01State(players, start, outRule));
   const [input, setInput] = useState('');
   const [boardDarts, setBoardDarts] = useState(resume?.boardDarts ?? []); // [{value, ring}] du tour
-  // En remote, le Dart-Wheel est obligatoire (l'overlay adverse est nourri
-  // par les DART_THROWN, que le clavier n'émet pas).
-  const [inputMode, setInputMode] = useState(() =>
-    (remote ? 'board' : localStorage.getItem(INPUT_MODE_KEY) || 'board')
-  );
+  const [ownInput, setOwnInput] = useState(() => localStorage.getItem(INPUT_MODE_KEY) || 'board');
   const [phase, setPhase] = useState('playing'); // 'playing' | 'finished'
   const [showExit, setShowExit] = useState(false);
-  const [history, setHistory] = useState([]); // [{game}] — undo des tours confirmés
-  const startedAt = useRef(Date.now());
-  const [oppDart, setOppDart] = useState(0);
-  const [oppLeft, setOppLeft] = useState(false);
+  const [history, setHistory] = useState([]); // les tables d'avant chaque tour validé
+  const startedAt = useRef(state?.startedAt ?? Date.now());
 
-  const { emit, emote, chatMessage, crowd } = useLiveMatch(liveId, remote ? me : players[0], {
-    onEvent(e) {
-      if (!remote) return;
-      if (e.player_id && e.player_id !== me) setOppLeft(false);
-      if (e.event === 'PLAYER_LEFT' && e.player_id !== me) {
-        setOppLeft(true);
-      } else if (e.event === 'SCORE_UPDATED' && e.scores) {
-        setGame(g => syncFromLive(g, e.scores, e.detail));
-      } else if (e.event === 'TURN_CHANGED' && e.player) {
-        const idx = players.indexOf(e.player);
-        if (idx !== -1) setGame(g => ({ ...g, currentPlayer: idx }));
-        setOppDart(0);
-      } else if (e.event === 'DART_THROWN' && e.player_id !== me) {
-        setOppDart((e.dart_index ?? 0) + 1);
-      } else if (e.event === 'MATCH_FINISHED') {
-        const idx = players.indexOf(e.winner);
-        setGame(g => ({ ...g, winner: idx !== -1 ? idx : g.winner }));
-        setPhase('finished');
-      } else if (e.event === 'STATE' && e.match) {
-        // Reconnexion : le snapshot serveur fait foi pour les restes et le tour.
-        const m = e.match;
-        setGame(g => ({
-          ...syncFromLive(g, m.scores ?? {}, m.detail),
-          currentPlayer: Math.max(players.indexOf(m.turn_player), 0),
-        }));
-        if (m.finished) setPhase('finished');
-      }
+  const table = { game, boardDarts, phase };
+  const { emit, emote, chatMessage, crowd, myTurn, leave, again, voices, bar } = useTable(state, {
+    players,
+    current: players[game.currentPlayer],
+    table,
+    history,
+    finished: phase === 'finished',
+    load(t, past) {
+      setGame(t.game);
+      setBoardDarts(t.boardDarts);
+      setPhase(t.phase);
+      setHistory(past);
+      setInput('');
     },
   });
-
-  // Les scores live sont les RESTES (ce que les gradins veulent voir) ; le
-  // nombre de fléchettes voyage dans `detail` pour garder les moyennes justes.
-  function syncFromLive(g, scores, detail) {
-    const darts = detail?.kind === 'x01' && detail.darts
-      ? players.map((n, i) => detail.darts[n] ?? g.darts[i])
-      : g.darts;
-    return {
-      ...g,
-      remaining: players.map((n, i) => scores[n] ?? g.remaining[i]),
-      darts,
-    };
-  }
+  // Quelqu'un joue ailleurs : on regarde ses fléchettes tomber sur la cible.
+  const inputMode = myTurn ? ownInput : 'board';
 
   const [focusMode, setFocusMode] = useState(false);
   function toggleFocus() {
@@ -122,7 +89,6 @@ export default function X01Game() {
   }, [game, boardDarts]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const player = game.currentPlayer;
-  const myTurn = !remote || players[player] === me;
   const remaining = game.remaining[player];
 
   // Aperçu du tour en cours : bust / checkout / reste après les fléchettes.
@@ -164,7 +130,7 @@ export default function X01Game() {
   function toggleInputMode() {
     const next = inputMode === 'board' ? 'pad' : 'board';
     localStorage.setItem(INPUT_MODE_KEY, next);
-    setInputMode(next);
+    setOwnInput(next);
     setInput('');
     setBoardDarts([]);
   }
@@ -177,7 +143,7 @@ export default function X01Game() {
       ? { ...preview, dartsUsed: 3 }
       : preview;
     if (result.status === 'bust' && inputMode === 'pad') vibrate([60, 40, 60]);
-    setHistory(h => [...h, { game }]);
+    setHistory(h => [...h, table]);
     const scored = applyTurn(game, player, result);
     emit({
       event: 'SCORE_UPDATED',
@@ -200,6 +166,7 @@ export default function X01Game() {
         startedAt: startedAt.current,
         isCasual,
         liveId,
+        id: state?.gameId,
         extra: {
           darts: Object.fromEntries(players.map((n, i) => [n, scored.darts[i]])),
           averages: Object.fromEntries(players.map((n, i) => [n, threeDartAverage(scored, i)])),
@@ -227,8 +194,7 @@ export default function X01Game() {
       setInput('');
       return;
     }
-    // Remote : un tour confirmé est déjà chez l'adversaire (13.2).
-    if (remote || !history.length) return;
+    if (!history.length) return;
     const prev = history[history.length - 1];
     const back = players[prev.game.currentPlayer];
     emit({ event: 'MOMENT', kind: 'undo', player: back });
@@ -243,8 +209,13 @@ export default function X01Game() {
     });
     emit({ event: 'TURN_CHANGED', player: back });
     setGame(prev.game);
+    setBoardDarts(prev.boardDarts.slice(0, -1)); // la dernière fléchette seulement
     setHistory(h => h.slice(0, -1));
   }
+
+  // Le tour passe tout seul à distance, sauf celui qui gagne.
+  const passing = remote && myTurn && phase === 'playing' && turnOver && preview.status !== 'checkout';
+  useAutoPass(passing, confirm);
 
   // ── Écran de fin
   if (phase === 'finished') {
@@ -276,7 +247,7 @@ export default function X01Game() {
         <Tribunes liveId={liveId} />
         <div className="f51__fin-actions">
           <button className="f51__btn f51__btn--secondary"
-            onClick={() => navigate('/setup', { state: { mode: modeId, variant: outRule, isCasual } })}>
+            onClick={() => navigate('/setup', { state: { mode: modeId, variant: outRule, isCasual, again } })}>
             REJOUER
           </button>
           <button className="f51__btn f51__btn--primary" onClick={() => navigate('/')}>
@@ -295,11 +266,8 @@ export default function X01Game() {
     <div className="f51 x01" style={{ '--players': players.length, '--list-rows': Math.ceil(players.length / 3) }}>
       <ExitConfirmModal
         open={showExit}
-        onConfirm={() => {
-          emit({ event: 'MATCH_FINISHED', aborted: true });
-          clearResume();
-          navigate('/');
-        }}
+        remote={remote}
+        onConfirm={leave}
         onCancel={() => setShowExit(false)}
       />
       <div className="f51__header">
@@ -308,23 +276,13 @@ export default function X01Game() {
           {start}
           <span className="x01__rule">{outRule === 'double' ? 'DOUBLE OUT' : 'SIMPLE OUT'}</span>
         </span>
-        {liveId && <CrowdButton className="f51__back" crowd={crowd} current={players[player]} me={remote ? me : null} muted={focusMode} onToggle={toggleFocus} emit={emit} />}
+        {liveId && <CrowdButton className="f51__back" crowd={crowd} current={players[player]} authors={voices} muted={focusMode} onToggle={toggleFocus} emit={emit} />}
         <ElapsedTimer startedAt={startedAt.current} />
+        <RemoteBar {...bar} />
       </div>
 
       <EmoteSplash emote={focusMode ? null : emote} />
       <CrowdOverlay crowd={crowd} message={chatMessage} current={players[player]} muted={focusMode} />
-
-      {remote && !myTurn && (
-        <div className="f51__remote-overlay">
-          <p className="f51__remote-title">Au tour de {pseudo(players[player])}…</p>
-          <p className="f51__remote-sub">
-            {oppLeft
-              ? '⚠️ Déconnecté — il peut revenir avec le même lien'
-              : `Fléchette ${Math.min(oppDart + 1, 3)}/3`}
-          </p>
-        </div>
-      )}
 
       {/* Tableau des restes */}
       <div className="x01__scores">
@@ -359,7 +317,7 @@ export default function X01Game() {
               ? `🎯 CHECKOUT ${remaining} !`
               : turnStarted
                 ? `${pseudo(players[player])} · −${preview.scored}`
-                : `${pseudo(players[player])} · à toi`}
+                : `${pseudo(players[player])}${myTurn ? ' · à toi' : ''}`}
         </span>
         {checkout && <span className="x01__checkout">{checkout.join(' · ')}</span>}
       </div>
@@ -380,8 +338,9 @@ export default function X01Game() {
             interactive={!turnOver && myTurn}
           />
           <button
-            className="f51__key f51__key--ok f51__key--confirm f51__key--ok-active"
+            className={`f51__key f51__key--ok f51__key--confirm f51__key--ok-active${passing ? ' passing' : ''}`}
             onClick={confirm}
+            disabled={!myTurn}
           >
             {preview.status === 'bust'
               ? '✓ BUST — JOUEUR SUIVANT'
@@ -405,7 +364,7 @@ export default function X01Game() {
         </div>
       )}
 
-      {!remote && (
+      {myTurn && (
         <button className="f51__input-toggle" onClick={toggleInputMode}>
           {inputMode === 'board' ? '⌨️ Saisie clavier' : '🎯 Saisie sur cible'}
         </button>
@@ -414,7 +373,7 @@ export default function X01Game() {
       <button
         className="f51__undo"
         onClick={undo}
-        disabled={remote ? boardDarts.length === 0 : history.length === 0 && !turnStarted}
+        disabled={history.length === 0 && !turnStarted}
       >
         ⟲ Annuler
       </button>

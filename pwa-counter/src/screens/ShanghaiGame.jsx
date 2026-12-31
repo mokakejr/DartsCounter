@@ -17,13 +17,14 @@ import ElapsedTimer from '../components/ElapsedTimer.jsx';
 import SvgBoard from '../components/SvgBoard.jsx';
 import VictoryOverlay from '../components/VictoryOverlay.jsx';
 import EmoteSplash from '../components/EmoteSplash.jsx';
+import RemoteBar, { WinCheck } from '../components/RemoteBar.jsx';
 import CrowdButton from '../components/CrowdButton.jsx';
 import CrowdOverlay from '../components/CrowdOverlay.jsx';
 import Tribunes from '../components/Tribunes.jsx';
-import { useLiveMatch } from '../useLiveMatch.js';
 import { clearResume, loadResume, saveResume } from '../resume.js';
 import { bigHit, smallHit } from '../juice.js';
 import { pseudo } from '../names.js';
+import { useAutoPass, useTable } from '../useTable.js';
 import './ShanghaiGame.css';
 
 const ZONES = [
@@ -53,10 +54,7 @@ export default function ShanghaiGame() {
   const players = state?.players ?? ['Joueur 1', 'Joueur 2'];
   const isCasual = state?.isCasual ?? false;
   const liveId = state?.liveId ?? null;
-  // Remote (Epic 13): chaque client ne saisit que ses propres tours, l'état
-  // adverse arrive par les deltas WS.
   const remote = state?.remote ?? false;
-  const me = state?.me ?? null;
   const shanghaiVariant = TARGET_GENERATOR[state?.variant] ? state.variant : 'classic';
 
   // Generated once per game, shared by every player — never previewed ahead
@@ -70,77 +68,35 @@ export default function ShanghaiGame() {
   const [targets] = useState(() => state?.targets ?? resume?.targets ?? TARGET_GENERATOR[shanghaiVariant]());
   const [game, setGame] = useState(() => resume?.game ?? initialShanghaiState(players, targets));
   const [darts, setDarts] = useState(resume?.darts ?? []);
-  // pending: { pts, isShanghai, nextGame } — set when 3 darts entered, cleared on confirm
-  const [pending, setPending] = useState(null);
-  // phase: 'playing' | 'turn-done' | 'shanghai' | 'finished'
-  const [phase, setPhase] = useState('playing');
   const [showExit, setShowExit] = useState(false);
-  // [{game, darts, pending, phase}] — undo traverses confirmed turns too, not just the current one
+  // les tables d'avant — undo traverses confirmed turns too, not just the current one
   const [history, setHistory] = useState([]);
-  const startedAt = useRef(Date.now());
+  const startedAt = useRef(state?.startedAt ?? Date.now());
   // Fléchettes lancées par joueur — alimente extra.darts (XP Ferveur).
   const dartsThrown = useRef(Object.fromEntries(players.map(p => [p, 0])));
-  const [oppDart, setOppDart] = useState(0);
-  const [oppLeft, setOppLeft] = useState(false);
-  // Fin à distance sans vainqueur (abandon/inactivité) — pas d'overlay.
-  const [remoteAborted, setRemoteAborted] = useState(false);
-  // Diffusion live (Epic 11) + Mode Focus (12.2).
-  const { emit, emote, chatMessage, crowd } = useLiveMatch(liveId, remote ? me : players[0], {
-    onEvent(e) {
-      if (!remote) return;
-      if (e.player_id && e.player_id !== me) setOppLeft(false); // il est vivant
-      if (e.event === 'PLAYER_LEFT' && e.player_id !== me) {
-        setOppLeft(true);
-        return;
-      }
-      // NB: pour TURN_CHANGED le serveur pose player_id = event.player (le
-      // NOUVEAU joueur), pas l'émetteur — on ne filtre les échos que sur les
-      // deltas où player_id est bien l'expéditeur ; le reste est idempotent.
-      if (e.event === 'DART_THROWN') {
-        if (e.player_id !== me) setOppDart((e.dart_index ?? 0) + 1);
-      } else if (e.event === 'SCORE_UPDATED') {
-        if (e.player_id === me) return; // écho de mon propre delta
-        setGame(g => ({
-          ...g,
-          scores: e.detail?.kind === 'shanghai' && e.detail.board ? e.detail.board : g.scores,
-          // les émissions portent round = currentRound + 1 (affichage)
-          currentRound: e.round != null ? e.round - 1 : g.currentRound,
-        }));
-      } else if (e.event === 'TURN_CHANGED' && e.player) {
-        const idx = players.indexOf(e.player);
-        setGame(g => ({
-          ...g,
-          currentPlayer: idx !== -1 ? idx : g.currentPlayer,
-          currentRound: e.round != null ? e.round - 1 : g.currentRound,
-        }));
-        setOppDart(0);
-        setDarts([]);
-        setPending(null);
-        setPhase('playing');
-        setHistory([]); // un tour confirmé est déjà chez l'adversaire
-      } else if (e.event === 'MATCH_FINISHED') {
-        const idx = players.indexOf(e.winner);
-        if (idx !== -1) {
-          // shanghaiWinner force leader() à annoncer le vainqueur reçu,
-          // même sur une victoire Shanghai instantanée où les totaux seuls
-          // ne suffiraient pas.
-          setGame(g => ({ ...g, finished: true, shanghaiWinner: idx }));
-        } else {
-          setGame(g => ({ ...g, finished: true }));
-          setRemoteAborted(true);
-        }
-        setPhase('finished');
-      } else if (e.event === 'STATE' && e.match) {
-        // Reconnexion en pleine partie : le snapshot serveur fait foi.
-        const m = e.match;
-        setGame(g => ({
-          ...g,
-          scores: m.detail?.kind === 'shanghai' && m.detail.board ? m.detail.board : g.scores,
-          currentPlayer: Math.max(players.indexOf(m.turn_player), 0),
-          currentRound: m.round != null ? Math.max(m.round - 1, 0) : g.currentRound,
-        }));
-        if (m.finished) setPhase('finished');
-      }
+
+  // Trois fléchettes posées : ce que vaut le tour, tant qu'on ne l'a pas validé.
+  const pending = darts.length === 3 && !game.finished ? turnResult() : null;
+  // phase: 'playing' | 'turn-done' | 'shanghai' | 'finished'
+  const phase = game.finished ? 'finished' : !pending ? 'playing' : pending.isShanghai ? 'shanghai' : 'turn-done';
+  function turnResult() {
+    const aim = targets[game.currentRound];
+    const pts = darts.reduce((s, z) => s + z * aim, 0);
+    const isShanghai = isInstantWin(darts, aim);
+    return { pts, isShanghai, nextGame: addScore(game, game.currentPlayer, game.currentRound, pts, isShanghai) };
+  }
+
+  const table = { game, darts };
+  const { emit, emote, chatMessage, crowd, myTurn, leave, again, voices, bar } = useTable(state, {
+    players,
+    current: players[game.currentPlayer],
+    table,
+    history,
+    finished: game.finished,
+    load(t, past) {
+      setGame(t.game);
+      setDarts(t.darts);
+      setHistory(past);
     },
   });
   const [focusMode, setFocusMode] = useState(false);
@@ -167,11 +123,9 @@ export default function ShanghaiGame() {
   const targetLabel = isBullRound ? 'BULL' : String(target);
   const zones = isBullRound ? BULL_ZONES : ZONES;
   const turnPts = darts.reduce((s, z) => s + z * target, 0);
-  // Handover (13.2): hors de mon tour, la saisie est verrouillée.
-  const myTurn = !remote || players[player] === me;
 
   function pushHistory() {
-    setHistory(h => [...h, { game, darts, pending, phase }]);
+    setHistory(h => [...h, table]);
   }
 
   function tapZone(zone) {
@@ -208,20 +162,8 @@ export default function ShanghaiGame() {
     setDarts(prev => [...prev, zone]);
   }
 
-  // Commit turn once 3 darts are entered
-  useEffect(() => {
-    if (darts.length !== 3 || phase !== 'playing') return;
-    const pts = darts.reduce((s, z) => s + z * target, 0);
-    const shanghai = isInstantWin(darts, target);
-    const nextGame = addScore(game, player, round, pts, shanghai);
-    setPending({ pts, isShanghai: shanghai, nextGame });
-    setPhase(shanghai ? 'shanghai' : 'turn-done');
-  }, [darts]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Remote : l'historique est vidé aux frontières de tour (confirmTurn +
-  // TURN_CHANGED entrant), l'undo reste borné à mes fléchettes du tour.
   function undo() {
-    if (!history.length || !myTurn) return;
+    if (!history.length) return;
     const prev = history[history.length - 1];
     const back = players[prev.game.currentPlayer];
     emit({ event: 'MOMENT', kind: 'undo', player: back });
@@ -236,8 +178,6 @@ export default function ShanghaiGame() {
     }
     setGame(prev.game);
     setDarts(prev.darts);
-    setPending(prev.pending);
-    setPhase(prev.phase);
     setHistory(h => h.slice(0, -1));
   }
 
@@ -261,22 +201,19 @@ export default function ShanghaiGame() {
       startedAt: startedAt.current,
       isCasual,
       liveId,
+      id: state?.gameId,
       extra: { targets, darts: dartsThrown.current },
     });
     setGame(ng);
-    setPhase('finished');
   }
 
   function confirmTurn() {
     if (!pending || !myTurn) return;
-    // Remote : un tour confirmé est déjà chez l'adversaire — pas d'undo
-    // au-delà de la frontière du tour (13.2).
-    if (remote) setHistory([]);
-    else pushHistory();
+    // À distance le tour passe tout seul : ce n'est pas une étape à annuler.
+    if (!remote) pushHistory();
     dartsThrown.current[players[player]] += 3;
     const ng = pending.nextGame;
     setDarts([]);
-    setPending(null);
     if (ng.finished) {
       finish(ng);
     } else {
@@ -288,13 +225,16 @@ export default function ShanghaiGame() {
       });
       emit({ event: 'TURN_CHANGED', player: players[ng.currentPlayer], round: ng.currentRound + 1 });
       setGame(ng);
-      setPhase('playing');
     }
   }
 
+  // Le tour passe tout seul à distance, sauf celui qui finit la partie.
+  const passing = remote && myTurn && phase === 'turn-done' && !pending.nextGame.finished;
+  useAutoPass(passing, confirmTurn);
+
   // Auto-advance after Shanghai animation
   useEffect(() => {
-    if (phase !== 'shanghai' || !pending) return;
+    if (remote || phase !== 'shanghai') return undefined;
     const t = setTimeout(() => {
       finish(pending.nextGame);
       setDarts([]);
@@ -313,7 +253,7 @@ export default function ShanghaiGame() {
     const win = leader(game);
     return (
       <div className="sg sg--finished">
-        {win !== null && !remoteAborted && (
+        {win !== null && (
           <VictoryOverlay
             winner={players[win]}
             losers={players.filter((_, i) => i !== win)}
@@ -335,7 +275,7 @@ export default function ShanghaiGame() {
         <div className="sg__fin-actions">
           <button
             className="sg__btn sg__btn--secondary"
-            onClick={() => navigate('/setup', { state: { mode: 'shanghai', isCasual } })}
+            onClick={() => navigate('/setup', { state: { mode: 'shanghai', isCasual, again } })}
           >
             REJOUER
           </button>
@@ -351,51 +291,37 @@ export default function ShanghaiGame() {
     <div className="sg" style={{ '--players': players.length, '--list-rows': Math.ceil(players.length / 3) }}>
       <ExitConfirmModal
         open={showExit}
-        onConfirm={() => {
-          // Quitter = clore le match live, sinon il reste 🔴 LIVE au dashboard.
-          emit({ event: 'MATCH_FINISHED', aborted: true });
-          clearResume();
-          navigate('/');
-        }}
+        remote={remote}
+        onConfirm={leave}
         onCancel={() => setShowExit(false)}
       />
 
       {/* Shanghai win overlay */}
-      {phase === 'shanghai' && (
+      {phase === 'shanghai' && (remote ? (
+        <WinCheck winner={players[player]} mine={myTurn} onConfirm={confirmTurn} onUndo={undo} />
+      ) : (
         <div className="sg__overlay">
           <p className="sg__overlay-icon">🎯</p>
           <p className="sg__overlay-title">SHANGHAI !</p>
           <p className="sg__overlay-sub">{pseudo(players[player])} remporte la partie !</p>
         </div>
-      )}
+      ))}
 
       <EmoteSplash emote={focusMode ? null : emote} />
       <CrowdOverlay crowd={crowd} message={chatMessage} current={players[player]} muted={focusMode} />
 
-      {/* Verrouillage hors tour (13.2) — même overlay que le 51. */}
-      {remote && !myTurn && (
-        <div className="sg__remote-overlay">
-          <p className="sg__remote-title">Au tour de {pseudo(players[player])}…</p>
-          <p className="sg__remote-sub">
-            {oppLeft
-              ? '⚠️ Déconnecté — il peut revenir avec le même lien'
-              : `Fléchette ${Math.min(oppDart + 1, 3)}/3`}
-          </p>
-        </div>
-      )}
-
       {/* Header */}
       <div className="sg__header">
         <button className="sg__back" onClick={() => setShowExit(true)}>←</button>
-        {liveId && <CrowdButton className="sg__back" crowd={crowd} current={players[player]} me={remote ? me : null} muted={focusMode} onToggle={toggleFocus} emit={emit} />}
+        {liveId && <CrowdButton className="sg__back" crowd={crowd} current={players[player]} authors={voices} muted={focusMode} onToggle={toggleFocus} emit={emit} />}
         <div className="sg__round-badge">
           R<span className="sg__round-num">{round + 1}</span>
           <span className="sg__round-sep">/</span>
           {targets.length}
         </div>
         <ElapsedTimer startedAt={startedAt.current} />
+        <RemoteBar {...bar} />
       </div>
-
       {/* Cible SVG : la zone du round en rouge fluo, le reste assombri
           (Epic 4.3). Tap direct possible — hors cible = MISS. */}
       <div className="sg__board">
@@ -472,7 +398,7 @@ export default function ShanghaiGame() {
       <div className="sg__turn-pts">
         {darts.length > 0
           ? <span>+{turnPts} pt{turnPts !== 1 ? 's' : ''}<span className="sg__turn-unit"> ce tour</span></span>
-          : <span className="sg__turn-hint">Tap pour lancer</span>
+          : <span className="sg__turn-hint">{myTurn && 'Tap pour lancer'}</span>
         }
       </div>
 
@@ -499,7 +425,7 @@ export default function ShanghaiGame() {
         {phase === 'turn-done' && (
           <>
             <p className="sg__confirm-pts">+{pending?.pts ?? 0} pts</p>
-            <button className="sg__btn sg__btn--primary sg__btn--wide" onClick={confirmTurn} disabled={!myTurn}>
+            <button className={`sg__btn sg__btn--primary sg__btn--wide${passing ? ' passing' : ''}`} onClick={confirmTurn} disabled={!myTurn}>
               SUIVANT
             </button>
           </>

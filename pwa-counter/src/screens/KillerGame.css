@@ -59,6 +59,7 @@
 
 /* ── Undo ───────────────────────────────────────────── */
 .kg__undo {
+  flex-shrink: 0;
   width: 100%;
   height: 44px;
   margin-bottom: 16px;
@@ -133,26 +134,6 @@
 .kg__btn--secondary { background: var(--surface); border: 1px solid var(--border); color: var(--text); }
 .kg__btn:hover { opacity: 0.85; }
 
-/* ── Verrouillage hors tour (Epic 13.2) — même pattern que le 51 ─────── */
-.kg__remote-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 30;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  background: rgba(10, 10, 14, 0.82);
-  backdrop-filter: blur(2px);
-}
-.kg__remote-title {
-  font-size: 22px;
-  font-weight: 900;
-  margin: 0;
-}
-.kg__remote-sub { color: #9a9aa3; margin: 0; }
-
 .kg__board { display: none; }
 
 /* ── Vue tablette ───────────────────────────────────────── */
@@ -160,7 +141,7 @@
    écarte les téléphones couchés, dont l'affichage ne change pas. */
 @media (min-width: 768px) and (min-height: 600px) {
   .kg:not(.kg--finished) {
-    --board: min(70vw, max(260px, calc(100svh - 300px - var(--target-rows, 1) * 84px - var(--list-rows, 2) * 54px)));
+    --board: min(70vw, max(260px, calc(100svh - var(--bar, 0px) - 300px - var(--target-rows, 1) * 84px - var(--list-rows, 2) * 54px)));
     display: grid;
     align-items: stretch;
     gap: var(--sp-3) var(--sp-5);
@@ -193,9 +174,6 @@
   .kg__status-row { padding: var(--sp-2) var(--sp-4); font-size: var(--fs-lg); border-radius: var(--r-md); }
   .kg__status-lives { font-size: var(--fs-xl); }
   .kg__undo { grid-area: undo; height: 60px; margin: 0; font-size: var(--fs-lg); border-radius: var(--r-md); }
-
-  .kg__remote-title { font-size: var(--fs-3xl); }
-  .kg__remote-sub { font-size: var(--fs-xl); }
 
   .kg--finished { align-items: center; padding: var(--sp-6); }
   .kg__fin-eyebrow { font-size: var(--fs-md); }

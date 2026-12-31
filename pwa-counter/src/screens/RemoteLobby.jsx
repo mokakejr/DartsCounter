@@ -25,7 +25,6 @@ const TOLD = {
 };
 const GONE = 'Cette partie n’existe plus.';
 const lastMine = () => { try { return JSON.parse(localStorage.getItem(MINE_KEY)) ?? []; } catch { return []; } };
-const and = names => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} et ${names.at(-1)}`);
 
 /**
  * La salle d'attente d'une partie à distance. Sur chaque téléphone, on touche
@@ -213,15 +212,15 @@ function Lobby({ matchId }) {
         )}
         {!free.length ? (
           <button className="u-go" onClick={() => navigate(`/watch/${matchId}`)}>Regarder la partie</button>
-        ) : !seated ? (
-          <button className="u-go" disabled={!chosen.length} onClick={sit}>
-            {!chosen.length ? 'Choisis au moins un joueur' : state?.host ? 'Envoyer le lien' : `C’est ${and(chosen.map(label))}`}
-          </button>
         ) : (
           <>
             {call && !call.url && <a className="lobby__change" href={`${DASHBOARD_URL}/#/ligues`} target="_blank" rel="noreferrer">Pas de Meet&nbsp;: à ajouter dans Ligues, Annonces et Meet</a>}
             {call?.url && <CallLink className="u-go lobby__call" url={call.url} named />}
-            <button className="u-go" onClick={share}>{copied ? 'Lien copié' : 'Envoyer le lien'}</button>
+            {seated ? <button className="u-go" onClick={share}>{copied ? 'Lien copié' : 'Envoyer le lien'}</button> : (
+              <button className="u-go" disabled={!chosen.length} onClick={sit}>
+                <Fit>{!chosen.length ? 'Choisis au moins un joueur' : state?.host ? 'Envoyer le lien' : chosen.length > 1 ? 'C’est nous' : `C’est ${label(chosen[0])}`}</Fit>
+              </button>
+            )}
           </>
         )}
       </div>

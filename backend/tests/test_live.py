@@ -330,7 +330,7 @@ def test_remade_match_keeps_the_link_already_sent():
         assert client.get(f"/live/matches/{first['id']}").json()["next"] == again["id"]
 
 
-def test_call_link_is_for_seated_players_only(monkeypatch):
+def test_call_link_shows_in_the_waiting_room_until_the_table_is_full(monkeypatch):
     meet = {"url": "https://meet.google.com/abc-defg-hij"}
 
     async def call_of(names):
@@ -341,11 +341,15 @@ def test_call_link_is_for_seated_players_only(monkeypatch):
         match = _create(client, remote=True)
         assert "call" not in client.get(f"/live/matches/{match['id']}").json()
         with _phone(client, match) as phone:
-            assert "call" not in _next(phone, "SEATS")
-            phone.send_json({"event": "SEATS", "names": ["Leo"]})
-            while (seats := _next(phone, "SEATS"))["mine"] != ["Leo"]:
-                assert "call" not in seats
+            while (seats := _next(phone, "SEATS"))["call"] != meet:  # avant d'avoir dit qui joue ici
+                pass
+            assert seats["mine"] == []
+            phone.send_json({"event": "SEATS", "names": match["players"]})
+            while (seats := _next(phone, "SEATS"))["mine"] != sorted(match["players"]):
+                pass
             assert seats["call"] == meet
+            with _phone(client, match) as late:  # complet : il n'est pas de la partie
+                assert "call" not in _next(late, "SEATS")
 
 
 def test_outdated_counter_is_told_the_match_is_gone():

@@ -13,7 +13,7 @@
 
 .lobby__last { display: grid; gap: var(--sp-2); margin-top: auto; }
 /* Le Meet et le lien côte à côte. */
-.lobby__last:has(.lobby__call) { grid-template-columns: 1fr 1fr; }
+.lobby__last:has(.lobby__call) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .lobby__last:has(.lobby__call) :is(.lobby__links, a.lobby__change) { grid-column: 1 / -1; }
 .lobby__links { display: flex; justify-content: center; gap: 0 var(--sp-4); }
 .lobby__last:has(.lobby__call) .u-go { padding: 0 6px; font-size: 18px; }

@@ -401,8 +401,10 @@ async def broadcast(
 
 
 async def tell_seats(match: LiveMatch) -> None:
-    """Chaque téléphone apprend quelles places il tient, et qui est là."""
+    """Chaque téléphone apprend quelles places il tient, et qui est là. Le lien
+    d'appel est donné dès la salle d'attente, tant qu'il reste une place à prendre."""
     here = sorted(match.seated)
+    waiting = len(here) < len(match.players)
     for phone, seats in list(match.phones.items()):
-        seen = {"call": match.call, "told": match.told} if seats else {}
+        seen = {"call": match.call, "told": match.told} if seats or waiting else {}
         await _send(phone, {"event": "SEATS", "match_id": match.id, "mine": sorted(seats), "here": here, **seen})

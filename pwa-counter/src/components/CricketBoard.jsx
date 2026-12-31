@@ -1,5 +1,6 @@
 import { Fragment } from 'react';
-import { censorName } from '../censor.js';
+import Fit from './Fit.jsx';
+import { pseudo } from '../names.js';
 import CricketMark from './CricketMark.jsx';
 import './CricketBoard.css';
 
@@ -21,7 +22,7 @@ export default function CricketBoard({ labels, players, marks, points, current, 
             <th className="ckb__corner" rowSpan="2" />
             {players.map((name, i) => (
               <th key={name} className={`ckb__name${i === current ? ' ckb__name--active' : ''}`}>
-                <span>{censorName(name)}</span>
+                <Fit>{pseudo(name)}</Fit>
               </th>
             ))}
           </tr>

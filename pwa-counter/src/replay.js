@@ -1,4 +1,5 @@
-import { LAST_GAME_KEY } from './postGame.js';
+// Dernier match joué sur cet appareil, écrit par postGame().
+export const LAST_GAME_KEY = 'dartsLastGame';
 
 // Revanche 1-clic (Epics 5.1 / 7.4): reconstruit l'état de navigation d'un
 // écran de jeu depuis le dernier match stocké en local — bypass complet de

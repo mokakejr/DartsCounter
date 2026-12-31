@@ -1,0 +1,9 @@
+.pick { display: flex; gap: 4px; padding: 4px; border-radius: 16px; background: color-mix(in srgb, var(--u-text) 12%, transparent); }
+.pick--grid { display: grid; grid-template-columns: 1fr 1fr; }
+.pick button { flex: 1 1 auto; min-height: var(--tap-min); padding: 0 var(--sp-2); border: none; border-radius: var(--r-md); background: none; color: inherit; font: 600 var(--fs-md)/1.2 var(--font-body); cursor: pointer; }
+.pick button[aria-pressed="true"] { background: var(--u-text); color: var(--u-ground); }
+.pick__hint { margin: var(--sp-2) var(--sp-1) 0; font-size: var(--fs-sm); line-height: 1.35; color: var(--u-soft); }
+@media (min-width: 768px) and (min-height: 600px) {
+  .pick--grid { grid-template-columns: repeat(4, 1fr); }
+  .pick__hint { font-size: var(--fs-md); }
+}

@@ -1,181 +1,70 @@
-.play-home {
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  padding: 24px 24px 48px;
-  background: var(--bg);
-}
+.home { --pad: var(--sp-4); min-height: 100svh; display: flex; flex-direction: column; gap: var(--sp-3); padding: var(--sp-4) var(--pad) calc(var(--sp-4) + env(safe-area-inset-bottom)); background: var(--bg); }
+.home > button, .home__grid button { font: inherit; color: inherit; border: none; background-color: transparent; cursor: pointer; text-align: left; }
 
-.play-home__back {
-  align-self: flex-start;
-  font-size: 12px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--muted);
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-family: inherit;
-  padding: 8px 0;
-}
-.play-home__back:hover { color: var(--text); }
+.home__top { display: flex; align-items: center; justify-content: space-between; }
+.home__top h1 { font: 400 44px/1 var(--font-display); text-transform: uppercase; }
+.home__top a { display: grid; place-items: center; min-height: var(--tap-min); font-size: var(--fs-md); font-weight: 600; color: var(--muted-2); }
 
-.play-home__title {
-  font-family: var(--font-display);
-  font-size: clamp(56px, 18vw, 120px);
-  line-height: 1;
-  margin: 32px 0 40px;
-}
+/* La table : un seul bouton, il ouvre le choix des joueurs. */
+.home__team { --face: 36px; display: flex; align-items: center; gap: var(--sp-3); min-height: var(--tap-min); }
+.home__faces { display: flex; }
+.home__faces .face { box-shadow: 0 0 0 3px var(--bg); }
+.home__faces .face + .face { margin-left: -9px; }
+.home__names { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.3; text-align: left; font-size: var(--fs-md); font-weight: 600; }
+.home__edit { font-size: var(--fs-md); text-decoration: underline; text-underline-offset: 4px; color: var(--muted-2); }
 
-/* Category/mode titles are longer than "JOUER" — keep them on-screen. */
-.play-home__title--sm {
-  font-size: clamp(32px, 10vw, 56px);
-}
+.home__quick, .brick { position: relative; overflow: hidden; border-radius: 20px; isolation: isolate; transition: transform 0.15s var(--ease-out); }
+.home__quick:active, .brick:active { transform: scale(0.97); }
+.home__quick::after, .brick::after { content: ''; position: absolute; inset: 0; }
+/* Des vignettes : les chiffres de la cible n'y seraient que du bruit. */
+.home .art .svgboard__num, .home .art .svgboard__target-num { display: none; }
 
-.play-home__modes {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  flex: 1;
-}
+.home__quick { display: flex; align-items: center; min-height: 68px; padding: 0 var(--sp-4); }
+.home__quick::after { background: linear-gradient(to right, var(--u-ground) 60%, transparent 90%); }
+.home__quick span { z-index: 1; max-width: 72%; padding: var(--sp-2) 0; overflow-wrap: anywhere; line-height: 1.3; font-size: var(--fs-md); color: var(--u-soft); }
+.home__quick b { display: block; font: 400 var(--fs-xl)/1.15 var(--font-display); text-transform: uppercase; color: var(--u-text); }
+.home__quick .art { --art: 44%; --art-em: 10px; }
+.home__quick .art__board { transform: translate(4%, -22%); }
+.home__quick .art__papel { display: none; }
+.home__quick .art__table { left: auto; right: -8%; }
+.home__quick .art__tally { width: 46%; }
 
-.play-home__mode {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  padding: 24px 24px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  cursor: pointer;
-  font-family: inherit;
-  text-align: left;
-  transition: border-color 0.15s, background 0.15s;
-}
-.play-home__mode:not(.play-home__mode--disabled):hover {
-  border-color: var(--text);
-  background: var(--surface-2);
-}
-.play-home__mode--disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
+.home__grid { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(136px, 1fr); gap: var(--sp-2); margin-inline: -4px; }
+/* Le texte garde un fond uni : le dessin s'efface sous lui. */
+.brick::after { background: linear-gradient(to top, var(--u-ground) 40%, transparent 72%); }
+.brick .art { --art: 112%; }
+.brick__text { position: absolute; z-index: 1; inset: auto var(--sp-3) var(--sp-3); display: flex; flex-direction: column; gap: 3px; font-size: var(--fs-sm); line-height: 1.25; color: var(--u-soft); }
+.brick__text b { font: 400 27px/1.05 var(--font-display); text-transform: uppercase; color: var(--u-text); }
 
-.play-home__mode-label {
-  font-size: 22px;
-  font-weight: 700;
-  color: var(--text);
-  letter-spacing: 0.02em;
-}
-.play-home__mode-desc {
-  font-size: 13px;
-  color: var(--muted);
-}
-.play-home__mode-soon {
-  position: absolute;
-  top: 20px;
-  right: 20px;
-  font-size: 10px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--muted);
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  padding: 2px 6px;
-}
+::view-transition-group(game) { animation-duration: 0.34s; animation-timing-function: var(--ease-out); }
 
-.play-home__dashboard-link {
-  display: block;
-  text-align: center;
-  margin-top: 20px;
-  padding: 14px;
-  font-size: 13px;
-  letter-spacing: 0.04em;
-  color: var(--muted);
-  text-decoration: none;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  transition: border-color 0.15s, color 0.15s;
+@media (min-width: 768px) and (min-height: 600px) {
+  .home { --pad: var(--sp-5); gap: var(--sp-4); padding-top: var(--sp-5); padding-bottom: calc(var(--sp-5) + env(safe-area-inset-bottom)); }
+  .home__top h1 { font-size: 60px; }
+  .home__team { --face: 46px; }
+  .home__names, .home__edit { font-size: var(--fs-lg); }
+  .home__names { flex: 0 1 auto; }
+  .home__quick { min-height: 88px; }
+  .home__quick .art { --art: 32%; --art-em: 13px; }
+  .brick__text { inset: auto var(--sp-4) var(--sp-4); font-size: var(--fs-md); }
+  .brick__text b { font-size: 36px; }
 }
-.play-home__dashboard-link:hover {
-  border-color: var(--text);
-  color: var(--text);
+/* iPad debout : des briques larges, dessin à droite et texte à gauche. */
+@media (min-width: 768px) and (min-height: 600px) and (orientation: portrait) {
+  .brick::after { background: linear-gradient(to right, var(--u-ground) 42%, transparent 68%); }
+  .brick .art { --art: 60%; --art-em: 17px; }
+  .brick .art__board { transform: translate(6%, -6%); }
+  .brick .art__table { left: 48%; }
+  .brick .art__tally { width: 56%; }
+  .brick .art__papel { left: auto; right: -3%; width: 72%; }
 }
-
-
-/* ── Revanche instantanée (Epics 5.1/7.4) ──────────────── */
-.play-home__instant {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  width: 100%;
-  padding: 18px 20px;
-  margin-bottom: 18px;
-  border: none;
-  border-radius: 14px;
-  background: linear-gradient(120deg, #e61e2a, #8e1220);
-  color: #fff;
-  cursor: pointer;
-  text-align: left;
-  box-shadow: 0 8px 22px rgba(230, 30, 42, 0.35);
-}
-.play-home__instant-tag {
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  font-weight: 800;
-  opacity: 0.85;
-}
-.play-home__instant-label {
-  font-size: 17px;
-  font-weight: 800;
-}
-
-/* ── Grille de cartes de modes (Epic 5.1) ──────────────── */
-.play-home__modes--grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
-}
-.play-home__mode--card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  min-height: 118px;
-  border-radius: 14px;
-  overflow: hidden;
-  /* Les <button> héritent du noir UA si on ne fixe rien — sur fond sombre
-     dégradé, tout le texte de la carte doit être clair explicitement. */
-  color: var(--text);
-}
-.play-home__mode--card .play-home__mode-label { color: #fff; }
-.play-home__mode--card .play-home__mode-desc { color: rgba(255, 255, 255, 0.72); }
-.play-home__mode--red { background: linear-gradient(150deg, rgba(230,30,42,.30), rgba(0,0,0,.62)); }
-.play-home__mode--green { background: linear-gradient(150deg, rgba(31,122,77,.34), rgba(0,0,0,.62)); }
-.play-home__mode--blue { background: linear-gradient(150deg, rgba(47,116,210,.32), rgba(0,0,0,.62)); }
-.play-home__mode--purple { background: linear-gradient(150deg, rgba(140,70,210,.32), rgba(0,0,0,.62)); }
-.play-home__mode--orange { background: linear-gradient(150deg, rgba(226,140,30,.32), rgba(0,0,0,.62)); }
-.play-home__mode-icon { font-size: 26px; }
-.play-home__mode-tags {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  margin-top: 4px;
-}
-.play-home__mode-tags em {
-  font-style: normal;
-  font-size: 10px;
-  padding: 3px 7px;
-  border-radius: 999px;
-  color: #fff;
-  background: rgba(0, 0, 0, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.25);
-}
-
-.play-home__instant--resume {
-  background: linear-gradient(120deg, #2f74d2, #173a6b);
-  box-shadow: 0 8px 22px rgba(47, 116, 210, 0.35);
+@media (min-width: 1024px) and (min-height: 600px) and (orientation: landscape) {
+  .home { height: 100svh; display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 350px); grid-template-rows: auto minmax(0, 1fr); align-items: center; }
+  .home__top a { display: none; }
+  .home__team { margin-left: var(--sp-4); }
+  .home__grid { grid-column: 1 / -1; align-self: stretch; grid-template-columns: repeat(4, 1fr); gap: var(--sp-3); grid-auto-rows: minmax(0, 1fr); }
+  .brick::after { background: linear-gradient(to top, var(--u-ground) 28%, transparent 60%); }
+  .home__grid--ten { grid-template-columns: repeat(5, 1fr); }
+  .brick .art { --art: 108%; --art-em: 19px; }
+  .home__grid--ten .art { --art: 124%; --art-em: 17px; }
 }

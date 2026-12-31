@@ -5,7 +5,7 @@ import { postGame } from '../postGame.js';
 import ExitConfirmModal from './ExitConfirmModal.jsx';
 import ElapsedTimer from '../components/ElapsedTimer.jsx';
 import SvgBoard from '../components/SvgBoard.jsx';
-import { censorName } from '../censor.js';
+import { pseudo } from '../names.js';
 import './Bob27Game.css';
 
 const HIT_OPTIONS = [0, 1, 2, 3];
@@ -92,7 +92,7 @@ export default function Bob27Game() {
       </div>
 
       <div className="bob27__player">
-        <span className="bob27__player-name">{censorName(playerName)}</span>
+        <span className="bob27__player-name">{pseudo(playerName)}</span>
         <span className="bob27__player-sub">Round {game.round} / {BOB27_ROUNDS}</span>
       </div>
 

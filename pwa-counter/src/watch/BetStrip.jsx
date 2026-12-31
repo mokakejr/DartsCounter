@@ -1,4 +1,4 @@
-import { censorName } from '../censor.js';
+import { pseudo } from '../names.js';
 import { betTarget, crowdTable, PAYOUT, BET_LOSS, rulesOf } from './story.js';
 import { plural } from './labels.js';
 import useFresh from './useFresh.js';
@@ -26,7 +26,7 @@ export default function BetStrip({ story, me, side, colorOf, onSide, onBet, onAw
         <p className="bet__title">Tu es pour qui ?</p>
         <div className="bet__sides">
           {story.players.map(p => (
-            <button key={p} className="bet__side" style={{ '--side': colorOf(p) }} onClick={() => onSide(p)}>{censorName(p)}</button>
+            <button key={p} className="bet__side" style={{ '--side': colorOf(p) }} onClick={() => onSide(p)}>{pseudo(p)}</button>
           ))}
         </div>
       </section>
@@ -46,7 +46,7 @@ export default function BetStrip({ story, me, side, colorOf, onSide, onBet, onAw
   const { options } = rulesOf(story);
   const running = story.turn.bets[me];
   const placed = target.bets[me];
-  const who = censorName(target.player);
+  const who = pseudo(target.player);
   return (
     <section className="bet">
       <p className="bet__title">
@@ -67,7 +67,7 @@ export default function BetStrip({ story, me, side, colorOf, onSide, onBet, onAw
         ))}
       </div>
       {!target.now && running !== undefined && (
-        <p className="bet__running">En jeu sur {censorName(story.turn.player)} : {options[running]}</p>
+        <p className="bet__running">En jeu sur {pseudo(story.turn.player)} : {options[running]}</p>
       )}
     </section>
   );

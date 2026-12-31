@@ -1,0 +1,3 @@
+.face { flex: 0 0 auto; width: var(--face, 36px); aspect-ratio: 1; overflow: hidden; border-radius: 50%; background: var(--seat); }
+/* L'image montre le perso jusqu'à la ceinture : on zoome sur la tête. */
+.face img { display: block; width: 236%; margin: -62% 0 0 -68%; }

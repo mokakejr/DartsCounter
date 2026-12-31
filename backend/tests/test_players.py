@@ -25,6 +25,22 @@ async def test_list_players_created_via_games(client):
     assert names == {"Alice", "Bob"}
 
 
+async def test_list_players_counts_casual_games_too(client):
+    game = {
+        "date": "2026-01-01T10:00:00Z",
+        "mode": "Cricket",
+        "players": ["Alice", "Bob"],
+        "scores": [10, 20],
+        "winner": "Alice",
+    }
+    await client.post("/games", json=game)
+    casual = {**game, "date": "2026-01-02T10:00:00Z", "mode": "Mexicain", "players": ["Alice", "Cyd"], "is_casual": True}
+    assert (await client.post("/games", json=casual)).status_code < 300
+
+    totals = {p["name"]: p["games_total"] for p in (await client.get("/players")).json()}
+    assert totals == {"Alice": 2, "Bob": 1, "Cyd": 1}
+
+
 async def test_get_or_create_player_does_not_duplicate(client):
     for _ in range(3):
         await client.post(

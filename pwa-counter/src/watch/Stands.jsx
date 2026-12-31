@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
-import { censorName } from '../censor.js';
+import { pseudo } from '../names.js';
 import { reduced } from '../juice.js';
 import Mascot, { mascotFor } from './Mascot.jsx';
 import { HYPE_GOAL } from './useStands.js';
@@ -38,7 +38,7 @@ export default function Stands({ me, fans, chat, gauge, ola, colorOf, moodOf }) 
                 </p>
               )}
               <Mascot id={mascotFor(name, fan.avatar)} scarf={colorOf(fan.side)} mood={said ? 'talk' : moodOf(fan)} />
-              {(name === me || seated.length <= NAMED) && <span className="stands__name">{name === me ? 'Toi' : censorName(name)}</span>}
+              {(name === me || seated.length <= NAMED) && <span className="stands__name">{name === me ? 'Toi' : pseudo(name)}</span>}
             </div>
           );
         })}

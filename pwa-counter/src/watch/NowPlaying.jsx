@@ -1,5 +1,5 @@
 import { forwardRef } from 'react';
-import { censorName } from '../censor.js';
+import { pseudo } from '../names.js';
 import SvgBoard from '../components/SvgBoard.jsx';
 import useTargetSpin from '../components/useTargetSpin.js';
 import { comment } from './commentary.js';
@@ -32,7 +32,7 @@ const NowPlaying = forwardRef(function NowPlaying({ story, flash, darts, matchPo
   const live = readTurn(story, turn);
   // Tant que le joueur n'a rien fait de notable, on reste sur le tour d'avant.
   const told = live.level > 0 || live.facts.length || !story.turns.length ? turn : story.turns.at(-1);
-  const line = comment({ ...told, player: censorName(told.player) }, readTurn(story, told));
+  const line = comment({ ...told, player: pseudo(told.player) }, readTurn(story, told));
   const grouped = story.kind === 'cricket';
   const hits = grouped ? groupHits(turn.hits) : turn.hits.map(h => ({ text: h.label ?? 'raté', n: 1, miss: !h.label }));
 
@@ -51,7 +51,7 @@ const NowPlaying = forwardRef(function NowPlaying({ story, flash, darts, matchPo
       </div>
       <div className="now__text">
         <p className="now__who">
-          {story.finished && !story.winner ? (story.aborted ? 'Pause' : 'Égalité') : censorName(player)}
+          {story.finished && !story.winner ? (story.aborted ? 'Pause' : 'Égalité') : pseudo(player)}
           {!story.finished && form.onFire && <span className="now__fire">EN FEU</span>}
         </p>
         <p className="now__rank">{story.finished ? (story.winner ? 'remporte le match' : story.aborted ? 'personne ne joue depuis un moment' : 'personne ne l’emporte') : `${standing(order, player)}, ${scoreLabel(story, story.scores[player])}`}</p>
@@ -63,12 +63,12 @@ const NowPlaying = forwardRef(function NowPlaying({ story, flash, darts, matchPo
             {!hits.length && <span className="now__wait">prépare son tour</span>}
           </p>
         )}
-        {reply && <p key={reply.key} className="now__reply" style={{ '--side': campColor(story.players, reply.sender_id) }}><b>{censorName(reply.sender_id)}</b> {reply.message}</p>}
+        {reply && <p key={reply.key} className="now__reply" style={{ '--side': campColor(story.players, reply.sender_id) }}><b>{pseudo(reply.sender_id)}</b> {reply.message}</p>}
         {!reply && story.finished && story.winner && <p className="now__line">{plural(roundOf(story), 'tour')}, {plural(form.best ?? 0, unit)} au meilleur</p>}
         {reply || story.finished ? null : matchPoint
           ? <p className="now__point">{matchPoint.label}</p>
           : (told.hits.length > 0 || told.blank) && <p className="now__line">{line}</p>}
-        {!story.finished && <p className="now__next">Ensuite : {censorName(nextPlayer(story))}</p>}
+        {!story.finished && <p className="now__next">Ensuite : {pseudo(nextPlayer(story))}</p>}
       </div>
     </section>
   );

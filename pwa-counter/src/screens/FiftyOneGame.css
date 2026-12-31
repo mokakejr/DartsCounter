@@ -286,7 +286,7 @@
   }
   .f51__row { position: relative; grid-template-columns: 1fr auto; padding: var(--sp-2) var(--sp-4) var(--sp-3); border-radius: var(--r-md); overflow: hidden; }
   .f51__row--active { background: var(--accent-soft); }
-  .f51__row-name { font-size: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .f51__row-name { font-size: 20px; }
   .f51__row-val { font-family: var(--font-display); font-weight: 400; font-size: 38px; line-height: 1; }
   /* La barre devient le pied de la ligne, sur toute sa largeur. */
   .f51__bar-track { position: absolute; left: 0; right: 0; bottom: 0; width: auto; height: 7px; border-radius: 0; }

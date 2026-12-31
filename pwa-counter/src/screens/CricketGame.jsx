@@ -19,7 +19,7 @@ import Tribunes from '../components/Tribunes.jsx';
 import { useLiveMatch } from '../useLiveMatch.js';
 import { clearResume, loadResume, saveResume } from '../resume.js';
 import VictoryOverlay from '../components/VictoryOverlay.jsx';
-import { censorName } from '../censor.js';
+import { pseudo } from '../names.js';
 import CricketBoard from '../components/CricketBoard.jsx';
 import './CricketGame.css';
 
@@ -401,7 +401,7 @@ export default function CricketGame() {
           {ranked.map((r, rank) => (
             <div key={r.name} className={`cg__podium-row${rank === 0 ? ' cg__podium-row--first' : ''}`}>
               <span className="cg__podium-rank">#{rank + 1}</span>
-              <span className="cg__podium-name">{censorName(r.name)}</span>
+              <span className="cg__podium-name">{pseudo(r.name)}</span>
               <span className="cg__podium-pts">{r.pts} pts</span>
             </div>
           ))}
@@ -455,7 +455,7 @@ export default function CricketGame() {
           on regarde les marques adverses tomber en direct. */}
       {remote && !myTurn && (
         <div className="cg__remote-banner">
-          <span className="cg__remote-title">Au tour de {censorName(players[player])}…</span>
+          <span className="cg__remote-title">Au tour de {pseudo(players[player])}…</span>
           <span className="cg__remote-sub">
             {oppLeft ? '⚠️ Déconnecté — il peut revenir avec le même lien' : 'saisie verrouillée'}
           </span>
@@ -494,7 +494,7 @@ export default function CricketGame() {
         {/* Vue boutons : qui lance, puis multiplicateur + numéro */}
         {!isAPK && phase === 'playing' && (
           <div className="cg__input">
-            <p className="cg__turn">{censorName(players[player])} · fléchette {Math.min(dartsUsed + 1, 3)}/3</p>
+            <p className="cg__turn">{pseudo(players[player])} · fléchette {Math.min(dartsUsed + 1, 3)}/3</p>
             <div className="cg__mult-row">
               {[1, 2, 3].map(m => (
                 <button

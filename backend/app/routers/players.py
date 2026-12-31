@@ -77,6 +77,8 @@ async def update_me(
         player = await players_service.update_profile(session, player, payload.model_dump(exclude_unset=True))
     except players_service.NameTakenError:
         raise HTTPException(409, "This name is already taken")
+    except players_service.NameTooLongError:
+        raise HTTPException(422, f"Name is limited to {players_service.MAX_NAME_LENGTH} characters")
     return players_service.player_to_read(player)
 
 

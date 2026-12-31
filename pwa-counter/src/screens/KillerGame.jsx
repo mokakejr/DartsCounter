@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { assignNumbers, initialKillerState, canTarget, playDart, eliminationScores } from '../modes/killer.js';
 import { postGame } from '../postGame.js';
 import ExitConfirmModal from './ExitConfirmModal.jsx';
+import Fit from '../components/Fit.jsx';
 import ElapsedTimer from '../components/ElapsedTimer.jsx';
 import SvgBoard from '../components/SvgBoard.jsx';
 import EmoteSplash from '../components/EmoteSplash.jsx';
@@ -10,7 +11,7 @@ import CrowdButton from '../components/CrowdButton.jsx';
 import CrowdOverlay from '../components/CrowdOverlay.jsx';
 import Tribunes from '../components/Tribunes.jsx';
 import { useLiveMatch } from '../useLiveMatch.js';
-import { censorName } from '../censor.js';
+import { pseudo } from '../names.js';
 import './KillerGame.css';
 
 // L'état Killer complet est petit et JSON-safe : on l'expédie en bloc dans
@@ -189,7 +190,7 @@ export default function KillerGame() {
           {podium.map((name, rank) => (
             <div key={name} className={`kg__podium-row${rank === 0 && !remoteAborted ? ' kg__podium-row--first' : ''}`}>
               <span className="kg__podium-rank">#{rank + 1}</span>
-              <span className="kg__podium-name">{censorName(name)}</span>
+              <span className="kg__podium-name">{pseudo(name)}</span>
             </div>
           ))}
         </div>
@@ -235,7 +236,7 @@ export default function KillerGame() {
       {/* Verrouillage hors tour (13.2) — même overlay que le 51. */}
       {remote && !myTurn && (
         <div className="kg__remote-overlay">
-          <p className="kg__remote-title">Au tour de {censorName(thrower.name)}…</p>
+          <p className="kg__remote-title">Au tour de {pseudo(thrower.name)}…</p>
           <p className="kg__remote-sub">
             {oppLeft
               ? '⚠️ Déconnecté — il peut revenir avec le même lien'
@@ -252,7 +253,7 @@ export default function KillerGame() {
       </div>
 
       <div className="kg__player">
-        <span className="kg__player-name">{censorName(thrower.name)}</span>
+        <Fit className="kg__player-name">{pseudo(thrower.name)}</Fit>
         <span className="kg__player-sub">
           N°{thrower.number} · {thrower.isKiller ? 'Killer 🔪' : 'Pas encore killer'} · dart {game.dartsThisTurn + 1}/3
         </span>
@@ -265,7 +266,7 @@ export default function KillerGame() {
           interactive={false}
           highlightTarget={preys.map(p => p.number)}
           highlightRing={isDoubleOnly ? 'D' : null}
-          labels={Object.fromEntries(preys.map(p => [p.number, censorName(p.name)]))}
+          labels={Object.fromEntries(preys.map(p => [p.number, pseudo(p.name)]))}
         />
       </div>
 
@@ -286,7 +287,7 @@ export default function KillerGame() {
               disabled={!enabled}
               onClick={() => throwDart(i)}
             >
-              <span className="kg__target-name">{censorName(p.name)}{isSelf ? ' (toi)' : ''}</span>
+              <span className="kg__target-name">{pseudo(p.name)}{isSelf ? ' (toi)' : ''}</span>
               <span className="kg__target-num">{isDoubleOnly ? `D${p.number}` : `N°${p.number}`}</span>
             </button>
           );
@@ -305,7 +306,7 @@ export default function KillerGame() {
             key={p.name}
             className={`kg__status-row${p.eliminated ? ' kg__status-row--out' : ''}${i === game.currentPlayer ? ' kg__status-row--active' : ''}`}
           >
-            <span className="kg__status-name">{censorName(p.name)}</span>
+            <Fit className="kg__status-name">{pseudo(p.name)}</Fit>
             <span className="kg__status-num">N°{p.number}</span>
             <span className="kg__status-killer">{p.isKiller && !p.eliminated ? '🔪' : ''}</span>
             <span className="kg__status-lives">{p.eliminated ? 'ÉLIMINÉ' : '♥'.repeat(p.lives)}</span>

@@ -10,6 +10,9 @@ from app.schemas.player import PlayerRead
 from app.services.progression import effective_streak, paris_date
 
 
+MAX_NAME_LENGTH = 12  # tient en entier sur tous les écrans de jeu
+
+
 def image_url(path: str | None) -> str | None:
     return f"{get_settings().public_api_url}/uploads/{path}" if path else None
 
@@ -63,8 +66,13 @@ async def get_or_create_player(
 
 
 async def list_players(session: AsyncSession) -> list[PlayerRead]:
+    """Avec le nombre de parties jouées, amicales comprises : le compteur met les
+    habitués en tête du choix des joueurs (le classement, lui, les ignore)."""
     rows = (await session.execute(select(Player).order_by(Player.name))).scalars().all()
-    return [player_to_read(p) for p in rows]
+    totals = dict(
+        (await session.execute(select(GamePlayer.player_id, func.count()).group_by(GamePlayer.player_id))).all()
+    )
+    return [player_to_read(p).model_copy(update={"games_total": totals.get(p.id, 0)}) for p in rows]
 
 
 async def count_games_played(session: AsyncSession, player_id: uuid.UUID) -> int:
@@ -85,9 +93,22 @@ class NameTakenError(Exception):
     pass
 
 
+class NameTooLongError(Exception):
+    pass
+
+
+def check_name_length(name: str | None) -> None:
+    if name and len(name) > MAX_NAME_LENGTH:
+        raise NameTooLongError(name)
+
+
 async def update_profile(session: AsyncSession, player: Player, updates: dict) -> Player:
     """`updates` should come from `payload.model_dump(exclude_unset=True)` so
     omitted fields are left untouched and an explicit null still clears one."""
+    # Un pseudo plus long, choisi avant la limite, reste valable tant qu'il ne change pas.
+    for field in ("name", "display_name"):
+        if field in updates and updates[field] != getattr(player, field):
+            check_name_length(updates[field])
     if "name" in updates and updates["name"] != player.name:
         clash = (
             await session.execute(select(Player).where(Player.name == updates["name"]))

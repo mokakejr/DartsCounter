@@ -8,6 +8,7 @@ import { BULL, hitLabel } from '../modes/board.js';
 import { postGame } from '../postGame.js';
 import { vibrate } from '../juice.js';
 import ExitConfirmModal from './ExitConfirmModal.jsx';
+import Fit from '../components/Fit.jsx';
 import ElapsedTimer from '../components/ElapsedTimer.jsx';
 import SvgBoard from '../components/SvgBoard.jsx';
 import VictoryOverlay from '../components/VictoryOverlay.jsx';
@@ -17,7 +18,7 @@ import CrowdOverlay from '../components/CrowdOverlay.jsx';
 import Tribunes from '../components/Tribunes.jsx';
 import { useLiveMatch } from '../useLiveMatch.js';
 import { clearResume, loadResume, saveResume } from '../resume.js';
-import { censorName } from '../censor.js';
+import { pseudo } from '../names.js';
 import './FiftyOneGame.css';
 import './X01Game.css';
 
@@ -265,7 +266,7 @@ export default function X01Game() {
             <div key={r.name} className={`f51__podium-row${rank === 0 ? ' f51__podium-row--first' : ''}`}>
               <span className="f51__podium-rank">#{rank + 1}</span>
               <span className="f51__podium-name">
-                {censorName(r.name)}
+                {pseudo(r.name)}
                 <span className="x01__podium-avg">moy. {threeDartAverage(game, r.i)} · {game.darts[r.i]} fl.</span>
               </span>
               <span className="f51__podium-pts">{r.left === 0 ? '✓' : `reste ${r.left}`}</span>
@@ -316,7 +317,7 @@ export default function X01Game() {
 
       {remote && !myTurn && (
         <div className="f51__remote-overlay">
-          <p className="f51__remote-title">Au tour de {censorName(players[player])}…</p>
+          <p className="f51__remote-title">Au tour de {pseudo(players[player])}…</p>
           <p className="f51__remote-sub">
             {oppLeft
               ? '⚠️ Déconnecté — il peut revenir avec le même lien'
@@ -331,7 +332,7 @@ export default function X01Game() {
           const last = game.lastTurn[i];
           return (
             <div key={name} className={`x01__row${i === player ? ' x01__row--active' : ''}`}>
-              <span className="x01__row-name">{censorName(name)}</span>
+              <Fit className="x01__row-name">{pseudo(name)}</Fit>
               <span className="x01__row-meta">
                 moy. {threeDartAverage(game, i)}
                 {last != null && (
@@ -357,8 +358,8 @@ export default function X01Game() {
             : preview.status === 'checkout'
               ? `🎯 CHECKOUT ${remaining} !`
               : turnStarted
-                ? `${censorName(players[player])} · −${preview.scored}`
-                : `${censorName(players[player])} · à toi`}
+                ? `${pseudo(players[player])} · −${preview.scored}`
+                : `${pseudo(players[player])} · à toi`}
         </span>
         {checkout && <span className="x01__checkout">{checkout.join(' · ')}</span>}
       </div>

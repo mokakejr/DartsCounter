@@ -4,26 +4,41 @@ import { pseudo } from '../names.js';
 import Face from './Face.jsx';
 import './RemoteBar.css';
 
+/** L'appel de la ligue, pour se parler en jouant. S'ouvre à côté du jeu. */
+export function CallLink({ url, className, named }) {
+  const name = url.includes('//meet.google.com/') ? 'Rejoindre le Meet' : 'Rejoindre l’appel';
+  return (
+    <a className={className} href={url} target="_blank" rel="noreferrer" aria-label={name}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5.5" width="13.5" height="13" rx="3.5" /><path d="M17.5 10.6 21 8a.6.6 0 0 1 1 .5v7a.6.6 0 0 1-1 .5l-3.5-2.6z" /></svg>
+      {named && name}
+    </a>
+  );
+}
+
 /** À distance : à qui est le tour, et de quoi jouer pour quelqu'un qui ne peut
  *  pas. Une ligne, jamais un écran par-dessus le jeu : on voit les fléchettes
- *  des autres tomber. `asked` : un joueur qu'on vient de toucher (Cricket). */
-export default function RemoteBar({ remote, players, current, isMine, mine, away, asked, note, alone, online, fighters, onCover }) {
+ *  des autres tomber. `asked` : un joueur qu'on vient de toucher (Cricket) ;
+ *  `hint` : ce que le jeu ne peut plus dire ailleurs, sur une tablette couchée. */
+export default function RemoteBar({ remote, players, current, isMine, mine, away, asked, note, alone, online, call, hint, fighters, onCover }) {
   if (!remote) return null;
   const who = asked ?? current;
   const other = !isMine(who);
   const seat = players.indexOf(who);
-  const text = note
-    ?? (alone ? 'Liaison perdue, la partie continue ici'
-      : !online ? 'Connexion perdue, ça revient'
-        : away.includes(who) ? `${pseudo(who)} est hors ligne`
-          : other ? `${pseudo(who)} joue`
-            : `À ${mine.length === 1 && mine[0] === who ? 'toi' : pseudo(who)} de jouer`);
+  const [title, rest] = note
+    ?? (alone ? ['Liaison perdue', 'la partie continue ici']
+      : !online ? ['Connexion perdue', 'ça revient']
+        : away.includes(who) ? [pseudo(who), 'est hors ligne']
+          : other ? [pseudo(who), 'joue']
+            : mine.length === 1 && mine[0] === who ? ['À toi', 'de jouer'] : [pseudo(who), 'à toi de jouer']);
   return (
-    <div className={`rbar${other ? '' : ' rbar--mine'}`} style={{ '--seat': `var(--seat-${(seat % 8) + 1})` }} role="status">
-      <Face fighter={fighters?.[who] ?? FIGHTERS[seat % FIGHTERS.length]} seat={seat} />
-      <Fit className="rbar__text">{text}</Fit>
-            {other && online && !alone && <button onClick={() => onCover(who)}>Jouer à sa place</button>}
-    </div>
+    <>
+      {call && <CallLink className="rcall" url={call} />}
+      <div className={`rbar${other ? '' : ' rbar--mine'}`} style={{ '--seat': `var(--seat-${(seat % 8) + 1})` }} role="status">
+        <Face fighter={fighters?.[who] ?? FIGHTERS[seat % FIGHTERS.length]} seat={seat} />
+        <p><Fit className="rbar__title">{title}</Fit>{rest && <> <small>{rest}{hint && !away.includes(who) && !note && <span>, {hint}</span>}</small></>}</p>
+        {other && online && !alone && <button onClick={() => onCover(who)}>Jouer à sa&nbsp;place</button>}
+      </div>
+    </>
   );
 }
 

@@ -3,15 +3,26 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import Fit from '../../../shared/ui/Fit.jsx';
 import { apiGet } from '../api/client.js';
 import FighterCard from '../components/FighterCard.jsx';
+import PlayerPicker from '../components/PlayerPicker.jsx';
+import { CallLink } from '../components/RemoteBar.jsx';
 import { connectLive } from '../live.js';
 import { gameOf } from '../modes/catalog.js';
 import { MODE_LABEL, MODE_ROUTE } from '../modes/registry.js';
+import { MAX_REMOTE, openRemote } from '../remoteTable.js';
 import { loadResume } from '../resume.js';
 import { rememberGame } from '../setup.js';
 import useSetup from '../useSetup.js';
 import './RemoteLobby.css';
 
 const MINE_KEY = 'dartsMine'; // qui joue d'habitude sur ce téléphone
+const DASHBOARD_URL = import.meta.env.VITE_DASHBOARD_URL || 'http://localhost:5174';
+// Ce qu'est devenu le message au salon de la ligue (voir dispatch_remote_invite).
+const TOLD = {
+  sent: 'Le salon est prévenu, avec le lien.',
+  friendly: 'Partie amicale\u00a0: le salon n’est pas prévenu.',
+  closed: 'Le salon n’est prévenu qu’entre 9 h et 18 h 30.',
+  outsider: 'Un joueur n’est pas dans la ligue\u00a0: le salon n’est pas prévenu.',
+};
 const GONE = 'Cette partie n’existe plus.';
 const lastMine = () => { try { return JSON.parse(localStorage.getItem(MINE_KEY)) ?? []; } catch { return []; } };
 const and = names => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} et ${names.at(-1)}`);
@@ -20,29 +31,39 @@ const and = names => (names.length < 2 ? names.join('') : `${names.slice(0, -1).
  * La salle d'attente d'une partie à distance. Sur chaque téléphone, on touche
  * ceux qui y jouent ; la partie commence toute seule quand tout le monde est là.
  * On y repasse aussi pour revenir dans une partie en cours : si ce téléphone y
- * avait déjà ses joueurs, on ne fait que traverser.
+ * avait déjà ses joueurs, on ne fait que traverser. Le lien vaut pour toute la
+ * soirée : d'une partie à l'autre, il mène à celle du moment.
  */
 export default function RemoteLobby() {
   const { matchId } = useParams();
+  return <Lobby key={matchId} matchId={matchId} />; // de l'une à la suivante, on repart de zéro
+}
+
+function Lobby({ matchId }) {
   const { state } = useLocation();
   const navigate = useNavigate();
-  const { label, fighter } = useSetup();
+  const { names, add, label, fighter } = useSetup();
   const [match, setMatch] = useState(null);
   const [picked, setPicked] = useState(null);
-  const [mine, setMine] = useState([]);
+  const [mine, setMine] = useState(state?.mine ?? []);
   const [here, setHere] = useState([]);
+  const [call, setCall] = useState(null); // l'appel de la ligue : { url }, vide si elle n'en a pas réglé
+  const [told, setTold] = useState(null);
   const [error, setError] = useState(null);
   const [copied, setCopied] = useState(false);
+  const [team, setTeam] = useState(null); // les joueurs, pendant qu'on en ajoute ou en retire
   const conn = useRef(null);
   const latest = useRef(null);
   latest.current = { match, fighter, mine };
 
   useEffect(() => {
     apiGet(`/live/matches/${matchId}`).then(m => {
+      // Le lien d'une partie passée mène à celle du moment.
+      if (m.next) { navigate(`/lobby/${m.next}`, { replace: true, state }); return; }
       setHere(m.seated);
       setMatch(m);
     }).catch(() => setError(GONE));
-  }, [matchId]);
+  }, [matchId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const enter = useCallback((seats, startedAt) => {
     const { match: m, fighter: look } = latest.current;
@@ -80,7 +101,11 @@ export default function RemoteLobby() {
           seats = e.mine;
           setMine(e.mine);
           setHere(e.here);
+          if (e.call) setCall(e.call);
+          if (e.told) setTold(e.told);
         }
+        // La table passe à une autre partie : on suit.
+        if (e.event === 'NEXT') navigate(`/lobby/${e.match_id}`, { replace: true, state: { ...state, mine: seats } });
         if (started && seats.length) enter(seats, started);
       },
     });
@@ -118,6 +143,16 @@ export default function RemoteLobby() {
     setPicked(mine);
     conn.current.send({ event: 'SEATS', names: [] });
   }
+  // Un joueur de plus ou de moins : la partie est refaite, tout le monde suit
+  // (NEXT) et le lien déjà envoyé reste le bon.
+  async function regroup() {
+    const same = team.length === players.length && team.every((n, i) => n === players[i]);
+    if (!same && team.length > 1) {
+      const { mode, variant, lives, isCasual } = options;
+      setError(await openRemote({ mode, variant, lives, isCasual, players: team, follows: matchId }) ? null : 'Pas de réseau');
+    }
+    setTeam(null);
+  }
   async function share() {
     const url = `${window.location.origin}/lobby/${matchId}`;
     try {
@@ -137,14 +172,15 @@ export default function RemoteLobby() {
   return (
     <main className="lobby" data-game={game.id}>
       <header>
-        <button className="lobby__back" aria-label="Retour" onClick={() => navigate('/')}>←</button>
+        <button className="lobby__back" aria-label="Retour" onClick={() => navigate('/', { state: { again: { follows: matchId, mine } } })}>←</button>
         <p>{MODE_LABEL[options.mode]} à distance</p>
         <h1>{!free.length ? 'Complet' : !seated ? 'Qui joue ici ?' : waiting.length > 1 ? `Il en manque ${waiting.length}` : <Fit>{`On attend ${label(waiting[0] ?? '')}`}</Fit>}</h1>
         <p>
-          {!free.length ? 'Tout le monde a déjà sa place dans cette partie.'
+          {!free.length ? 'Tout le monde a déjà sa place. Garde cette page ouverte pour entrer dans la prochaine partie.'
             : !seated ? 'Touche ceux qui jouent sur cet écran. Les autres rejoignent avec le lien.'
               : 'La partie commence toute seule dès que tout le monde est là.'}
         </p>
+        {seated && TOLD[told] && <p>{TOLD[told]}</p>}
       </header>
 
       <ul className={`lobby__cards${players.length > 4 ? ' lobby__cards--many' : ''}`}>
@@ -169,6 +205,12 @@ export default function RemoteLobby() {
       </ul>
 
       <div className="lobby__last">
+        {free.length > 0 && (
+          <p className="lobby__links">
+            {seated && <button className="lobby__change" onClick={change}>Changer qui joue ici</button>}
+            <button className="lobby__change" onClick={() => setTeam(players)}>Ajouter ou retirer un joueur</button>
+          </p>
+        )}
         {!free.length ? (
           <button className="u-go" onClick={() => navigate(`/watch/${matchId}`)}>Regarder la partie</button>
         ) : !seated ? (
@@ -177,11 +219,24 @@ export default function RemoteLobby() {
           </button>
         ) : (
           <>
-            <button className="lobby__change" onClick={change}>Changer qui joue ici</button>
+            {call && !call.url && <a className="lobby__change" href={`${DASHBOARD_URL}/#/ligues`} target="_blank" rel="noreferrer">Pas de Meet&nbsp;: à ajouter dans Ligues, Annonces</a>}
+            {call?.url && <CallLink className="u-go lobby__call" url={call.url} named />}
             <button className="u-go" onClick={share}>{copied ? 'Lien copié' : 'Envoyer le lien'}</button>
           </>
         )}
       </div>
+
+      {team && (
+        <PlayerPicker
+          players={team}
+          names={[...new Set([...names, ...players])]}
+          label={label}
+          fighter={fighter}
+          onChange={list => list.length <= MAX_REMOTE && setTeam(list)}
+          onAdd={add}
+          onClose={regroup}
+        />
+      )}
     </main>
   );
 }

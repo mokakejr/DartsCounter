@@ -11,6 +11,7 @@ import ElapsedTimer from '../components/ElapsedTimer.jsx';
 import SvgBoard from '../components/SvgBoard.jsx';
 import VictoryOverlay from '../components/VictoryOverlay.jsx';
 import EmoteSplash from '../components/EmoteSplash.jsx';
+import Lives from '../components/Lives.jsx';
 import RemoteBar from '../components/RemoteBar.jsx';
 import CrowdButton from '../components/CrowdButton.jsx';
 import CrowdOverlay from '../components/CrowdOverlay.jsx';
@@ -18,7 +19,7 @@ import Tribunes from '../components/Tribunes.jsx';
 import { PapelPicado } from '../../../shared/ui/MuertosDecor.jsx';
 import useTargetSpin from '../components/useTargetSpin.js';
 import { clearResume, loadResume, saveResume } from '../resume.js';
-import { bigHit, smallHit } from '../juice.js';
+import { bigHit, loadSample, playSample, smallHit } from '../juice.js';
 import { pseudo } from '../names.js';
 import { useAutoPass, useTable } from '../useTable.js';
 import './ShanghaiGame.css';
@@ -36,9 +37,7 @@ const BULL_ZONES = [
   { zone: 2, label: 'D-BULL' },
 ];
 
-function playElimination() {
-  new Audio('/sounds/mexicain-ciao.wav').play().catch(() => {});
-}
+const CIAO = '/sounds/mexicain-ciao.wav';
 
 // L'état complet part dans le detail à chaque tour (comme Killer) : l'écran
 // adverse et le resync STATE l'appliquent tel quel. `target` sert aux gradins.
@@ -91,7 +90,7 @@ export default function MexicainGame() {
   const startedAt = useRef(state?.startedAt ?? Date.now());
 
   const table = { game, darts, phase };
-  const { emit, emote, chatMessage, crowd, myTurn, leave, again, voices, bar } = useTable(state, {
+  const { emit, emote, chatMessage, crowd, myTurn, leave, regroup, again, voices, bar } = useTable(state, {
     players,
     current: game.players[currentPlayerIndex(game)]?.name,
     table,
@@ -121,9 +120,10 @@ export default function MexicainGame() {
   // Fin de manche (chez moi ou chez l'adversaire à distance) : récap, et le
   // son « CIAO ! » (mariachi triste) à chaque élimination — pas au rechargement de la page.
   const roundsSeen = useRef(game.rounds.length);
+  useEffect(() => { loadSample(CIAO); }, []); // chargé d'avance : il part avec l'écran
   useEffect(() => {
     if (game.rounds.length > roundsSeen.current) {
-      if (game.lastRound?.eliminated.length) playElimination();
+      if (game.lastRound?.eliminated.length) playSample(CIAO);
     }
     roundsSeen.current = game.rounds.length;
   }, [game.rounds.length]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -266,7 +266,7 @@ export default function MexicainGame() {
             <div key={r.names.join('|')} className={`sg__podium-row${r.rank === 1 ? ' sg__podium-row--first' : ''}`}>
               <span className="sg__podium-rank">#{r.rank}</span>
               <span className="sg__podium-name">{r.names.map(pseudo).join(' · ')}</span>
-              <span className="sg__podium-pts">{r.rank === 1 ? '♥'.repeat(game.players.find(p => p.name === r.names[0])?.lives ?? 0) : '☠️'}</span>
+              <span className="sg__podium-pts"><Lives left={game.players.find(p => p.name === r.names[0])?.lives ?? 0} /></span>
             </div>
           ))}
         </div>
@@ -279,8 +279,8 @@ export default function MexicainGame() {
           >
             REJOUER
           </button>
-          <button className="sg__btn sg__btn--primary" onClick={() => navigate('/')}>
-            ACCUEIL
+          <button className="sg__btn sg__btn--primary" onClick={() => navigate('/', { state: { again } })}>
+            {again ? 'AUTRE JEU' : 'ACCUEIL'}
           </button>
         </div>
       </div>
@@ -294,6 +294,7 @@ export default function MexicainGame() {
       <ExitConfirmModal
         open={showExit}
         remote={remote}
+        onRegroup={regroup}
         onConfirm={leave}
         onCancel={() => setShowExit(false)}
       />
@@ -308,9 +309,9 @@ export default function MexicainGame() {
           {last.replay ? (
             <p className="mex__recap-title">Égalité générale<br />manche rejouée !</p>
           ) : last.eliminated.length ? (
-            <p className="mex__recap-title">☠️ {last.eliminated.map(pseudo).join(' et ')} {last.eliminated.length > 1 ? 'sont éliminés' : 'est éliminé'} !</p>
+            <p className="mex__recap-title">Ciao {last.eliminated.map(pseudo).join(' et ')}&nbsp;!</p>
           ) : (
-            <p className="mex__recap-title">💔 {last.losers.map(pseudo).join(' et ')} perd{last.losers.length > 1 ? 'ent' : ''} une vie</p>
+            <p className="mex__recap-title">{last.losers.map(pseudo).join(' et ')} perd{last.losers.length > 1 ? 'ent' : ''} une vie</p>
           )}
           <div className="mex__recap-rows">
             {Object.entries(last.scores)
@@ -322,9 +323,7 @@ export default function MexicainGame() {
                   <div key={name} className={`mex__recap-row${lost ? ' mex__recap-row--lost' : ''}`}>
                     <span className="mex__recap-name">{pseudo(name)}</span>
                     <span className="mex__recap-pts">{pts} pts</span>
-                    <span className="mex__recap-lives">
-                      {p?.eliminated ? '☠️' : '♥'.repeat(p?.lives ?? 0)}{lost && !p?.eliminated ? ' 💔' : ''}
-                    </span>
+                    <Lives className="mex__recap-lives" left={p?.lives ?? 0} max={MEX_LIVES} />
                   </div>
                 );
               })}
@@ -342,7 +341,7 @@ export default function MexicainGame() {
           MANCHE <span className="sg__round-num">{game.rounds.length + 1}</span>
         </div>
         <ElapsedTimer startedAt={startedAt.current} />
-        <RemoteBar {...bar} />
+        <RemoteBar {...bar} hint={toBeat != null && `à battre : ${toBeat}`} />
       </div>
       <PapelPicado className="mex__papel" />
 
@@ -391,15 +390,12 @@ export default function MexicainGame() {
           return (
             <div
               key={p.name}
-              className={`mex__row${active ? ' mex__row--active' : ''}${p.eliminated ? ' mex__row--out' : ''}`}
+              className={`mex__row${active ? ' mex__row--active' : ''}${p.eliminated ? ' mex__row--out' : !active && pts != null && pts === toBeat ? ' mex__row--beat' : ''}`}
               aria-current={active || undefined}
             >
-              <Fit className="mex__row-name">
-                {pseudo(p.name)}
-                {!active && pts != null && pts === toBeat && <small>à battre</small>}
-              </Fit>
-              <span className="mex__row-lives">{p.eliminated ? '☠️' : `${'♥'.repeat(p.lives)}${'♡'.repeat(MEX_LIVES - p.lives)}`}</span>
-              <span className="mex__row-pts">{p.eliminated ? '' : pts == null ? '…' : pts}</span>
+              <Fit className="mex__row-name">{pseudo(p.name)}</Fit>
+              <Lives className="mex__row-lives" left={p.lives} max={MEX_LIVES} />
+              <span className="mex__row-pts">{p.eliminated ? '' : pts}</span>
             </div>
           );
         })}

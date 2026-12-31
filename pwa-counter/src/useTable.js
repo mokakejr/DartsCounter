@@ -35,6 +35,7 @@ export function useTable(nav, { players, current, table, history, finished, load
   const [online, setOnline] = useState(true);
   const [alone, setAlone] = useState(false); // le serveur ne connaît plus la partie
   const [note, setNote] = useState(null);
+  const [call, setCall] = useState(null); // le lien d'appel de la ligue
 
   const ids = useRef([null]); // les tables par lesquelles on est passé, la dernière est l'actuelle
   const synced = useRef(JSON.stringify([table, 0]));
@@ -61,6 +62,7 @@ export function useTable(nav, { players, current, table, history, finished, load
       const now = latest.current;
       if (e.event === 'SEATS') {
         setMine(e.mine);
+        if (e.call) setCall(e.call.url);
         setHere(e.here);
         // Celui qui revient reprend sa place.
         setCovering(list => list.filter(n => here.includes(n) || !e.here.includes(n)));
@@ -76,7 +78,7 @@ export function useTable(nav, { players, current, table, history, finished, load
         if (e.base !== ids.current.at(-1)) emit({ event: 'TABLE' }); // il nous en manque : on redemande tout
         else receive(e.id, e.state, e.depth > now.history.length ? [...now.history, now.table] : now.history.slice(0, e.depth));
       } else if (e.event === 'MOMENT' && e.kind === 'undo' && !mine.includes(e.by?.[0])) {
-        setNote(e.by?.length === 1 ? `${pseudo(e.by[0])} a annulé` : 'Coup annulé');
+        setNote(e.by?.length === 1 ? [pseudo(e.by[0]), 'a annulé'] : ['Coup annulé']);
       } else if (e.event === 'NEXT') {
         navigate(`/lobby/${e.match_id}`, { state: { mine } });
       }
@@ -138,6 +140,12 @@ export function useTable(nav, { players, current, table, history, finished, load
     navigate('/');
   }
 
+  /** À distance : un joueur de plus ou de moins, un autre jeu. Le lien reste le même. */
+  function regroup() {
+    navigate('/setup', { state: { mode: nav.mode, again } });
+  }
+
+  const again = remote ? { follows: liveId, mine } : undefined; // la suivante, avec les mêmes téléphones
   return {
     ...live,
     emit: useCallback(event => emit(event.kind === 'undo' ? { ...event, by: mine } : event), [emit, mine]),
@@ -145,10 +153,11 @@ export function useTable(nav, { players, current, table, history, finished, load
     isMine,
     myTurn,
     leave,
-    again: remote ? { follows: liveId, mine } : undefined, // la suivante, avec les mêmes téléphones
+    regroup,
+    again,
     voices: remote ? mine : players, // qui peut répondre aux gradins depuis cet écran
     bar: {
-      remote, players, current, isMine, note, alone, online, mine,
+      remote, players, current, isMine, note, alone, online, mine, call,
       fighters: nav?.fighters,
       away: players.filter(n => !here.includes(n) && !isMine(n)),
       onCover: name => setCovering(list => [...list, name]),

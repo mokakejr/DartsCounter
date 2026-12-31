@@ -13,6 +13,7 @@ from fastapi import APIRouter, HTTPException, Query, WebSocket, WebSocketDisconn
 from pydantic import BaseModel, Field
 
 from app.services import live
+from app.services.leagues import call_of
 from app.services.notifications import dispatch_game_started, dispatch_remote_invite
 
 logger = logging.getLogger(__name__)
@@ -28,13 +29,16 @@ class LiveMatchCreate(BaseModel):
     # Réglages opaques posés par le créateur (mode front, cibles Shanghai,
     # numéros Killer, vies, isCasual…) — le rejoignant les lit via GET.
     options: dict | None = None
-    # La partie à distance qu'on vient de finir : les téléphones restés dessus
-    # suivent dans la nouvelle, sans nouveau lien à envoyer.
+    # La partie à distance d'avant : tout le monde suit dans la nouvelle, et le
+    # lien déjà envoyé y mène.
     follows: str | None = None
 
 
 @router.post("/live/matches", status_code=201)
 async def create_live_match(payload: LiveMatchCreate) -> dict:
+    previous = live.get_match(payload.follows or "") if payload.remote else None
+    if previous and not (launched := live.current(previous)).finished and launched is not previous:
+        return live.to_dict(launched)  # un autre téléphone vient de choisir la suite
     match = live.create_match(
         payload.mode, payload.players, payload.remote, payload.variant, payload.options
     )
@@ -42,10 +46,27 @@ async def create_live_match(payload: LiveMatchCreate) -> dict:
     # attend que tout le monde soit là et sera annoncée au MATCH_STARTED.
     if match.started:
         asyncio.create_task(dispatch_game_started(match))
-    elif previous := live.get_match(payload.follows or ""):
-        match.invited = True  # ils sont déjà tous là
-        await live.broadcast(previous, {"event": "NEXT", "match_id": match.id}, to_spectators=False)
+    else:
+        previous = previous or live.waiting_like(match)
+        if previous:
+            live.follow(previous, match)
+            await live.broadcast(previous, {"event": "NEXT", "match_id": match.id})
+        # Une table déjà annoncée ne se réannonce pas, même si le jeu ou les
+        # joueurs changent : le lien du salon mène toujours à la bonne partie.
+        if previous and previous.told == "sent":
+            match.told = "sent"
+        asyncio.create_task(_invite(match))
     return live.to_dict(match)
+
+
+async def _invite(match) -> None:
+    """Le lien d'appel pour les joueurs, et le message au salon."""
+    match.call = await call_of(match.players)
+    if match.call:
+        await live.tell_seats(match)
+    if match.told is None:
+        match.told = await dispatch_remote_invite(match)
+        await live.tell_seats(match)
 
 
 @router.get("/live/matches")
@@ -91,6 +112,11 @@ async def live_room(
     name = names[0] if names else "anonyme"
 
     await websocket.accept()
+    if role == live.ROLE_PLAYER and match.next_id:
+        # Un téléphone en veille quand les autres ont enchaîné : il les rejoint.
+        await websocket.send_json({"event": "NEXT", "match_id": match.next_id})
+        await websocket.close()
+        return
     if role == live.ROLE_PLAYER:
         live.take_seats(match, websocket, names, force=True)
     else:
@@ -258,9 +284,6 @@ async def _seats_changed(match) -> None:
             match, {"event": "MATCH_STARTED", "match_id": match.id, "started_at": match.started_at}
         )
         asyncio.create_task(dispatch_game_started(match))
-    elif match.seated and not match.started and not match.invited:
-        match.invited = True
-        asyncio.create_task(dispatch_remote_invite(match))
 
 
 async def _broadcast_fan(match, name: str) -> None:

@@ -42,6 +42,7 @@ MAX_FANS = 200
 MATCH_TTL_SECONDS = 2 * 3600  # idle matches (suppression définitive)
 STALE_AFTER_SECONDS = 15 * 60  # sans activité de JEU -> clôturé (réversible)
 FINISHED_TTL_SECONDS = 3600  # keep the chat readable for the Vestiaire (14.3)
+REMOTE_TTL_SECONDS = 12 * 3600  # à distance, le lien vaut pour toute la soirée
 
 
 @dataclass
@@ -91,10 +92,15 @@ class LiveMatch:
     # Un téléphone tient une ou plusieurs places (aucune : il choisit encore).
     phones: dict[WebSocket, set[str]] = field(default_factory=dict)
     spectator_sockets: set = field(default_factory=set)
+    # À distance : l'appel de la ligue ({"url": None} si elle n'en a pas réglé), et
+    # ce qu'est devenu le message au salon. Seuls les joueurs assis les reçoivent.
+    call: dict | None = None
+    told: str | None = None
+    # À distance, la partie du moment quand la tablée a enchaîné (voir follow).
+    next_id: str | None = None
     # À distance, la table telle que tous les téléphones l'affichent : l'état du
     # jeu à chaque étape, le dernier étant l'état présent. Le serveur ne le lit
     # pas ; il garantit seulement que tout le monde a le même (voir lay_table).
-    invited: bool = False  # l'invitation est partie dans le salon
     steps: list[Any] = field(default_factory=list)
     table_id: str | None = None
 
@@ -131,6 +137,31 @@ def create_match(
     return match
 
 
+def follow(old: LiveMatch, match: LiveMatch) -> None:
+    """La même tablée enchaîne : `match` suit `old`. Un lien vaut pour toute la
+    soirée, donc toutes les parties d'avant mènent désormais à celle-ci."""
+    for m in MATCHES.values():
+        if m is old or m.next_id == old.id:
+            m.next_id = match.id
+    if not old.finished:  # refaite avant d'avoir commencé
+        old.finished = old.aborted = True
+
+
+def waiting_like(match: LiveMatch) -> LiveMatch | None:
+    """La partie à distance que celle-ci remplace : les mêmes joueurs, et pas
+    encore commencée (mauvais réglage, on relance)."""
+    same = (
+        m for m in list_matches()
+        if m is not match and m.remote and not m.started and set(m.players) == set(match.players)
+    )  # fmt: skip
+    return next(same, None)
+
+
+def current(match: LiveMatch) -> LiveMatch:
+    """La partie du moment pour cette tablée."""
+    return MATCHES.get(match.next_id or "", match)
+
+
 def get_match(match_id: str) -> LiveMatch | None:
     return MATCHES.get(match_id)
 
@@ -160,12 +191,12 @@ async def close_stale_matches() -> list[LiveMatch]:
 
 def purge_expired() -> int:
     now = time.time()
-    stale = [
-        mid
-        for mid, m in MATCHES.items()
-        if (m.finished and now - m.last_activity > FINISHED_TTL_SECONDS)
-        or now - m.last_activity > MATCH_TTL_SECONDS
-    ]
+
+    def expired(m: LiveMatch) -> bool:
+        ttl = REMOTE_TTL_SECONDS if m.remote else FINISHED_TTL_SECONDS if m.finished else MATCH_TTL_SECONDS
+        return now - m.last_activity > ttl
+
+    stale = [mid for mid, m in MATCHES.items() if expired(current(m))]
     for mid in stale:
         MATCHES.pop(mid, None)
     return len(stale)
@@ -192,6 +223,7 @@ def to_dict(match: LiveMatch, include_chat: bool = False) -> dict[str, Any]:
         "created_at": match.created_at,
         "started_at": match.started_at,
         "game_id": match.game_id,
+        "next": match.next_id,
     }
     if include_chat:
         data["chat"] = list(match.chat)
@@ -372,4 +404,5 @@ async def tell_seats(match: LiveMatch) -> None:
     """Chaque téléphone apprend quelles places il tient, et qui est là."""
     here = sorted(match.seated)
     for phone, seats in list(match.phones.items()):
-        await _send(phone, {"event": "SEATS", "match_id": match.id, "mine": sorted(seats), "here": here})
+        seen = {"call": match.call, "told": match.told} if seats else {}
+        await _send(phone, {"event": "SEATS", "match_id": match.id, "mine": sorted(seats), "here": here, **seen})

@@ -132,7 +132,7 @@ export default function CricketGame() {
   // de noter à sa place.
   const [asked, setAsked] = useState(null);
   const table = { game, dartsUsed, phase };
-  const { emit, emote, chatMessage, crowd, isMine, myTurn, leave, again, voices, bar } = useTable(state, {
+  const { emit, emote, chatMessage, crowd, isMine, myTurn, leave, regroup, again, voices, bar } = useTable(state, {
     players,
     current: players[game.currentPlayer],
     table,
@@ -357,7 +357,7 @@ export default function CricketGame() {
             onClick={() => navigate('/setup', { state: { mode: isSC ? 'superCricket' : 'cricket', variant, again } })}>
             REJOUER
           </button>
-          <button className="cg__btn cg__btn--primary" onClick={() => navigate('/')}>ACCUEIL</button>
+          <button className="cg__btn cg__btn--primary" onClick={() => navigate('/', { state: { again } })}>{again ? 'AUTRE JEU' : 'ACCUEIL'}</button>
         </div>
       </div>
     );
@@ -368,6 +368,7 @@ export default function CricketGame() {
       <ExitConfirmModal
         open={showExit}
         remote={remote}
+        onRegroup={regroup}
         onConfirm={leave}
         onCancel={() => setShowExit(false)}
       />

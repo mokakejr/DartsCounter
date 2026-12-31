@@ -39,6 +39,7 @@
 }
 
 .ecm__btn {
+  min-height: var(--tap-min);
   padding: 8px 16px;
   border: none;
   border-radius: 8px;
@@ -49,6 +50,7 @@
   cursor: pointer;
 }
 
+.ecm__btn--other { margin-top: 8px; background: var(--surface-2); color: var(--text); }
 .ecm__btn--cancel { color: #888888; }
 .ecm__btn--cancel:hover { color: #B6B6BB; }
 .ecm__btn--confirm { color: #E57373; }

@@ -1,5 +1,5 @@
-.lobby { --card-h: clamp(128px, calc((100svh - 436px) / 2), 206px); --name: 36px; --tick: 34px; min-height: 100svh; display: flex; flex-direction: column; gap: var(--sp-4); padding: calc(var(--sp-3) + env(safe-area-inset-top)) var(--sp-4) calc(var(--sp-4) + env(safe-area-inset-bottom)); }
-.lobby header { display: grid; gap: var(--sp-1); }
+.lobby { --card-h: clamp(128px, calc((100svh - 458px) / 2), 206px); --name: 36px; --tick: 34px; min-height: 100svh; display: flex; flex-direction: column; gap: var(--sp-4); padding: calc(var(--sp-3) + env(safe-area-inset-top)) var(--sp-4) calc(var(--sp-4) + env(safe-area-inset-bottom)); }
+.lobby header { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-1); }
 .lobby header p { max-width: 34em; font-size: var(--fs-md); line-height: 1.4; color: var(--u-soft); }
 .lobby h1 { font: 400 46px/1.02 var(--font-display); text-transform: uppercase; overflow-wrap: anywhere; }
 .lobby__back { justify-self: start; width: var(--tap-min); height: var(--tap-min); margin-left: -6px; border: none; border-radius: 50%; background: none; color: inherit; font-size: 22px; cursor: pointer; }
@@ -12,6 +12,14 @@
 .lobby__away { opacity: 0.55; }
 
 .lobby__last { display: grid; gap: var(--sp-2); margin-top: auto; }
+/* Le Meet et le lien côte à côte. */
+.lobby__last:has(.lobby__call) { grid-template-columns: 1fr 1fr; }
+.lobby__last:has(.lobby__call) :is(.lobby__links, a.lobby__change) { grid-column: 1 / -1; }
+.lobby__links { display: flex; justify-content: center; gap: 0 var(--sp-4); }
+.lobby__last:has(.lobby__call) .u-go { padding: 0 6px; font-size: 18px; }
+.lobby .lobby__call { display: flex; align-items: center; justify-content: center; gap: 8px; background: var(--surface-2); color: var(--text); text-decoration: none; }
+.lobby__call svg { flex: none; width: 24px; fill: currentColor; }
+a.lobby__change { display: grid; place-items: center; text-align: center; }
 .lobby__change { min-height: var(--tap-min); border: none; background: none; color: var(--u-soft); font: 600 var(--fs-md)/1.2 var(--font-body); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 
 @media (min-width: 768px) and (min-height: 600px) {
@@ -22,4 +30,10 @@
   .lobby__cards--many { --card-h: clamp(180px, calc((100svh - 500px) / 2), 236px); --name: 38px; --tick: 38px; }
   .lobby__cards small { font-size: var(--fs-md); }
   .lobby__last { width: 100%; max-width: 560px; margin-inline: auto; }
+  .lobby__last:has(.lobby__call) .u-go { font-size: 24px; }
+}
+/* iPad couché : tout le monde sur un rang. */
+@media (min-width: 1024px) and (min-height: 600px) and (orientation: landscape) {
+  .lobby { --card-h: clamp(180px, calc(100svh - 470px), 300px); }
+  .lobby__cards--many { --card-h: clamp(180px, calc(100svh - 470px), 300px); --name: 28px; --tick: 30px; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-columns: none; }
 }

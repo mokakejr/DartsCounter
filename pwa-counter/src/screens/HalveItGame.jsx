@@ -44,7 +44,7 @@ export default function HalveItGame() {
   const startedAt = useRef(state?.startedAt ?? Date.now());
 
   const table = { game, phase };
-  const { emit, emote, chatMessage, crowd, myTurn, leave, again, voices, bar } = useTable(state, {
+  const { emit, emote, chatMessage, crowd, myTurn, leave, regroup, again, voices, bar } = useTable(state, {
     players,
     current: players[game.currentPlayer],
     table,
@@ -156,8 +156,8 @@ export default function HalveItGame() {
           >
             REJOUER
           </button>
-          <button className="hi__btn hi__btn--primary" onClick={() => navigate('/')}>
-            ACCUEIL
+          <button className="hi__btn hi__btn--primary" onClick={() => navigate('/', { state: { again } })}>
+            {again ? 'AUTRE JEU' : 'ACCUEIL'}
           </button>
         </div>
       </div>
@@ -169,6 +169,7 @@ export default function HalveItGame() {
       <ExitConfirmModal
         open={showExit}
         remote={remote}
+        onRegroup={regroup}
         onConfirm={leave}
         onCancel={() => setShowExit(false)}
       />

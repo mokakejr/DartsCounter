@@ -86,7 +86,7 @@ export default function ShanghaiGame() {
   }
 
   const table = { game, darts };
-  const { emit, emote, chatMessage, crowd, myTurn, leave, again, voices, bar } = useTable(state, {
+  const { emit, emote, chatMessage, crowd, myTurn, leave, regroup, again, voices, bar } = useTable(state, {
     players,
     current: players[game.currentPlayer],
     table,
@@ -275,8 +275,8 @@ export default function ShanghaiGame() {
           >
             REJOUER
           </button>
-          <button className="sg__btn sg__btn--primary" onClick={() => navigate('/')}>
-            ACCUEIL
+          <button className="sg__btn sg__btn--primary" onClick={() => navigate('/', { state: { again } })}>
+            {again ? 'AUTRE JEU' : 'ACCUEIL'}
           </button>
         </div>
       </div>
@@ -288,6 +288,7 @@ export default function ShanghaiGame() {
       <ExitConfirmModal
         open={showExit}
         remote={remote}
+        onRegroup={regroup}
         onConfirm={leave}
         onCancel={() => setShowExit(false)}
       />

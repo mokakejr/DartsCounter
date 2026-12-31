@@ -100,7 +100,7 @@
 .kg__status-row--out { opacity: 0.4; }
 .kg__status-name { font-weight: 600; }
 .kg__status-num { color: var(--muted); font-variant-numeric: tabular-nums; }
-.kg__status-lives { color: var(--win); font-variant-numeric: tabular-nums; }
+.kg__status-lives .lives { color: var(--win); }
 .kg__status-row--out .kg__status-lives { color: var(--muted); letter-spacing: 0.06em; }
 
 /* ── Finished screen ────────────────────────────────── */
@@ -168,7 +168,7 @@
   .kg__targets { grid-area: targets; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: var(--sp-3); margin: 0; }
   .kg__target { min-height: 72px; border-radius: var(--r-lg); }
   .kg__target--miss { font-size: var(--fs-lg); }
-  .kg__target-name { font-size: 20px; text-align: left; }
+  .kg__target-name { min-width: 0; font-size: 20px; text-align: left; overflow-wrap: anywhere; }
   .kg__target-num { font-family: var(--font-display); font-size: 34px; line-height: 1; color: var(--accent); }
   .kg__status { grid-area: status; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--sp-2); margin: 0; }
   .kg__status-row { padding: var(--sp-2) var(--sp-4); font-size: var(--fs-lg); border-radius: var(--r-md); }
@@ -201,7 +201,7 @@
   .kg__player-name { font-size: 36px; }
   .kg__player-sub { font-size: var(--fs-lg); }
   .kg__target { gap: var(--sp-2); }
-  .kg__target-name { font-size: max(15px, calc(30px - var(--players) * 2.4px)); min-width: 0; overflow-wrap: anywhere; }
+  .kg__target-name { font-size: max(15px, calc(30px - var(--players) * 2.4px)); }
   .kg__target-num { font-size: 28px; }
   .kg__status { display: flex; gap: var(--sp-1); min-height: 0; overflow-y: auto; }
   .kg__status-row {
@@ -211,4 +211,18 @@
     padding-bottom: var(--row-pad);
   }
   .kg__status-row:first-child { margin-top: auto; }
+}
+
+/* Tablette couchée dans Safari : la barre d'adresse prend sa part de hauteur. */
+@media (min-width: 1024px) and (min-height: 600px) and (max-height: 779px) and (orientation: landscape) {
+  .kg__target { min-height: var(--tap-min); }
+  .kg:has(.kg__status > :nth-child(7)):not(.kg--finished) { row-gap: 6px; }
+  .kg__targets:has(> :nth-child(8)) { gap: 4px; }
+  .kg__targets:has(> :nth-child(8)) ~ .kg__undo { height: var(--tap-min); }
+  .kg__status-row { --row-pad: clamp(2px, calc(10px - var(--players) * 2px), 12px); }
+  /* Le numéro de chacun est déjà au-dessus, sur les boutons. */
+  .kg__status:has(> :nth-child(5)) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-content: end; }
+  .kg__status:has(> :nth-child(5)) .kg__status-row { margin: 0; padding: 4px var(--sp-3); }
+  .kg__status:has(> :nth-child(5)) .kg__status-num { display: none; }
+  .kg__status:has(> :nth-child(5)) .kg__status-lives { font-size: var(--fs-md); }
 }

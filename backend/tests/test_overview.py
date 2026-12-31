@@ -165,3 +165,40 @@ async def test_overview_and_profile_give_the_trophy_level(client):
     assert by["Bob"]["xp"] == 30
     assert (await client.get("/players/Alice/profile")).json()["level"] == by["Alice"]
     assert (await client.get("/players/Dan/profile")).json()["level"]["lv"] == 1  # jamais joué
+
+
+async def test_league_page_only_counts_the_season(client):
+    """Victoires, forme, record et duel : ceux du mois, entre membres. Le total est sur le profil."""
+    from datetime import date
+
+    from app.core.db import async_session
+    from app.models import Season
+
+    alice = await _signup(client, "Alice")
+    league = await _create_league(client, alice)
+    params, members = {"league_id": league["id"]}, f"/leagues/{league['id']}/members"
+    await _signup(client, "Bob")
+    await client.post(members, json={"name": "Bob"}, headers=alice)
+
+    async def play(month, day, winner, *losers):
+        await _play(client, 1, winner, *losers, date=f"2026-{month:02d}-{day:02d}T10:00:00Z")
+
+    for day in range(1, 7):
+        await play(2, day, "Alice", "Bob")
+    async with async_session() as session:  # ouverte trop tôt : elle ne compte que son mois
+        session.add(Season(name="Mars 2026", start_date=date(2026, 2, 1), end_date=date(2026, 3, 31), is_active=True))
+        await session.commit()
+    for day, winner in enumerate(("Bob", "Bob", "Alice", "Bob"), start=1):
+        await play(3, day, winner, *{"Alice", "Bob"} - {winner})
+    await play(3, 5, "Alice", "Zoé")  # quelqu'un de l'extérieur
+
+    data = (await client.get("/stats/overview", params=params)).json()
+    by = {p["name"]: p for p in data["players"]}
+    assert (by["Alice"]["games"], by["Alice"]["wins"], by["Alice"]["form"]) == (4, 1, [False, False, True, False])
+    assert (by["Bob"]["games"], by["Bob"]["wins"], by["Bob"]["win_rate"]) == (4, 3, 0.75)
+    assert sorted([data["duel"]["a_wins"], data["duel"]["b_wins"]]) == [1, 3]
+    together = (await client.get("/stats/overview", params={"league_id": [league["id"]] * 2})).json()
+    assert {p["name"]: p["games"] for p in together["players"]} == {"Alice": 4, "Bob": 4}
+
+    profile = (await client.get("/players/Alice/profile", params=params)).json()
+    assert (profile["games"], profile["wins"], profile["season_games"]) == (10, 7, 4)

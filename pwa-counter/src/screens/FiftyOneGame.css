@@ -352,3 +352,13 @@
   .f51__input-toggle, .f51__undo { min-height: clamp(48px, 7svh, 60px); }
   .f51__pad { padding: var(--sp-4) 0 0; }
 }
+
+/* Tablette couchée dans Safari : la barre d'adresse prend sa part de hauteur. */
+@media (min-width: 1024px) and (min-height: 600px) and (max-height: 779px) and (orientation: landscape) {
+  .f51__scores { grid-auto-rows: minmax(31px, 88px); }
+  .f51__row { align-content: center; padding-bottom: 8px; }
+  .f51__row-val { font-size: min(calc(46px - var(--players) * 3px), calc((100svh - 480px) / var(--players) * 0.6)); }
+  .f51__scores:has(> :nth-child(7)) { grid-template-columns: 1fr 1fr; }
+  .f51__scores:has(> :nth-child(7)) .f51__row { padding-inline: var(--sp-2); }
+  .f51__scores:has(> :nth-child(7)) .f51__row-val { font-size: 22px; }
+}

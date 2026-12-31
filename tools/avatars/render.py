@@ -1,8 +1,7 @@
 """Rendu des avatars : modèles KayKit (Kay Lousberg, CC0) + pose + expression + fléchette.
    python render.py <dossier KayKit> <perso|_essai:Anim:fraction> <sortie.png> [largeur] [échantillons]"""
-import bpy, json, math, os, sys
+import bpy, bmesh, json, math, os, sys
 from mathutils import Matrix, Vector
-from mathutils.bvhtree import BVHTree
 F, WHO, OUT = sys.argv[1].rstrip('/') + '/', sys.argv[2], sys.argv[3]
 W, SPP = int(sys.argv[4]) if len(sys.argv) > 4 else 624, int(sys.argv[5]) if len(sys.argv) > 5 else 32
 CAST = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cast.json')))
@@ -54,7 +53,7 @@ def mat(n, c, me=0, ro=.3):
 for m in bpy.data.materials:
     if m.node_tree and 'Principled BSDF' in m.node_tree.nodes:
         p = m.node_tree.nodes['Principled BSDF']
-        for k, v in (('Roughness', .42), ('Metallic', 0), ('Coat Weight', .25), ('Coat Roughness', .25), ('Subsurface Weight', .06), ('Subsurface Scale', .05)): p.inputs[k].default_value = v
+        for k, v in (('Roughness', .55), ('Metallic', 0), ('Coat Weight', .12), ('Coat Roughness', .4), ('Subsurface Weight', .06), ('Subsurface Scale', .05)): p.inputs[k].default_value = v
 
 # ── l'expression : sourcils, yeux et mâchoire sont des morceaux de maillage à part
 E = P.get('face', {})
@@ -85,36 +84,32 @@ for o in [o for o in ch if o.type == 'MESH']:
             q = side(E.get('eye', 1), i); w = side(E.get('eyew', 1), i); tr(vs, c, sz=q, sx=w, dy=-.01 if q < .5 else 0, rot=s * side(E.get('eyerot', 0), i))
         elif 'skeleton' in WHO and abs(c.x) < .03 and 1.28 < c.z < 1.42 and .25 < d.z < .4 and d.x > .4 and E.get('jaw'): tr(vs, Vector((0, .05, 1.46)), dz=-E['jaw'], rot=E.get('jawrot', 0), dy=-.03)
     o.data.update()
-me = body.data; bvh = BVHTree.FromPolygons([v.co.copy() for v in me.vertices], [tuple(p.vertices) for p in me.polygons])
-def patch(out, m, off):
-    """Une forme (x, z) plaquée sur le visage, suivie par l'os de la tête."""
-    n = len(out); cx, cz = sum(p[0] for p in out) / n, sum(p[1] for p in out) / n; K = 5; vs = []; fs = []
-    for k in range(K + 1):
-        for x, z in out:
-            X, Z = cx + (x - cx) * k / K, cz + (z - cz) * k / K; h = bvh.ray_cast(Vector((X, -3, Z)), Vector((0, 1, 0))); y = h[0].y if h[0] else -.35
-            vs.append((X, y - off + (.012 if k == K else 0), Z))
-    for k in range(K):
-        for j in range(n): fs.append((k * n + j, k * n + (j + 1) % n, (k + 1) * n + (j + 1) % n, (k + 1) * n + j))
-    d = bpy.data.meshes.new('b'); d.from_pydata(vs, [], fs); o = bpy.data.objects.new('b', d); sc.collection.objects.link(o); d.materials.append(m)
-    for q in d.polygons: q.use_smooth = True
-    o.parent = body.parent; o.matrix_world = body.matrix_world.copy(); g = o.vertex_groups.new(name='head'); g.add(range(len(vs)), 1, 'REPLACE'); a = o.modifiers.new('a', 'ARMATURE'); a.object = rig
-def smooth(pts, it=3):
-    for _ in range(it): pts = [q for i in range(len(pts)) for a, b in [(pts[i], pts[(i + 1) % len(pts)])] for q in ((a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25), (a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75))]
-    return pts
-if E.get('mouth'):
-    k, z0 = E['mouth'], E.get('mz', 1.36); sc_ = E.get('ms', 1); T = lambda ps: [(E.get('mx', 0) + x * sc_, z0 + z * sc_) for x, z in ps]
-    ink, teeth, tong = mat('ink', '#3A0D16', 0, .5), mat('teeth', '#FFFFFF', 0, .25), mat('tong', '#E8506A', 0, .35)
-    if k == 'rire':
-        patch(smooth(T([(-.17, .06), (.17, .06), (.15, -.05), (.07, -.13), (-.07, -.13), (-.15, -.05)])), ink, .012); patch(smooth(T([(-.14, .055), (.14, .055), (.13, .012), (-.13, .012)]), 2), teeth, .02); patch(smooth(T([(-.08, -.06), (0, -.045), (.08, -.06), (.05, -.118), (-.05, -.118)])), tong, .018)
-    elif k == 'cri':
-        patch(smooth(T([(-.13, .07), (.13, .07), (.17, -.1), (-.17, -.1)])), ink, .012); patch(smooth(T([(-.105, .06), (.105, .06), (.115, .025), (-.115, .025)]), 2), teeth, .02); patch(smooth(T([(-.12, -.055), (.12, -.055), (.13, -.09), (-.13, -.09)]), 2), teeth, .02)
-    elif k == 'dents':
-        patch(smooth(T([(-.15, .045), (.15, .06), (.15, -.045), (-.13, -.05)])), ink, .012); patch(smooth(T([(-.13, .035), (.132, .048), (.132, .004), (-.125, -.002)]), 2), teeth, .02); patch(smooth(T([(-.122, -.01), (.13, -.004), (.125, -.036), (-.112, -.04)]), 2), teeth, .02)
-    elif k == 'oh': patch(smooth(T([(-.055, .06), (.055, .06), (.055, -.07), (-.055, -.07)])), ink, .012)
-    elif k == 'coin': patch(smooth(T([(-.11, -.02), (0, -.035), (.1, -.005), (.15, .055), (.135, .062), (.09, .02), (0, -.012), (-.11, .002)]), 2), ink, .012)
-    elif k == 'langue':
-        patch(smooth(T([(-.14, .035), (.14, .035), (.1, -.05), (-.1, -.05)])), ink, .012); patch(smooth(T([(-.115, .032), (.115, .032), (.11, .004), (-.11, .004)]), 2), teeth, .019); patch(smooth(T([(0, -.02), (.095, -.02), (.095, -.12), (.047, -.15), (0, -.12)])), tong, .028)
-for x, z, r in E.get('joues', []): patch([(x + r * math.cos(a * math.pi / 12), z + r * .7 * math.sin(a * math.pi / 12)) for a in range(24)], mat('rose', '#F0785F', 0, .6), .006)
+
+# ── la bouche : celle du modèle, un pli dans la peau. On en relève (ou baisse) les coins.
+#    bouche = [coin à gauche de l'image, coin à droite] ; largeur = 1 au repos.
+if E.get('bouche'):
+    for v in body.data.vertices:
+        c = v.co
+        if abs(c.x) < .125 and 1.37 < c.z < 1.455 and c.y < -.38 and not (abs(c.x) < .06 and c.z > 1.445): c.z += E['bouche'][c.x > 0] * (abs(c.x) / .11) ** 1.5; c.x *= E.get('largeur', 1)
+    body.data.update()
+# les yeux, les sourcils et le nez : des facettes à l'origine, arrondis ici
+def arrondi(o):
+    ids = set()
+    for vs, c, d in islands(o.data):
+        if len(vs) < 60 and c.y < -.3 and abs(c.x) < .26 and 1.5 < c.z < 1.82 and max(d) < .32: ids |= {v.index for v in vs}
+    if not ids: return
+    b = o.copy(); b.data = o.data.copy(); sc.collection.objects.link(b)
+    for ob, garde in ((b, True), (o, False)):
+        bm = bmesh.new(); bm.from_mesh(ob.data); bm.verts.ensure_lookup_table(); bmesh.ops.delete(bm, geom=[v for v in bm.verts if (v.index in ids) != garde], context='VERTS')
+        if garde: bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=.0005)
+        bm.to_mesh(ob.data); bm.free()
+    if b.data.has_custom_normals: b.data.attributes.remove(b.data.attributes['custom_normal'])
+    for q in b.data.polygons: q.use_smooth = True
+    m = b.modifiers.new('s', 'SUBSURF'); m.levels = m.render_levels = 2
+    oeil = b.data.materials[0].copy(); q = oeil.node_tree.nodes['Principled BSDF'].inputs; q['Roughness'].default_value = .12; q['Coat Weight'].default_value = .6; b.data.materials.append(oeil)
+    for f in b.data.polygons:
+        if abs(f.center.x) > .1 and f.center.z < 1.7 and f.center.y < -.3: f.material_index = 1
+if 'skeleton' not in WHO: arrondi(body)
 
 # ── la fléchette
 def lathe(pr, m, n=24):

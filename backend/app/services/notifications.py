@@ -2,7 +2,7 @@ import asyncio
 import logging
 import time
 
-from sqlalchemy import and_, func, select
+from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
@@ -17,6 +17,7 @@ from app.services import games as games_service
 from app.services import stats as stats_service
 from app.services.elo import lower_is_better_for, rank_for_rating
 from app.services.elo_config import get_engine_config, get_score_direction_map
+from app.services.leagues import shared_by
 from app.services.recap import mode_label
 from app.services.targets.base import GameEvent, NotificationTarget
 from app.services.targets.discord import DiscordTarget
@@ -179,20 +180,8 @@ async def league_targets_for_players(
     Un seul extérieur autour du plateau — invité d'un soir sans compte,
     membre sorti de la ligue — et le salon de la ligue reste muet : ses
     parties ne regardent que ses membres."""
-    names = set(player_names)
     rows = (
-        await session.execute(
-            select(League)
-            .join(LeagueMember, LeagueMember.league_id == League.id)
-            .join(Player, Player.id == LeagueMember.player_id)
-            .where(
-                Player.name.in_(names),
-                LeagueMember.is_active.is_(True),
-                League.webhook_url.is_not(None),
-            )
-            .group_by(League.id)
-            .having(func.count(func.distinct(Player.id)) == len(names))
-        )
+        await session.execute(shared_by(player_names).where(League.webhook_url.is_not(None)))
     ).scalars().all()
 
     targets: dict[str, NotificationTarget] = {}

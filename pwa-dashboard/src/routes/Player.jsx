@@ -55,7 +55,7 @@ function Hero({ data, mine }) {
 }
 
 const Stat = ({ game, value, label, children }) => (
-  <article className="stat" data-game={game}>{children}<div><strong>{value}</strong><span>{label}</span></div></article>
+  <article className="stat" data-game={game}>{children}<div><strong><Fit>{value}</Fit></strong><span>{label}</span></div></article>
 );
 
 function Stats({ data }) {

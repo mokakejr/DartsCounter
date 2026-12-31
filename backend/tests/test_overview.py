@@ -60,11 +60,11 @@ async def test_overview_duel_is_the_closest_one(client):
 
 async def test_overview_scoped_to_league_and_mode(client):
     alice = await _signup(client, "Alice")
-    league = await _create_league(client, alice)
     await _play(client, 1, "Alice", "Bob")
     await _play(client, 2, "Bob", "Cyd")
     await _play(client, 3, "Alice", "Bob", mode="ShanghaiBull")
     await _play(client, 4, "Alice", "Cyd", mode="Mexicain")
+    league = await _create_league(client, alice)
     params, members = {"league_id": league["id"]}, f"/leagues/{league['id']}/members"
 
     data = (await client.get("/stats/overview", params=params)).json()
@@ -90,7 +90,7 @@ async def test_overview_several_leagues_together(client):
     await _play(client, 2, "Alice", "Bob", "Cyd")
     data = (await client.get("/stats/overview", params={"league_id": ids})).json()
     assert {p["name"] for p in data["players"]} == {"Alice", "Bob"}
-    assert data["modes"] == [{"mode": "Cricket", "games": 1}]
+    assert data["modes"] == []  # chacun dans la sienne : ce n'est la partie d'aucune des deux
 
 
 async def test_latest_trophies_are_dated_by_their_game(client):

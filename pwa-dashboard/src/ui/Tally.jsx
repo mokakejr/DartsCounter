@@ -1,8 +1,8 @@
-/** Les bâtons du 51 : une partie, un bâton. Sur une ligne avec `row` paquets, sinon cinq de front.
+/** Les bâtons du 51 : une partie, un bâton. Sur une ligne avec `row` paquets, sinon sept de front.
  *  Au-delà de vingt paquets, on s'arrête : le nombre est écrit à côté. */
 export default function Tally({ n, row }) {
   const count = Math.min(n, (row ?? 20) * 5);
-  const groups = Math.ceil(count / 5), wide = row ?? 5;
+  const groups = Math.ceil(count / 5), wide = row ?? 7;
   return (
     <svg className="tally" preserveAspectRatio={row ? 'xMinYMid' : 'xMaxYMin'} aria-hidden="true"
       viewBox={`0 0 ${(row ?? Math.min(groups, wide)) * 56} ${Math.ceil(groups / wide) * 50}`}>

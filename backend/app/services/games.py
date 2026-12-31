@@ -11,6 +11,7 @@ from app.models.game import SOLO_MODES
 from app.schemas.game import GameCreate, GamePlayerRead, GameRead
 from app.services.elo import recompute_elo
 from app.services.elo_config import get_engine_config, get_score_direction_map
+from app.services.leagues import in_one_league
 from app.services.players import get_or_create_player
 from app.services.progression import apply_game_to_player
 from app.services.seasons import season_for_date
@@ -60,13 +61,18 @@ async def create_game(session: AsyncSession, payload: GameCreate) -> tuple[GameR
     # peupler rend les requêtes par saison indexables et robustes aux imports.
     season = await season_for_date(session, payload.date.date())
 
+    # L'Elo se joue entre membres d'une même ligue : avec quelqu'un de
+    # l'extérieur la partie est amicale, quoi qu'ait demandé le compteur
+    # (son choix reste dans raw_data).
+    casual = payload.is_casual or not await in_one_league(session, payload.players)
+
     game = Game(
         id=game_id,
         date=payload.date,
         mode=payload.mode,
         variant=payload.variant,
         duration=payload.duration,
-        is_casual=payload.is_casual,
+        is_casual=casual,
         season_id=season.id if season else None,
         raw_data=payload.model_dump(mode="json"),
     )
@@ -104,11 +110,11 @@ async def create_game(session: AsyncSession, payload: GameCreate) -> tuple[GameR
             darts_total=int(darts or 0),
         )
 
-    score_direction = await get_score_direction_map(session) if not payload.is_casual else {}
+    score_direction = await get_score_direction_map(session) if not casual else {}
 
     updates = []
     ratings_by_player_id: dict[tuple[uuid.UUID, str], PlayerRating] = {}
-    if not payload.is_casual:
+    if not casual:
         player_ids = [p.id for p in players_by_name.values()]
         existing_ratings = (
             await session.execute(select(PlayerRating).where(PlayerRating.player_id.in_(player_ids)))
@@ -174,7 +180,7 @@ async def create_game(session: AsyncSession, payload: GameCreate) -> tuple[GameR
         variant=payload.variant,
         duration=payload.duration,
         winner=None if solo else payload.winner,
-        is_casual=payload.is_casual,
+        is_casual=casual,
         extra=payload.extra,
         players=game_players_read,
     ), True

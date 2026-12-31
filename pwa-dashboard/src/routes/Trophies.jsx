@@ -38,12 +38,12 @@ function Steps({ progress: [done, goal] }) {
   const n = Math.min(goal, 10), lit = Math.floor((done / goal) * n);
   return <span className="steps" style={{ gridTemplateColumns: `repeat(${n}, 1fr)` }}>{Array.from({ length: n }, (_, i) => <i key={i} className={i < lit ? 'is-on' : undefined} />)}</span>;
 }
-const Count = ({ progress }) => <strong className="count">{fmt(progress[0])}<i>/{fmt(progress[1])}</i></strong>;
+const Count = ({ progress }) => <strong className={`count${progress[1] > 99 ? ' count--long' : ''}`}>{fmt(progress[0])}<i>/{fmt(progress[1])}</i></strong>;
 
 function Case({ trophy, onOpen }) {
   const longest = Math.max(...short(trophy.name).split(/\s/).map(w => w.length));
   return (
-    <button type="button" className={`case${trophy.unlocked ? ' case--won' : ''}`} style={{ ...tone(trophy.cat), '--fs': `${Math.min(17, 188 / longest).toFixed(1)}px` }} onClick={onOpen}>
+    <button type="button" className={`case${trophy.unlocked ? ' case--won' : ''}`} style={{ ...tone(trophy.cat), '--longest': longest }} onClick={onOpen}>
       <Item trophy={trophy} /><span className="case__text"><b>{short(trophy.name)}</b><small>{trophy.desc}</small></span>
     </button>
   );

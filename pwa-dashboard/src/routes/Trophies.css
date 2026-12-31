@@ -20,9 +20,10 @@
 .showcase strong { font-size: 150px; line-height: 0.98; }
 .showcase div > span:last-child { margin-left: 12px; font: 400 34px/1 var(--font-display); text-transform: uppercase; color: color-mix(in srgb, var(--text) 78%, var(--seat)); }
 
-.close > div:last-child { display: grid; gap: 8px; }
+.close > div:last-child { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .close button { --ground: color-mix(in srgb, var(--tone) 26%, var(--bg)); display: flex; align-items: center; gap: 14px; min-height: 112px; padding: 0 16px 0 10px; border: 0; border-radius: 20px; background: radial-gradient(110% 120% at 100% 0%, color-mix(in srgb, var(--tone) 66%, var(--bg)), transparent 78%), var(--ground); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .close .item { flex: none; width: 104px; }
+.close .count--long { font-size: 40px; }
 .close__text { flex: 1; min-width: 0; }
 .close b { display: block; font-size: 26px; line-height: 1.1; }
 .close small { display: block; font-size: 14px; line-height: 1.3; color: color-mix(in srgb, var(--text) 80%, var(--tone)); }
@@ -40,8 +41,9 @@
 .case--won { --ground: color-mix(in srgb, var(--tone) 36%, var(--bg)); background: radial-gradient(120% 100% at 100% 0%, color-mix(in srgb, var(--tone) 94%, var(--bg)), transparent 80%), var(--ground); }
 .case .item { position: absolute; top: 2px; left: 50%; width: 112px; transform: translateX(-50%); }
 .case::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, var(--ground) 26%, transparent 50%); }
-.case__text { position: absolute; z-index: 1; inset: auto 9px 9px; }
-.case b { display: block; font-size: var(--fs); line-height: 1.08; }
+.case__text { position: absolute; z-index: 1; inset: auto 9px 9px; container-type: inline-size; }
+/* Le mot le plus long du nom (--longest lettres) tient toujours sur une ligne. */
+.case b { display: block; font-size: min(17px, 196cqw / var(--longest)); line-height: 1.08; }
 .case small { display: none; }
 
 /* La fiche en grand */
@@ -81,6 +83,7 @@
   .close b { font-size: 38px; }
   .close small { font-size: 17px; }
   .close .count { font-size: 76px; }
+  .close .count--long { font-size: 60px; }
   .close .steps i { height: 12px; }
   .families { flex-wrap: wrap; gap: 10px; margin: 22px 0 0; padding: 0; }
   .families button, .families select { padding: 0 22px; font-size: 20px; }
@@ -90,7 +93,7 @@
   .case { height: 244px; border-radius: 22px; }
   .case .item { top: -2px; width: 158px; }
   .case__text { inset: auto 14px 12px; }
-  .case b { font-size: 23px; }
+  .case b { font-size: min(23px, 196cqw / var(--longest)); }
   .case small { display: block; margin-top: 4px; font: 500 13.5px/1.25 var(--font-body); color: color-mix(in srgb, var(--text) 76%, var(--tone)); }
   .case::after { background: linear-gradient(to top, var(--ground) 32%, transparent 60%); }
 }

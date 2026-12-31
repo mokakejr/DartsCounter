@@ -78,7 +78,7 @@ def islands(me):
     for vs in g.values():
         lo = Vector([min(v.co[k] for v in vs) for k in range(3)]); hi = Vector([max(v.co[k] for v in vs) for k in range(3)]); out.append((vs, (lo + hi) / 2, hi - lo))
     return out
-if WHO == 'bull': __import__('bull').sculpter(body, rig, islands)
+if BASE != WHO: getattr(__import__('sculptures'), WHO)(body, rig, islands)     # le Bull, le chat
 def tr(vs, c, rot=0, sx=1, sz=1, dx=0, dz=0, dy=0, sy=1):
     r = math.radians(rot); k, s = math.cos(r), math.sin(r)
     for v in vs:

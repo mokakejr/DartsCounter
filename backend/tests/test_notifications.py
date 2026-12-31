@@ -540,6 +540,15 @@ def test_new_site_poster_forgets_nobody(count):
     assert all(f"PSEUDO{i:02d}" in drawn for i in range(count))
 
 
+def test_every_opponent_is_on_the_result():
+    from app.services.posters import draw
+    from app.services.posters.kit import Who
+
+    others = [(Who(f"Rival{i}", "mage", "#FF2D8A"), -i) for i in range(1, 8)]
+    drawn = draw.result("Cricket", Who("Alice", "knight", "#FF2D8A"), 28, others)
+    assert all(f">Rival{i}<" in drawn for i in range(1, 8))
+
+
 # ─── Les annonces ────────────────────────────────────────────────────────────
 
 

@@ -151,11 +151,33 @@ def champion(month: str, who: Who, rating: int, rank: str, others: list[tuple[Wh
 
 
 # ═══ Les réponses dans le fil ═══
+def _per_line(n: int) -> int:
+    return n if n <= 4 else -(-n // 2)
+
+
+def _strip(n: int) -> int:
+    return 56 if n <= 4 else 102
+
+
+def _everyone(c: Canvas, people: list[tuple[Who, int | None]], top: float, none: str = "") -> None:
+    """L'Elo de chacun, sur deux lignes au-delà de quatre : personne n'est caché derrière un « +1 »."""
+    cols = _per_line(len(people))
+    step = 368 / max(3, cols)
+    for i, (who, d) in enumerate(people):
+        x, y = 16 + i % cols * step, top + 10 + i // cols * 46
+        c.head(who, x, y, 36)
+        value = none if d is None else signed(d)
+        if value:
+            c += text(who.name, x + 44, y + 14, 12.5, kind="inter", fill=MUTED, fit=step - 50) + text(value, x + 44, y + 35, 20)
+        else:
+            c += text(who.name, x + 44, y + 24, 14, kind="inter", fit=step - 50)
+
+
 def result(mode: str, winner: Who, delta: int | None, others: list[tuple[Who, int | None]],
            fact: dict | None = None) -> str:  # fmt: skip
     """Une partie finie. Un seul fait marquant au plus : {kind, title, sub, value}."""
-    foot = 78 if fact else 0
-    c = Canvas(222 + foot)
+    strip = _strip(len(others))
+    c = Canvas(166 + (78 if fact else 0) + strip)
     c.ground(0, 0, 400, c.h, winner.ground, winner.light, 0.9, 1.0)
     streak = fact["value"] if fact and fact["kind"] == "streak" else 0
     c += c.clip(0, 0, 400, 166)
@@ -166,7 +188,7 @@ def result(mode: str, winner: Who, delta: int | None, others: list[tuple[Who, in
     c += text(f"{winner.name} gagne", 18, 81, 39, fit=200)
     if delta is not None:
         c += text(signed(delta), 18, 154, 76, fit=196)
-    bottom = c.h - 56
+    bottom = c.h - strip
     if fact:
         c += c.rect(0, 166, 400, bottom - 166, winner.ground) + c.rect(10, 174, 380, 62, TEXT, 16)
         x = 84.0
@@ -182,34 +204,19 @@ def result(mode: str, winner: Who, delta: int | None, others: list[tuple[Who, in
         c += text(fact["title"], x, 207 if fact.get("sub") else 216, 27, fill=BG, fit=376 - x)
         if fact.get("sub"):
             c += text(fact["sub"], x, 226, 14, kind="inter", fill=BG, fit=376 - x)
-    c += c.rect(0, bottom, 400, 56, mix(winner.ground, 0.48, BG))
-    shown = others[:4]
-    step = 368 / max(3, len(shown))
-    for i, (who, d) in enumerate(shown):
-        x = 16 + i * step
-        c.head(who, x, bottom + 10, 36)
-        if d is None:
-            c += text(who.name, x + 44, bottom + 34, 14, kind="inter", fit=step - 50)
-        else:
-            c += text(who.name, x + 44, bottom + 24, 12.5, kind="inter", fill=MUTED, fit=step - 50)
-            c += text(signed(d), x + 44, bottom + 45, 20)
-    if len(others) > 4:
-        c += text(f"+{len(others) - 4}", 388, bottom + 35, 14, kind="semi", fill=MUTED, anchor="end")
+    c += c.rect(0, bottom, 400, strip, mix(winner.ground, 0.48, BG))
+    _everyone(c, others, bottom)
     return c.svg()
 
 
 def tie(mode: str, players: list[tuple[Who, int | None]]) -> str:
     """Égalité : les deux premiers face à face, tout le monde en dessous."""
-    c = Canvas(290)
-    _halves(c, players[0][0], players[1][0], 0, 290, 48, 224, 26)
+    strip = _strip(len(players))
+    c = Canvas(234 + strip)
+    _halves(c, players[0][0], players[1][0], 0, c.h, 48, 224, 26)
     c += text("Égalité", 200, 62, 58, anchor="middle") + text(mode_name(mode), 200, 88, 16, kind="inter", anchor="middle")
-    c += c.rect(0, 234, 400, 56, BG, 0, 0.86)
-    step = 368 / max(2, len(players[:4]))
-    for i, (who, d) in enumerate(players[:4]):
-        x = 16 + i * step
-        c.head(who, x, 244, 36)
-        c += text(who.name, x + 44, 258, 12.5, kind="inter", fill=MUTED, fit=step - 50)
-        c += text("=" if d is None else signed(d), x + 44, 279, 20)
+    c += c.rect(0, 234, 400, strip, BG, 0, 0.86)
+    _everyone(c, players, 234, "=")
     return c.svg()
 
 

@@ -5,6 +5,7 @@ from app.core.db import get_db
 from app.core.security import create_access_token
 from app.schemas.auth import LoginRequest, SignupRequest, TokenResponse
 from app.services import auth as auth_service
+from app.services import players as players_service
 from app.services import leagues as leagues_service
 from app.services.players import player_to_read
 
@@ -17,7 +18,7 @@ async def signup(payload: SignupRequest, session: AsyncSession = Depends(get_db)
         player = await auth_service.signup(session, payload.name, payload.password)
     except auth_service.NameTakenError:
         raise HTTPException(409, "This name is already taken")
-    except auth_service.NameTooLongError:
+    except players_service.NameTooLongError:
         raise HTTPException(422, "Name is too long")
     await leagues_service.ensure_default_league(session, player)
     return TokenResponse(access_token=create_access_token(player.id), player=player_to_read(player))

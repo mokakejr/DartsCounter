@@ -111,6 +111,17 @@ def arrondi(o):
         if abs(f.center.x) > .1 and f.center.z < 1.7 and f.center.y < -.3: f.material_index = 1
 if 'skeleton' not in WHO: arrondi(body)
 
+# ── les couleurs : la texture du modèle est une palette de 8 × 4 cases en dégradé.
+#    couleurs = {"colonne,ligne": "#hex"} repeint une case en gardant son dégradé.
+if P.get('couleurs'):
+    import numpy as np
+    for im in [i for i in bpy.data.images if 'texture' in i.name]:
+        w, hh = im.size; a = np.empty(w * hh * 4, np.float32); im.pixels.foreach_get(a); a = a.reshape(hh, w, 4)
+        for case, hx in P['couleurs'].items():
+            x, y = map(int, case.split(',')); z = a[hh - (y + 1) * hh // 4:hh - y * hh // 4, x * w // 8:(x + 1) * w // 8, :3]
+            c = np.array([int(hx[i:i + 2], 16) / 255 for i in (1, 3, 5)]); lu = z @ np.array([.3, .59, .11]); lu = lu / lu.mean(); z[:] = np.clip(c * lu[..., None] ** .8, 0, 1)
+        im.pixels.foreach_set(a.ravel()); im.update()
+
 # ── la fléchette
 def lathe(pr, m, n=24):
     vs = [(r * math.cos(2 * math.pi * j / n), r * math.sin(2 * math.pi * j / n), z) for r, z in pr for j in range(n)]; fs = [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(len(pr) - 1) for j in range(n)]

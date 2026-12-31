@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import hash_password, verify_password
 from app.models import Player
-from app.services.players import NameTooLongError, check_name_length
+from app.services.players import check_name_length
 
 
 class NameTakenError(Exception):

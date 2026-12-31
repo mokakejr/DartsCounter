@@ -25,7 +25,7 @@ function Card({ player, position, minGames }) {
       {player.placed && <i className="disc">{position}</i>}
       <div>
         <b><Fit>{label}</Fit></b>
-        <span>{player.title ?? `niveau ${player.level.lv}, ${player.level.name}`}</span>
+        <span><Fit>{player.title ?? player.level.name}</Fit></span>
         {player.placed
           ? <strong><RankRing rank={player.rank} />{fmt(player.elo)}</strong>
           : <em>{player.is_active ? `classé dans ${plural(minGames - player.games, 'partie')}` : 'parti de la ligue'}</em>}

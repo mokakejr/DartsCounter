@@ -64,10 +64,21 @@ async def test_overview_scoped_to_league_and_mode(client):
     await _play(client, 1, "Alice", "Bob")
     await _play(client, 2, "Bob", "Cyd")
     await _play(client, 3, "Alice", "Bob", mode="ShanghaiBull")
+    await _play(client, 4, "Alice", "Cyd", mode="Mexicain")
+    params, members = {"league_id": league["id"]}, f"/leagues/{league['id']}/members"
 
-    data = (await client.get("/stats/overview", params={"league_id": league["id"]})).json()
+    data = (await client.get("/stats/overview", params=params)).json()
     assert [p["name"] for p in data["players"]] == ["Alice"]
-    assert data["games_total"] == 2
+    assert data["games_total"] == 0  # Bob et Cyd sont de l'extérieur
+
+    await client.post(members, json={"name": "Bob"}, headers=alice)
+    bob = next(p for p in (await client.get("/stats/overview", params=params)).json()["players"] if p["name"] == "Bob")
+    for left in (False, True):  # Bob membre, puis parti : leurs parties restent
+        if left:
+            await client.delete(f"{members}/{bob['id']}", headers=alice)
+        data = (await client.get("/stats/overview", params=params)).json()
+        assert [g["players"] for g in data["recent"]] == [["Alice", "Bob"]] * 2
+        assert {m["mode"] for m in data["modes"]} == {"Cricket", "Shanghai"}
     data = (await client.get("/stats/overview", params={"mode": "Shanghai"})).json()
     assert [g["mode"] for g in data["recent"]] == ["ShanghaiBull"]
 
@@ -75,7 +86,8 @@ async def test_overview_scoped_to_league_and_mode(client):
 async def test_overview_several_leagues_together(client):
     alice, bob = await _signup(client, "Alice"), await _signup(client, "Bob")
     ids = [(await _create_league(client, h, name=n))["id"] for h, n in ((alice, "A"), (bob, "B"))]
-    await _play(client, 1, "Alice", "Bob", "Cyd")
+    await _play(client, 1, "Alice", "Bob")
+    await _play(client, 2, "Alice", "Bob", "Cyd")
     data = (await client.get("/stats/overview", params={"league_id": ids})).json()
     assert {p["name"] for p in data["players"]} == {"Alice", "Bob"}
     assert data["modes"] == [{"mode": "Cricket", "games": 1}]

@@ -26,8 +26,9 @@ export default function Games() {
   const [shown, setShown] = useState(PAGE);
 
   const mine = useMemo(() => {
-    const members = scope.length ? new Set((activeLeague ? [activeLeague] : leagues).flatMap(l => l.players)) : null;
-    return data?.filter(g => (name ? g.players.includes(name) : !members || g.players.some(p => members.has(p))));
+    // Même règle que le serveur : que des membres de la ligue, partis compris.
+    const known = scope.length ? new Set((activeLeague ? [activeLeague] : leagues).flatMap(l => l.members.map(m => m.name))) : null;
+    return data?.filter(g => (name ? g.players.includes(name) : !known || g.players.every(p => known.has(p))));
   }, [data, name, scope.join()]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!mine) {

@@ -72,13 +72,13 @@ async def test_overview_scoped_to_league_and_mode(client):
     assert data["games_total"] == 0  # Bob et Cyd sont de l'extérieur
 
     await client.post(members, json={"name": "Bob"}, headers=alice)
-    bob = next(p for p in (await client.get("/stats/overview", params=params)).json()["players"] if p["name"] == "Bob")
-    for left in (False, True):  # Bob membre, puis parti : leurs parties restent
-        if left:
-            await client.delete(f"{members}/{bob['id']}", headers=alice)
-        data = (await client.get("/stats/overview", params=params)).json()
-        assert [g["players"] for g in data["recent"]] == [["Alice", "Bob"]] * 2
-        assert {m["mode"] for m in data["modes"]} == {"Cricket", "Shanghai"}
+    data = (await client.get("/stats/overview", params=params)).json()
+    assert [g["players"] for g in data["recent"]] == [["Alice", "Bob"]] * 2
+    assert {m["mode"] for m in data["modes"]} == {"Cricket", "Shanghai"}
+
+    bob = next(p for p in data["players"] if p["name"] == "Bob")
+    await client.delete(f"{members}/{bob['id']}", headers=alice)
+    assert (await client.get("/stats/overview", params=params)).json()["games_total"] == 0
     data = (await client.get("/stats/overview", params={"mode": "Shanghai"})).json()
     assert [g["mode"] for g in data["recent"]] == ["ShanghaiBull"]
 

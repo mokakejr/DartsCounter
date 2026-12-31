@@ -78,14 +78,13 @@ def _level(found: dict) -> LevelRead:
     )
 
 
-async def _members(
-    session: AsyncSession, league_ids: Sequence[uuid.UUID], former: bool = False
-) -> set[uuid.UUID]:
-    """Les membres de ces ligues ; `former` ajoute ceux qui en sont partis."""
-    query = select(LeagueMember.player_id).where(LeagueMember.league_id.in_(league_ids))
-    if not former:
-        query = query.where(LeagueMember.is_active.is_(True))
-    return set((await session.execute(query)).scalars())
+async def _members(session: AsyncSession, league_ids: Sequence[uuid.UUID]) -> set[uuid.UUID]:
+    return set((
+        await session.execute(
+            select(LeagueMember.player_id)
+            .where(LeagueMember.league_id.in_(league_ids), LeagueMember.is_active.is_(True))
+        )
+    ).scalars())
 
 
 def rank_progress(rating: int, config: EloConfig) -> RankRead:
@@ -225,10 +224,9 @@ async def league_overview(
         for pid, line in curves.items():
             line.append(now.get(pid))
 
-    # Une partie de la ligue se joue entre ses membres, partis compris. Avec un
-    # joueur de l'extérieur, ce n'en est pas une.
-    known = await _members(session, league_ids, former=True) if league_ids else None
-    shown = [g for g in everything if g.players and (known is None or known.issuperset(g.players))]
+    # Une partie de la ligue se joue entre ses membres : un seul joueur de
+    # l'extérieur et elle n'en est pas une (même règle que ses annonces).
+    shown = [g for g in everything if g.players and (not league_ids or members.issuperset(g.players))]
     modes = Counter(elo_scope_for(g.mode) for g in shown if g.counts)
     if mode is not None:
         shown = [g for g in shown if elo_scope_for(g.mode) == mode]

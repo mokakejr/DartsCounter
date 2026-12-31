@@ -7,7 +7,7 @@ from sqlalchemy.orm import selectinload
 
 from app.models import EloHistory, Game, GamePlayer, Player, PlayerRating
 from app.models.elo import GLOBAL_SCOPE, elo_scope_for
-from app.models.game import SOLO_MODES
+from app.models.game import is_solo
 from app.schemas.game import GameCreate, GamePlayerRead, GameRead
 from app.services.elo import recompute_elo
 from app.services.elo_config import get_engine_config, get_score_direction_map
@@ -52,8 +52,9 @@ async def create_game(session: AsyncSession, payload: GameCreate) -> tuple[GameR
         return _to_game_read(existing), False
 
     # Entraînement solo (1 joueur) : aucune victoire n'est comptée — pas de
-    # winner_id persisté, pas de bonus XP de victoire, pas de série de victoires.
-    solo = payload.mode in SOLO_MODES
+    # winner_id persisté, pas de bonus XP de victoire, pas de série de victoires,
+    # et jamais classé.
+    solo = is_solo(payload.mode, payload.players)
 
     # Rattache la partie à sa saison d'après sa date. La colonne existait dans
     # le schéma depuis le début mais n'était jamais écrite (colonne morte) : le
@@ -64,7 +65,7 @@ async def create_game(session: AsyncSession, payload: GameCreate) -> tuple[GameR
     # L'Elo se joue entre membres d'une même ligue : avec quelqu'un de
     # l'extérieur la partie est amicale, quoi qu'ait demandé le compteur
     # (son choix reste dans raw_data).
-    casual = payload.is_casual or not await in_one_league(session, payload.players)
+    casual = payload.is_casual or solo or not await in_one_league(session, payload.players)
 
     game = Game(
         id=game_id,

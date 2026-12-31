@@ -12,6 +12,7 @@ import SvgBoard from '../components/SvgBoard.jsx';
 import VictoryOverlay from '../components/VictoryOverlay.jsx';
 import EmoteSplash from '../components/EmoteSplash.jsx';
 import Lives from '../components/Lives.jsx';
+import Ciao from '../components/Ciao.jsx';
 import RemoteBar from '../components/RemoteBar.jsx';
 import CrowdButton from '../components/CrowdButton.jsx';
 import CrowdOverlay from '../components/CrowdOverlay.jsx';
@@ -22,6 +23,7 @@ import { clearResume, loadResume, saveResume } from '../resume.js';
 import { bigHit, loadSample, playSample, smallHit } from '../juice.js';
 import { pseudo } from '../names.js';
 import { useAutoPass, useTable } from '../useTable.js';
+import { storedFighter } from '../useSetup.js';
 import './ShanghaiGame.css';
 import './MexicainGame.css';
 
@@ -66,6 +68,17 @@ function dartsByPlayer(s) {
   const darts = Object.fromEntries(s.players.map(p => [p.name, 0]));
   for (const r of s.rounds) for (const name of Object.keys(r.scores)) darts[name] += 3;
   return darts;
+}
+
+// Ceux qui sortent à cette manche et ceux qui restent, pour l'écran « Ciao ».
+function farewell(game, last, fighters) {
+  const all = game.players
+    .map((p, seat) => ({ ...p, seat, pts: last.scores[p.name], fighter: fighters?.[p.name] ?? storedFighter(p.name) }))
+    .filter(p => p.pts != null);
+  return {
+    out: all.filter(p => p.eliminated),
+    left: all.filter(p => !p.eliminated).sort((a, b) => b.pts - a.pts),
+  };
 }
 
 export default function MexicainGame() {
@@ -303,13 +316,16 @@ export default function MexicainGame() {
       <CrowdOverlay crowd={crowd} message={chatMessage} current={thrower.name} muted={focusMode} />
 
       {/* Récap de fin de manche */}
-      {phase === 'recap' && last && (
+      {phase === 'recap' && last?.eliminated.length > 0 && (
+        <Ciao {...farewell(game, last, state?.fighters)} maxLives={MEX_LIVES}>
+          <button className="u-go" onClick={closeRecap}>{game.finished ? 'Voir le podium' : 'Manche suivante'}</button>
+        </Ciao>
+      )}
+      {phase === 'recap' && last && !last.eliminated.length && (
         <div className="mex__recap">
           <p className="mex__recap-eyebrow">MANCHE {game.rounds.length} · {targetLabel(last.target)}</p>
           {last.replay ? (
             <p className="mex__recap-title">Égalité générale<br />manche rejouée !</p>
-          ) : last.eliminated.length ? (
-            <p className="mex__recap-title">Ciao {last.eliminated.map(pseudo).join(' et ')}&nbsp;!</p>
           ) : (
             <p className="mex__recap-title">{last.losers.map(pseudo).join(' et ')} perd{last.losers.length > 1 ? 'ent' : ''} une vie</p>
           )}
@@ -329,7 +345,7 @@ export default function MexicainGame() {
               })}
           </div>
           <button className="sg__btn sg__btn--primary sg__btn--wide" onClick={closeRecap}>
-            {game.finished ? 'VOIR LE PODIUM →' : 'MANCHE SUIVANTE →'}
+            MANCHE SUIVANTE →
           </button>
         </div>
       )}

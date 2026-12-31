@@ -21,8 +21,9 @@ export const GAMES = [
     rule: 'Un chiffre tiré au sort, trois fléchettes chacun. Le plus petit score perd une vie.',
   },
   {
-    id: 'x501', label: '301 / 501', pitch: 'Pile à zéro',
+    id: 'x501', label: '301 / 501', pitch: 'Pile à zéro, même seul', alone: true,
     rule: 'Descends jusqu’à zéro, pile, avant les autres.',
+    ruleAlone: 'Descends jusqu’à zéro, pile, avec le moins de fléchettes possible.',
     options: {
       start: [{ id: 'x501', label: '501' }, { id: 'x301', label: '301' }],
       variant: [
@@ -70,9 +71,11 @@ export const GAMES = [
 /** La brique d'un mode de jeu : 301 et 501 partagent la même. */
 export const gameOf = mode => GAMES.find(g => g.id === (mode === 'x301' ? 'x501' : mode)) ?? GAMES[0];
 
-/** Les jeux proposés à la table : à plusieurs, pas de jeu en solo. */
+/** Les jeux proposés à la table : à plusieurs, pas de jeu en solo ; seul, ceux qui
+ *  se jouent seul d'abord (`alone` : seul ou à plusieurs). */
 export function gamesFor(count) {
   const group = GAMES.filter(g => !g.solo);
-  const solo = GAMES.filter(g => g.solo);
-  return count > 1 ? group : count === 1 ? [...solo, ...group] : [...group, ...solo];
+  if (count > 1) return group;
+  const first = count === 1 ? g => g.solo || g.alone : g => !g.solo;
+  return [...GAMES.filter(first), ...GAMES.filter(g => !first(g))];
 }

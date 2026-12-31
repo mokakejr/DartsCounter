@@ -142,6 +142,16 @@ async def test_solo_training_records_no_victory(client):
     assert me["ferveur_xp"] == 55
 
 
+async def test_501_alone_is_training(client):
+    # Même « classé » par le compteur, un 501 joué seul ne rapporte ni victoire ni Elo.
+    body = (await client.post("/games", json={
+        **BASE_GAME, "mode": "501", "players": ["Alice"], "scores": [501], "winner": "Alice", "is_casual": False,
+    })).json()
+    assert (body["winner"], body["is_casual"]) == (None, True)
+    board = (await client.get("/stats/leaderboard")).json()
+    assert all(r["games"] == r["wins"] == 0 for r in board if r["name"] == "Alice")
+
+
 async def test_list_games_ordered_newest_first(client):
     for day in (1, 2, 3):
         await client.post("/games", json={**BASE_GAME, "date": f"2026-01-0{day}T10:00:00Z"})

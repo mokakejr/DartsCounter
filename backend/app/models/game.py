@@ -1,4 +1,5 @@
 import uuid
+from collections.abc import Sized
 from datetime import datetime
 from typing import TYPE_CHECKING
 
@@ -15,8 +16,12 @@ if TYPE_CHECKING:
 
 # Modes solo (1 joueur, entraînement) — jamais annoncés par webhook et sans
 # victoire comptée. Le front envoie ces libellés exacts (Bob27Game /
-# RoundTheClockGame).
+# RoundTheClockGame). Un 301 ou un 501 joué seul suit la même règle : is_solo.
 SOLO_MODES = {"Bob27", "RoundTheClock"}
+
+
+def is_solo(mode: str, players: Sized) -> bool:
+    return mode in SOLO_MODES or len(players) == 1
 
 
 class Game(Base):

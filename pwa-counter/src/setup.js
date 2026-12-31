@@ -29,7 +29,7 @@ export function settingsOf(setup, game) {
 }
 
 /** Une partie se lance (préparation, revanche, à distance) : on s'en souvient.
- *  Un jeu toujours amical (Killer…) ne change pas le choix classé / amical. */
+ *  Un jeu toujours amical (Killer…) ou joué seul ne change pas le choix classé / amical. */
 export function rememberGame({ mode, players, variant, lives, isCasual }) {
   const setup = loadSetup();
   const game = gameOf(mode);
@@ -38,7 +38,7 @@ export function rememberGame({ mode, players, variant, lives, isCasual }) {
   saveSetup({
     ...setup,
     players,
-    isCasual: game.casual ? setup.isCasual : !!isCasual,
+    isCasual: game.casual || players.length < 2 ? setup.isCasual : !!isCasual,
     games: { ...setup.games, [game.id]: settings },
   });
 }

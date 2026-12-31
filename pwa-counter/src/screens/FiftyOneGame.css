@@ -101,7 +101,9 @@
   transition: background 0.1s, transform 0.08s;
 }
 .f51__key:active { transform: scale(0.92); background: var(--surface-2); }
-.f51__key:hover { background: var(--surface-2); }
+/* Sur un écran tactile, « survolé » reste collé après l'appui : le bouton Valider
+   devenait illisible, écrit sombre sur sombre. */
+@media (hover: hover) { .f51__key:not(.f51__key--ok-active):hover { background: var(--surface-2); } }
 .f51__key--back { font-size: 18px; color: var(--muted); }
 .f51__key--ok {
   background: var(--border); color: var(--muted);

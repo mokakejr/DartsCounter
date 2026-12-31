@@ -58,6 +58,13 @@
   font-size: 12px; font-weight: 500; color: var(--muted);
 }
 
+/* ── Seul ───────────────────────────────────────────── */
+.x01__row-left small { margin-left: var(--sp-2); font: 500 var(--fs-sm)/1 var(--font-body); color: var(--muted-2); }
+.x01__solo { text-align: center; }
+.x01__solo b { display: block; font: 400 clamp(120px, 26svh, 240px)/1 var(--font-display); color: var(--primary); }
+.x01__solo span { font: 400 clamp(28px, 6svh, 48px)/1.1 var(--font-display); text-transform: uppercase; }
+.x01__solo p { margin: var(--sp-3) 0 0; font-size: var(--fs-lg); color: var(--muted-2); }
+
 /* ── Vue tablette ───────────────────────────────────────── */
 /* Même grille que le 51 (FiftyOneGame.css) ; pas de bloc joueur, le grand
    compteur porte déjà son nom. */

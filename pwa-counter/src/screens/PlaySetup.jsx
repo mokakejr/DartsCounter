@@ -39,13 +39,15 @@ export default function PlaySetup() {
 
   const settings = settingsOf(setup, game);
   const players = game.solo ? setup.players.slice(0, 1) : setup.players;
-  const isCasual = !!game.casual || setup.isCasual;
+  const alone = !!game.alone && !again && players.length === 1; // un 501 en solo
+  const solo = game.solo || alone;
+  const isCasual = !!game.casual || alone || setup.isCasual;
   const set = patch => update({ games: { ...setup.games, [game.id]: { ...settings, ...patch } } });
   const seat = list => update({ players: list });
 
   // Ce qui manque pour lancer : le bouton le dit, et ouvre le choix des joueurs.
   const missing = players.length === 0 ? 'Choisis qui joue'
-    : !game.solo && players.length === 1 ? 'Ajoute un joueur'
+    : !solo && players.length === 1 ? 'Ajoute un joueur'
       : remote && players.length > MAX_REMOTE ? `À distance, ${MAX_REMOTE} joueurs maximum`
         : null;
 
@@ -54,7 +56,7 @@ export default function PlaySetup() {
     setOffline(false);
     const mode = settings.start ?? game.id;
     const { variant, lives } = settings;
-    if (remote) {
+    if (remote && !alone) {
       const live = await openRemote({ mode, variant, lives, isCasual, players, follows: again?.follows });
       if (window.location.pathname === `/lobby/${live?.id}`) return; // déjà suivi (useFollow)
       if (live) navigate(`/lobby/${live.id}`, { state: again ? { mine: again.mine } : { host: true } });
@@ -63,7 +65,7 @@ export default function PlaySetup() {
     }
     // Diffusion en direct, au mieux : hors-ligne, la partie démarre sans elle.
     // Une partie amicale ne déclenche pas d'annonce de début côté webhook.
-    const live = game.solo ? null : await createLiveMatch({ mode: MODE_LABEL[mode], players, variant, options: { isCasual, lives } });
+    const live = solo ? null : await createLiveMatch({ mode: MODE_LABEL[mode], players, variant, options: { isCasual, lives } });
     navigate(MODE_ROUTE[mode], { state: { players, variant, mode, isCasual, lives, liveId: live?.id ?? null } });
   }
 
@@ -74,7 +76,7 @@ export default function PlaySetup() {
         <button className="prep__back" aria-label="Retour" onClick={() => morph(() => navigate('/', { state: { from: game.id, again } }))}>←</button>
         <div>
           <h1>{settings.start ? MODE_LABEL[settings.start] : game.label}</h1>
-          <p>{game.rule}</p>
+          <p>{alone ? game.ruleAlone : game.rule}</p>
         </div>
       </header>
 
@@ -92,7 +94,7 @@ export default function PlaySetup() {
 
         <section className="prep__table">
           <header>
-            <h2>{game.solo ? 'Qui joue ?' : 'Dans l’ordre de jeu'}</h2>
+            <h2>{solo ? 'Qui joue ?' : 'Dans l’ordre de jeu'}</h2>
             {players.length > 1 && <button onClick={() => seat(shuffle(players))}>Mélanger</button>}
           </header>
           <ol>
@@ -112,13 +114,14 @@ export default function PlaySetup() {
         </section>
 
         <div className="prep__last">
-          {!game.solo && (
+          {!solo && (
             <div className="prep__pair">
               {!game.casual && <Pick name="Type de partie" items={RANKED} value={isCasual} onChange={v => update({ isCasual: v })} />}
               <Pick name="Où" items={again ? SAME_ROOM : WHERE} value={remote} onChange={setRemote} />
             </div>
           )}
           {game.casual && <p className="prep__note">Ce jeu ne compte jamais pour le classement.</p>}
+          {alone && <p className="prep__note">Seul, la partie ne compte pas pour le classement.</p>}
           {offline && <p className="prep__note" role="alert">Pas de réseau : impossible de créer la partie à distance.</p>}
           <button className="u-go" disabled={launching} onClick={missing ? () => setPicking(true) : start}>
             {missing ?? 'Jouer'}

@@ -42,7 +42,8 @@ export default function X01Game() {
   const modeId = start === 301 ? 'x301' : 'x501';
   const outRule = state?.variant === 'single' ? 'single' : 'double';
   const players = state?.players ?? ['J1', 'J2'];
-  const isCasual = state?.isCasual ?? false;
+  const solo = players.length === 1;
+  const isCasual = solo || (state?.isCasual ?? false);
   const liveId = state?.liveId ?? null;
   const remote = state?.remote ?? false;
 
@@ -55,6 +56,7 @@ export default function X01Game() {
   const [showExit, setShowExit] = useState(false);
   const [history, setHistory] = useState([]); // les tables d'avant chaque tour validé
   const startedAt = useRef(state?.startedAt ?? Date.now());
+  const [endedAt, setEndedAt] = useState(null);
 
   const table = { game, boardDarts, phase };
   const { emit, emote, chatMessage, crowd, myTurn, leave, regroup, again, voices, bar } = useTable(state, {
@@ -89,6 +91,7 @@ export default function X01Game() {
   }, [game, boardDarts]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const player = game.currentPlayer;
+  const average = i => String(threeDartAverage(game, i)).replace('.', ',');
   const remaining = game.remaining[player];
 
   // Aperçu du tour en cours : bust / checkout / reste après les fléchettes.
@@ -175,6 +178,7 @@ export default function X01Game() {
       });
       setGame(scored);
       setPhase('finished');
+      setEndedAt(Date.now());
     } else {
       const nxt = nextPlayer(scored);
       emit({ event: 'TURN_CHANGED', player: players[nxt.currentPlayer] });
@@ -218,6 +222,23 @@ export default function X01Game() {
   useAutoPass(passing, confirm);
 
   // ── Écran de fin
+  if (phase === 'finished' && solo) {
+    const [seconds, darts] = [Math.round((endedAt - startedAt.current) / 1000), game.darts[0]];
+    return (
+      <div className="f51 f51--finished">
+        <p className="f51__eyebrow">{start} en solo</p>
+        <div className="x01__solo">
+          <b>{darts}</b>
+          <span>fléchettes</span>
+          <p>{pseudo(players[0])}, moyenne {average(0)}, en {Math.floor(seconds / 60)} min {String(seconds % 60).padStart(2, '0')}</p>
+        </div>
+        <div className="f51__fin-actions">
+          <button className="f51__btn f51__btn--secondary" onClick={() => navigate('/setup', { state: { mode: modeId } })}>REJOUER</button>
+          <button className="f51__btn f51__btn--primary" onClick={() => navigate('/')}>ACCUEIL</button>
+        </div>
+      </div>
+    );
+  }
   if (phase === 'finished') {
     const ranked = players
       .map((name, i) => ({ name, i, left: game.remaining[i] }))
@@ -238,7 +259,7 @@ export default function X01Game() {
               <span className="f51__podium-rank">#{rank + 1}</span>
               <span className="f51__podium-name">
                 {pseudo(r.name)}
-                <span className="x01__podium-avg">moy. {threeDartAverage(game, r.i)} · {game.darts[r.i]} fl.</span>
+                <span className="x01__podium-avg">moy. {average(r.i)} · {game.darts[r.i]} fl.</span>
               </span>
               <span className="f51__podium-pts">{r.left === 0 ? '✓' : `reste ${r.left}`}</span>
             </div>
@@ -293,14 +314,14 @@ export default function X01Game() {
             <div key={name} className={`x01__row${i === player ? ' x01__row--active' : ''}`}>
               <Fit className="x01__row-name">{pseudo(name)}</Fit>
               <span className="x01__row-meta">
-                moy. {threeDartAverage(game, i)}
+                moy. {average(i)}
                 {last != null && (
                   <em className={last === 'BUST' ? 'x01__last x01__last--bust' : 'x01__last'}>
                     {last === 'BUST' ? 'BUST' : last === 0 ? '0' : `−${last}`}
                   </em>
                 )}
               </span>
-              <span className="x01__row-left">{game.remaining[i]}</span>
+              <span className="x01__row-left">{solo ? <>{game.darts[0]}<small>fléchettes</small></> : game.remaining[i]}</span>
             </div>
           );
         })}
@@ -344,7 +365,7 @@ export default function X01Game() {
             disabled={!myTurn}
           >
             {preview.status === 'bust'
-              ? '✓ BUST — JOUEUR SUIVANT'
+              ? `✓ BUST — ${solo ? 'TOUR' : 'JOUEUR'} SUIVANT`
               : preview.status === 'checkout'
                 ? '✓ VALIDER LE CHECKOUT'
                 : `✓ VALIDER ${preview.scored > 0 ? preview.scored : ''}`}

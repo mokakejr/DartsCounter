@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import { useReturn } from './fresh.js';
 import { fetchMe, login as apiLogin, signup as apiSignup } from '../api/players.js';
 
 const TOKEN_KEY = 'dartsAuthToken';
@@ -10,13 +11,16 @@ export function AuthProvider({ children }) {
   const [player, setPlayer] = useState(null);
   const [ready, setReady] = useState(false);
 
-  useEffect(() => {
-    if (!token) { setReady(true); return; }
-    fetchMe(token)
+  // Seul un refus du serveur déconnecte ; une coupure, non.
+  const load = useCallback(() => {
+    if (!token) { setReady(true); return undefined; }
+    return fetchMe(token)
       .then(setPlayer)
-      .catch(() => { localStorage.removeItem(TOKEN_KEY); setToken(null); })
+      .catch(e => { if ([401, 403, 404].includes(e.status)) { localStorage.removeItem(TOKEN_KEY); setToken(null); setPlayer(null); } })
       .finally(() => setReady(true));
   }, [token]);
+  useEffect(() => { load(); }, [load]);
+  useReturn(load);
 
   const applySession = useCallback(({ access_token, player }) => {
     localStorage.setItem(TOKEN_KEY, access_token);

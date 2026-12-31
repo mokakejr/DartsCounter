@@ -28,7 +28,7 @@
 .leagues .board__row { width: 100%; border: 0; color: inherit; text-align: left; font: inherit; }
 .leagues button.board__row { cursor: pointer; }
 .leagues .board__name { font-size: 26px; }
-.board__row em { font-style: normal; color: var(--ck-soft); }
+.members .board__row em { font-style: normal; color: var(--ck-soft); }
 .leagues .board__name small { display: block; }
 .board__row--add, .settings .board__row { padding-left: 16px; }
 .settings .cmark { --mark: 36px; --mark-on: var(--ck-accent); --mark-off: var(--ck-off); --mark-check: var(--ck-ink); margin: 0; }

@@ -2,6 +2,18 @@
 	root * /srv
 	encode gzip zstd
 
-	try_files {path} /index.html
-	file_server
+	# Un fichier de /assets porte son empreinte dans son nom : une copie est toujours
+	# bonne. S'il manque, c'est une vraie erreur, pas la page d'accueil.
+	handle /assets/* {
+		@there file
+		header @there Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+
+	# Tout le reste se vérifie à chaque visite : une mise en ligne se voit tout de suite.
+	handle {
+		header Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
 }

@@ -15,13 +15,24 @@ async function parseError(res, url) {
   return err;
 }
 
+// Une mise en ligne coupe le serveur quelques secondes : on redemande avant d'abandonner.
+const RETRIES = [500, 1500, 3000];
+async function patient(url, options) {
+  for (const wait of RETRIES) {
+    const res = await fetch(url, options).catch(() => null);
+    if (res && ![502, 503, 504].includes(res.status)) return res;
+    await new Promise(done => setTimeout(done, wait));
+  }
+  return fetch(url, options);
+}
+
 export async function apiGet(path, params = {}, token = null) {
   const url = new URL(path, API_URL);
   for (const [key, value] of Object.entries(params)) {
     // Une liste se répète : ?league_id=a&league_id=b
     for (const v of [value].flat()) if (v !== undefined && v !== null) url.searchParams.append(key, v);
   }
-  const res = await fetch(url, { cache: 'no-store', headers: authHeaders(token) });
+  const res = await patient(url, { cache: 'no-store', headers: authHeaders(token) });
   if (!res.ok) throw await parseError(res, url);
   return res.json();
 }

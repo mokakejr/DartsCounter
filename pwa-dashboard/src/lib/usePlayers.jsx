@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { parseFighter } from '../../../shared/ui/fighters.js';
 import { fetchPlayers } from '../api/players.js';
 import { censorName } from './censor.js';
+import { useReturn } from './fresh.js';
 
 const PlayersContext = createContext(null);
 
@@ -27,6 +28,7 @@ export function PlayersProvider({ children }) {
   const [rows, setRows] = useState([]);
   const refresh = useCallback(() => fetchPlayers().then(setRows).catch(() => {}), []);
   useEffect(() => { refresh(); }, [refresh]);
+  useReturn(refresh);
   const value = useMemo(() => {
     const byName = new Map(rows.map(p => [p.name, {
       ...p, label: censorName(p.display_name || p.name), color: colorOf(p),

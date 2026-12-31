@@ -5,6 +5,20 @@ import { flushQueue } from './flushQueue.js';
 self.skipWaiting();
 clientsClaim();
 
+// Une nouvelle version vient d'arriver : l'accueil et la salle d'attente la
+// prennent tout de suite, une partie en cours jamais (voir version.js).
+let updating = false;
+self.addEventListener('install', () => { updating = Boolean(self.registration.active); });
+self.addEventListener('activate', event => {
+  if (!updating) return;
+  event.waitUntil((async () => {
+    await self.clients.claim();
+    for (const client of await self.clients.matchAll({ type: 'window' })) {
+      if (/^\/($|lobby\/)/.test(new URL(client.url).pathname)) client.navigate?.(client.url).catch(() => {});
+    }
+  })());
+});
+
 // App shell, injected by vite-plugin-pwa at build time.
 precacheAndRoute(self.__WB_MANIFEST);
 

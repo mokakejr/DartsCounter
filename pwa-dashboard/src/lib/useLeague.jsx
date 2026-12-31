@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import { useReturn } from './fresh.js';
 import { useAuth } from './useAuth.jsx';
 import * as api from '../api/leagues.js';
 
@@ -26,12 +27,13 @@ export function LeagueProvider({ children }) {
         players: l.members.filter(m => m.is_active !== false).map(m => m.name),
       })));
     } catch {
-      setLeagues([]);
+      // Serveur injoignable : on garde les ligues déjà lues, useReturn réessaiera.
     }
     setReady(true);
   }, [auth.token, auth.ready]);
 
   useEffect(() => { if (auth.ready) refresh(); }, [auth.ready, refresh]);
+  useReturn(refresh);
 
   // Logged out ⇒ leagues=[] ⇒ activeLeague=null ⇒ no filter applies.
   const activeLeague = leagues.find(l => l.id === activeId) ?? null;

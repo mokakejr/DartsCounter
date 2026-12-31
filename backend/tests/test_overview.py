@@ -72,6 +72,26 @@ async def test_overview_scoped_to_league_and_mode(client):
     assert [g["mode"] for g in data["recent"]] == ["ShanghaiBull"]
 
 
+async def test_overview_several_leagues_together(client):
+    alice, bob = await _signup(client, "Alice"), await _signup(client, "Bob")
+    ids = [(await _create_league(client, h, name=n))["id"] for h, n in ((alice, "A"), (bob, "B"))]
+    await _play(client, 1, "Alice", "Bob", "Cyd")
+    data = (await client.get("/stats/overview", params={"league_id": ids})).json()
+    assert {p["name"] for p in data["players"]} == {"Alice", "Bob"}
+    assert data["modes"] == [{"mode": "Cricket", "games": 1}]
+
+
+async def test_latest_trophies_are_dated_by_their_game(client):
+    for day in range(1, 4):
+        await _play(client, day, "Alice", "Bob")
+    await _play(client, 4, "Bob", "Alice")
+    rows = (await client.get("/stats/achievements/latest")).json()
+    assert 0 < len(rows) <= 4
+    assert rows[0]["date"].startswith("2026-01-04")
+    first_blood = [r for r in rows if r["id"] == "first_blood" and r["player"] == "Bob"]
+    assert first_blood and first_blood[0]["date"].startswith("2026-01-04")
+
+
 async def test_overview_empty(client):
     data = (await client.get("/stats/overview")).json()
     assert data["players"] == data["recent"] == data["curves"] == []

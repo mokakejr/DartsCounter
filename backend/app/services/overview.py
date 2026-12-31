@@ -3,20 +3,24 @@ sur l'historique : le site n'a plus à télécharger toutes les parties."""
 
 import uuid
 from collections import Counter, defaultdict
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import EloHistory, Game, GamePlayer, Player, PlayerRating
+from app.models import EloHistory, Game, GamePlayer, LeagueMember, Player, PlayerRating
 from app.models.elo import GLOBAL_SCOPE, elo_scope_for
 from app.models.game import SOLO_MODES
 from app.schemas.overview import (
-    CurveRead, DuelRead, ModeStatsRead, OverviewPlayer, OverviewRead, ProfileRead, RankRead, RecentGame,
+    CurveRead, DuelRead, LatestTrophy, ModePlayed, ModeStatsRead, OverviewPlayer, OverviewRead, ProfileRead,
+    RankRead, RecentGame,
 )
+from app.services.achievements import ACHIEVEMENTS, compute_achievements, compute_player_stats
 from app.services.elo import EloConfig, rank_tier_boundaries
 from app.services.elo_config import get_engine_config, get_settings_row
+from app.services.games import list_all_games_raw
 from app.services.players import player_to_read
 from app.services.progression import paris_date
 from app.services.seasons import get_active_season
@@ -58,6 +62,15 @@ async def _games(session: AsyncSession) -> list[_Played]:
     for game_id, player_id in links:
         games[game_id].players.append(player_id)
     return list(games.values())
+
+
+async def _members(session: AsyncSession, league_ids: Sequence[uuid.UUID]) -> set[uuid.UUID]:
+    return set((
+        await session.execute(
+            select(LeagueMember.player_id)
+            .where(LeagueMember.league_id.in_(league_ids), LeagueMember.is_active.is_(True))
+        )
+    ).scalars())
 
 
 def rank_progress(rating: int, config: EloConfig) -> RankRead:
@@ -136,14 +149,20 @@ def _recent(g: _Played, names: dict, gains: dict) -> RecentGame:
 
 
 async def league_overview(
-    session: AsyncSession, league_id: uuid.UUID | None = None, mode: str | None = None
+    session: AsyncSession, league_ids: Sequence[uuid.UUID] = (), mode: str | None = None
 ) -> OverviewRead:
     config = await get_engine_config(session)
     min_games = (await get_settings_row(session)).min_ranked_games
     season = await get_active_season(session)
     scope = mode or GLOBAL_SCOPE
 
-    board = await get_leaderboard(session, mode, league_id)
+    if len(league_ids) == 1:
+        board = await get_leaderboard(session, mode, league_ids[0])
+    else:
+        board = await get_leaderboard(session, mode)
+        if league_ids:
+            together = await _members(session, league_ids)
+            board = [r for r in board if r.id in together]
     members = {r.id for r in board if r.is_active}
     names = {r.id: r.name for r in board}
     fighters = dict((await session.execute(select(Player.id, Player.fighter))).all())
@@ -190,16 +209,18 @@ async def league_overview(
 
     shown = [
         g for g in everything
-        if g.players and (league_id is None or members.intersection(g.players))
-        and (mode is None or elo_scope_for(g.mode) == mode)
+        if g.players and (not league_ids or members.intersection(g.players))
     ]
+    modes = Counter(elo_scope_for(g.mode) for g in shown if g.counts)
+    if mode is not None:
+        shown = [g for g in shown if elo_scope_for(g.mode) == mode]
     return OverviewRead(
         season=season.name if season else None, season_end=season.end_date if season else None,
         min_games=min_games, tiers=tier_floors(config), players=players,
         curves=[CurveRead(name=p.name, points=_thin(curves[p.id])) for p in racers if curves[p.id]],
         duel=_tightest(ranked_games, members, names),
         recent=[_recent(g, names, gains) for g in reversed(shown[-RECENT:])],
-        games_total=len(shown),
+        games_total=len(shown), modes=[ModePlayed(mode=m, games=n) for m, n in modes.most_common()],
     )
 
 
@@ -293,3 +314,40 @@ async def player_profile(
         weekday=weekdays.most_common(1)[0][0] if weekdays else None,
         recent=[_recent(g, names, gains) for g in reversed(everything[-RECENT:])],
     )
+
+
+async def latest_trophies(
+    session: AsyncSession, league_ids: Sequence[uuid.UUID] = (), size: int = 4, look_back: int = 12
+) -> list[LatestTrophy]:
+    """On rejoue les dernières parties une à une : un trophée est daté de la
+    première partie après laquelle son joueur l'a."""
+    games = await list_all_games_raw(session)
+    wanted = None
+    if league_ids:
+        members = await _members(session, league_ids)
+        rows = await session.execute(select(Player.name).where(Player.id.in_(members)))
+        wanted = set(rows.scalars())
+    by_id = {a["id"]: a for a in ACHIEVEMENTS}
+    after = compute_achievements(compute_player_stats(games))
+    found: list[LatestTrophy] = []
+    for k in range(len(games) - 1, max(-1, len(games) - 1 - look_back), -1):
+        before = compute_achievements(compute_player_stats(games[:k]))
+        for trophy, names in after.items():
+            for name in names:
+                # Un titre qui change de mains (« meilleur score ») n'est daté que pour qui jouait.
+                if name in games[k]["players"] and name not in before[trophy] and (wanted is None or name in wanted):
+                    a = by_id[trophy]
+                    found.append(LatestTrophy(
+                        id=trophy, cat=a["cat"], name=a["name"], desc=a["desc"], player=name, date=games[k]["date"],
+                    ))
+        if len(found) >= size:
+            break
+        after = before
+    return _varied(found, size)
+
+
+def _varied(found: list[LatestTrophy], size: int) -> list[LatestTrophy]:
+    """Une seule partie peut en débloquer dix : on montre d'abord un trophée par joueur."""
+    seen: set[str] = set()
+    first = [t for t in found if not (t.player in seen or seen.add(t.player))]
+    return (first + [t for t in found if t not in first])[:size]

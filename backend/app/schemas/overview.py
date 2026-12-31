@@ -65,6 +65,20 @@ class RecentGame(BaseModel):
     gain: int | None = None  # points gagnés par le vainqueur
 
 
+class LatestTrophy(BaseModel):
+    id: str
+    cat: str
+    name: str
+    desc: str
+    player: str
+    date: datetime
+
+
+class ModePlayed(BaseModel):
+    mode: str
+    games: int
+
+
 class OverviewRead(BaseModel):
     season: str | None = None
     season_end: date | None = None
@@ -75,6 +89,7 @@ class OverviewRead(BaseModel):
     duel: DuelRead | None = None
     recent: list[RecentGame]
     games_total: int
+    modes: list[ModePlayed]  # du plus joué au moins joué
 
 
 class ModeStatsRead(BaseModel):

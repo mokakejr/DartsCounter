@@ -14,10 +14,12 @@ from app.models import EloHistory, Game, GamePlayer, LeagueMember, Player, Playe
 from app.models.elo import GLOBAL_SCOPE, elo_scope_for
 from app.models.game import SOLO_MODES
 from app.schemas.overview import (
-    CurveRead, DuelRead, LatestTrophy, ModePlayed, ModeStatsRead, OverviewPlayer, OverviewRead, ProfileRead,
-    RankRead, RecentGame,
+    CurveRead, DuelRead, LatestTrophy, LevelRead, ModePlayed, ModeStatsRead, OverviewPlayer, OverviewRead,
+    ProfileRead, RankRead, RecentGame,
 )
-from app.services.achievements import ACHIEVEMENTS, compute_achievements, compute_player_stats
+from app.services.achievements import (
+    ACHIEVEMENTS, compute_achievements, compute_player_stats, level_for_xp,
+)
 from app.services.elo import EloConfig, rank_tier_boundaries
 from app.services.elo_config import get_engine_config, get_settings_row
 from app.services.games import list_all_games_raw
@@ -62,6 +64,18 @@ async def _games(session: AsyncSession) -> list[_Played]:
     for game_id, player_id in links:
         games[game_id].players.append(player_id)
     return list(games.values())
+
+
+async def _levels(session: AsyncSession) -> dict[str, LevelRead]:
+    stats = compute_player_stats(await list_all_games_raw(session))
+    return {name: _level(s["level"]) for name, s in stats.items()}
+
+
+def _level(found: dict) -> LevelRead:
+    return LevelRead(
+        lv=found["lv"], name=found["name"], xp=found["xp"], pct=found["pct"],
+        next_xp=None if found["isMax"] else found["nextXP"],
+    )
 
 
 async def _members(session: AsyncSession, league_ids: Sequence[uuid.UUID]) -> set[uuid.UUID]:
@@ -167,6 +181,8 @@ async def league_overview(
     names = {r.id: r.name for r in board}
     fighters = dict((await session.execute(select(Player.id, Player.fighter))).all())
 
+    levels = await _levels(session)
+
     everything = await _games(session)
     names |= dict((await session.execute(select(Player.id, Player.name))).all())
     ranked_games = [
@@ -185,6 +201,7 @@ async def league_overview(
         streak, best = _streaks(results[r.id])
         players.append(OverviewPlayer(
             **r.model_dump(exclude={"rank"}), fighter=fighters[r.id],
+            level=levels.get(r.name) or _level(level_for_xp(0)),
             rank=rank_progress(r.elo, config), placed=r.is_active and r.games >= min_games,
             form=results[r.id][-FORM:], win_streak=streak, best_win_streak=best,
             record=max(record.get(r.id, r.elo), r.elo),
@@ -298,7 +315,8 @@ async def player_profile(
     seconds = sum(g.duration for g in everything)
     fighters = dict((await session.execute(select(Player.name, Player.fighter))).all())
     return ProfileRead(
-        player=player_to_read(player), min_games=min_games, tiers=tier_floors(config),
+        player=player_to_read(player), level=(await _levels(session)).get(player.name) or _level(level_for_xp(0)),
+        min_games=min_games, tiers=tier_floors(config),
         position=placed.index(player.id) + 1 if player.id in placed else None,
         season_games=me.games, elo=me.elo, rank=rank_progress(me.elo, config),
         record=max([me.elo, *(r.elo_after for r in rows)]),

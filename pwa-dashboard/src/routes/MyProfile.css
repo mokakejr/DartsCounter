@@ -1,157 +1,42 @@
-.myprofile {
-  padding-top: 100px;
-  padding-bottom: 80px;
-  min-height: 100svh;
-  max-width: 560px;
-}
+.me h2 { margin: 18px 0 10px; font-size: 24px; }
+.me p { line-height: 1.4; color: var(--muted-2); }
+.me p.fail { color: var(--text); }
+.me__hero { --ground: color-mix(in srgb, var(--seat) 30%, var(--bg)); position: relative; overflow: hidden; isolation: isolate; height: 320px; margin: 0 -16px; border-radius: 0 0 28px 28px; background: radial-gradient(110% 90% at 100% 0%, color-mix(in srgb, var(--seat) 82%, var(--bg)), transparent 78%), var(--ground); }
+.me__hero img { position: absolute; top: 52%; left: 56%; height: 116%; max-width: none; transform: translate(-50%, -50%); }
+.me__hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, var(--ground) 10%, transparent 44%); }
+.me__hero h1 { position: absolute; z-index: 1; inset: auto 16px 8px; font-size: 60px; line-height: 1.1; }
 
-.myprofile__title {
-  font-size: clamp(36px, 7vw, 56px);
-  margin: 16px 0 28px;
-}
+.me__cast { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.me__cast button { position: relative; overflow: hidden; height: 106px; border: 0; border-radius: 18px; background: radial-gradient(110% 90% at 100% 0%, color-mix(in srgb, var(--text) 9%, var(--surface-2)), transparent 78%), var(--surface-2); cursor: pointer; }
+.me__cast [aria-checked="true"] { background: radial-gradient(110% 90% at 100% 0%, color-mix(in srgb, var(--seat) 82%, var(--bg)), transparent 78%), color-mix(in srgb, var(--seat) 30%, var(--bg)); }
+.me__cast img { position: absolute; top: 56%; left: 53%; height: 142%; max-width: none; transform: translate(-50%, -50%); }
+.me__cast .cmark { --mark: 26px; --mark-on: var(--seat); --mark-check: var(--bg); position: absolute; top: 6px; right: 6px; margin: 0; }
+.me__colors { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 8px; }
+.me__colors button { display: grid; place-items: center; height: 52px; border: 0; border-radius: 16px; cursor: pointer; }
+.me__colors svg { width: 44px; fill: none; stroke: var(--bg); stroke-width: 12; stroke-linecap: round; stroke-linejoin: round; }
+.me__save { width: 100%; margin-top: 10px; background: var(--seat); }
 
-.myprofile__images {
-  display: flex;
-  gap: 28px;
-  margin-bottom: 32px;
-  flex-wrap: wrap;
-}
+.me__more { display: grid; gap: 10px; margin-top: 14px; }
+.me__photo, .me__calm { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; border: 0; border-radius: 20px; background: var(--surface-2); color: var(--text); font: inherit; text-align: left; }
+.me__photo > div, .me__calm > div { flex: 1; min-width: 0; }
+.me__more h2 { margin: 0; }
+.me__photo img { width: 72px; height: 72px; border-radius: 20px; object-fit: cover; }
+.me__calm { cursor: pointer; }
+.me__calm .cmark { --mark: 40px; --mark-on: var(--ck-accent); --mark-off: var(--ck-off); --mark-check: var(--ck-ink); flex: none; margin: 0; }
+.me__calm[aria-checked="false"] .cmark { border-radius: 50%; box-shadow: inset 0 0 0 5px color-mix(in srgb, var(--text) 26%, transparent); }
+.me__calm[aria-checked="false"] .cmark > * { visibility: hidden; }
+.me__photo .go { background: color-mix(in srgb, var(--text) 14%, transparent); }
+.me__flight { padding: 16px; border-radius: 20px; background: var(--surface-2); }
+.me__flight > p { margin: 4px 0 14px; }
 
-.myprofile__image-slot {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  text-align: center;
-  max-width: 160px;
+@media (min-width: 1024px) {
+  .me form { display: grid; grid-template-columns: 5fr 7fr; gap: 14px 36px; }
+  .me__hero { height: auto; min-height: 640px; margin: 0; border-radius: 28px; }
+  .me__hero img { top: 50%; left: 54%; height: 92%; }
+  .me__hero h1 { inset: auto 28px 14px; font-size: 120px; }
+  .me__edit h2:first-child { margin-top: 0; }
+  .me__cast { grid-template-columns: repeat(6, 1fr); }
+  .me__cast button { height: 116px; }
+  .me__more { grid-template-columns: 1fr 1fr; gap: 14px; }
+  .me__flight { grid-column: 1 / -1; padding: 24px; border-radius: 24px; }
 }
-
-.myprofile__avatar-preview,
-.myprofile__flight-preview {
-  width: 96px;
-  height: 96px;
-  border-radius: 50%;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  background-size: cover;
-  background-position: center;
-  display: grid;
-  place-items: center;
-  font-size: 32px;
-  font-weight: 700;
-  color: var(--muted);
-}
-
-.myprofile__upload-btn {
-  padding: 8px 14px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  font-size: 12px;
-  color: var(--text);
-  cursor: pointer;
-  transition: border-color 0.12s;
-}
-.myprofile__upload-btn:hover { border-color: var(--muted); }
-
-.myprofile__hint {
-  font-size: 11px;
-  color: var(--muted);
-  line-height: 1.4;
-}
-
-.myprofile__form {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.myprofile__label {
-  font-size: 11px;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--muted);
-  margin-top: 8px;
-}
-
-.myprofile__input {
-  padding: 12px 14px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  font-family: inherit;
-  font-size: 15px;
-  color: var(--text);
-  outline: none;
-  transition: border-color 0.15s;
-}
-.myprofile__input:focus { border-color: var(--muted); }
-.myprofile__input::placeholder { color: var(--muted); }
-
-.myprofile__color {
-  width: 64px;
-  height: 40px;
-  padding: 2px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  cursor: pointer;
-}
-
-.myprofile__error {
-  color: var(--primary);
-  font-size: 13px;
-  margin-top: 4px;
-}
-
-.myprofile__actions {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-top: 16px;
-}
-
-.myprofile__logout {
-  background: none;
-  border: none;
-  color: var(--muted);
-  font-size: 13px;
-  font-family: inherit;
-  cursor: pointer;
-}
-.myprofile__logout:hover { color: var(--text); }
-
-.myprofile__save {
-  padding: 12px 28px;
-  background: var(--primary);
-  border: none;
-  border-radius: 10px;
-  font-family: var(--font-display);
-  font-size: 15px;
-  letter-spacing: 0.04em;
-  color: var(--accent-ink);
-  cursor: pointer;
-  transition: opacity 0.15s;
-}
-.myprofile__save:hover:not(:disabled) { opacity: 0.85; }
-.myprofile__save:disabled { opacity: 0.4; cursor: not-allowed; }
-
-.myprofile__flight-section {
-  margin-top: 40px;
-  padding-top: 28px;
-  border-top: 1px solid var(--border);
-}
-.myprofile__flight-section .myprofile__hint {
-  margin: 6px 0 18px;
-}
-
-.myprofile__perf {
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  color: var(--muted);
-  font-size: 14px;
-  cursor: pointer;
-  max-width: 480px;
-}
-.myprofile__perf input { margin-top: 3px; }

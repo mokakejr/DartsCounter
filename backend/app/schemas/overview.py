@@ -18,6 +18,16 @@ class RankRead(BaseModel):
     next_division: int | None = None
 
 
+class LevelRead(BaseModel):
+    """Le niveau tiré de toutes les parties jouées : il ne redescend jamais."""
+
+    lv: int
+    name: str
+    xp: int
+    next_xp: int | None = None  # None tout en haut
+    pct: int
+
+
 class OverviewPlayer(BaseModel):
     id: uuid.UUID
     name: str
@@ -26,7 +36,7 @@ class OverviewPlayer(BaseModel):
     accent_color: str | None = None
     fighter: str
     title: str | None = None
-    ferveur_level: int = 1
+    level: LevelRead
     is_active: bool = True
     placed: bool  # assez de parties cette saison pour être classé
     games: int
@@ -102,6 +112,7 @@ class ModeStatsRead(BaseModel):
 
 class ProfileRead(BaseModel):
     player: PlayerRead
+    level: LevelRead
     min_games: int
     tiers: list[tuple[str, int]]
     position: int | None = None

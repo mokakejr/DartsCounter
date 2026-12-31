@@ -1,83 +1,18 @@
-/* Onboarding wall — fills the viewport, never scrolls, no dashboard behind it. */
-.welcome {
-  position: relative;
-  height: 100svh;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
+.welcome { position: relative; overflow: hidden; isolation: isolate; display: flex; align-items: flex-end; min-height: max(620px, calc(100dvh - 200px)); margin: 0 -16px; padding: 16px; border-radius: 0 0 28px 28px; }
+.welcome__papel { position: absolute; top: -2px; left: -3%; width: 106%; }
+.welcome .photo { --low: 250px; }
+.welcome::after { content: ''; position: absolute; z-index: 4; inset: 0; background: linear-gradient(to top, var(--u-ground) 44%, transparent 60%); }
+.welcome__text { position: relative; z-index: 5; display: grid; gap: 10px; width: 100%; }
+.welcome h1 { font-size: 58px; line-height: 1.06; }
+.welcome p { margin-bottom: 8px; font-size: 18px; line-height: 1.4; color: var(--u-soft); }
+.welcome .go:not(.go--calm) { background: var(--u-accent); color: var(--u-ink); }
+.welcome .go--calm { background: color-mix(in srgb, var(--u-text) 14%, transparent); }
+@media (min-width: 1024px) {
+  .welcome { align-items: center; min-height: min(760px, calc(100dvh - 140px)); margin: 0; padding: 60px 44px 44px; border-radius: 28px; }
+  .welcome__papel { left: 42%; width: 60%; }
+  .welcome .photo { --w: 320px; --low: -20px; left: 42%; }
+  .welcome::after { background: linear-gradient(to right, var(--u-ground) 40%, transparent 52%), linear-gradient(to top, var(--u-ground) 2%, transparent 22%); }
+  .welcome__text { max-width: 440px; gap: 14px; }
+  .welcome h1 { font-size: 92px; }
+  .welcome p { font-size: 20px; }
 }
-
-.welcome__inner {
-  position: relative;
-  z-index: 1;
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-}
-
-/* Deux grappes d'objets plats (fléchettes SVG), en fond — pas de three.js. */
-.welcome__deco {
-  position: absolute;
-  z-index: 0;
-  display: flex;
-  gap: var(--sp-4);
-  pointer-events: none;
-  color: color-mix(in srgb, var(--primary) 55%, var(--surface));
-}
-.welcome__deco--tr { top: 9%; right: 7%; }
-.welcome__deco--bl { bottom: 11%; left: 4%; }
-.welcome__dart { width: clamp(26px, 3.6vw, 48px); height: auto; display: block; }
-
-@media (max-width: 768px) {
-  .welcome__deco--tr { top: 5%; right: -1%; }
-  .welcome__deco--bl { display: none; }
-}
-
-.welcome__title {
-  font-size: clamp(46px, 11vw, 120px);
-  line-height: 0.92;
-  letter-spacing: -0.01em;
-  margin: 14px 0 0;
-}
-.welcome__line { display: block; }
-.welcome__accent { color: var(--primary); }
-
-.welcome__sub {
-  margin-top: 22px;
-  max-width: 520px;
-  color: var(--muted-2, var(--muted));
-  font-size: clamp(15px, 2.2vw, 18px);
-  line-height: 1.5;
-}
-
-.welcome__cta-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-  margin-top: 34px;
-}
-
-.welcome__cta {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 50px;
-  padding: 14px 28px;
-  background: var(--primary);
-  border: 1.5px solid var(--primary);
-  border-radius: 12px;
-  font-family: var(--font-display);
-  font-size: 17px;
-  letter-spacing: 0.04em;
-  color: var(--accent-ink);
-  text-decoration: none;
-  transition: opacity 0.15s, transform 0.15s;
-}
-.welcome__cta:hover { opacity: 0.88; transform: translateY(-1px); }
-
-.welcome__cta--ghost {
-  background: transparent;
-  color: var(--text);
-  border-color: var(--border);
-}
-.welcome__cta--ghost:hover { border-color: var(--muted); opacity: 1; }

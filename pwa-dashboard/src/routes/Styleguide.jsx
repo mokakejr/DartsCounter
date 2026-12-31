@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { SERIES } from '../components/ChartTheme.jsx';
 import './Styleguide.css';
 
 /**
@@ -50,6 +49,8 @@ const COLOR_GROUPS = [
 // Les neutres ne sont pas censés porter du texte : on ne les note pas.
 const NOT_TEXT = new Set(['--bg', '--surface', '--surface-2', '--border', '--accent-ink']);
 
+const SERIES = COLOR_GROUPS.find(g => g.title === 'Données').tokens.map(t => `var(${t})`);
+
 const SPACING = ['--sp-1', '--sp-2', '--sp-3', '--sp-4', '--sp-5', '--sp-6', '--sp-7', '--sp-8'];
 const TYPE = ['--fs-xs', '--fs-sm', '--fs-md', '--fs-lg', '--fs-xl', '--fs-2xl', '--fs-3xl', '--fs-4xl'];
 const RADII = ['--r-sm', '--r-md', '--r-lg', '--r-pill'];
@@ -74,10 +75,10 @@ export default function Styleguide() {
   const failures = rows.flatMap((g) => g.items.filter((i) => i.scored && i.ratio < 4.5));
 
   return (
-    <main className="sg shell">
+    <main className="sg page">
       <header className="sg__head">
         <p className="eyebrow">Référence interne · non listée</p>
-        <h1 className="display sg__title">Styleguide</h1>
+        <h1 className="sg__title">Styleguide</h1>
         <p className="sg__lede">
           Chaque token, chaque primitive, chaque état. Les contrastes sont calculés
           au chargement sur le fond réel — ils ne sont pas recopiés d'un audit.

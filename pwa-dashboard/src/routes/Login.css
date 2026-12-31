@@ -1,79 +1,11 @@
-.login {
-  padding-top: 100px;
-  padding-bottom: 80px;
-  min-height: 100svh;
-  max-width: 480px;
+.login__art { position: relative; overflow: hidden; isolation: isolate; height: 300px; margin: 0 -16px 10px; border-radius: 0 0 28px 28px; }
+.login__art img { position: absolute; top: -10px; right: -40px; height: 380px; }
+.login__art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, var(--u-ground) 12%, transparent 52%); }
+.login__art h1 { position: absolute; z-index: 1; inset: auto 16px 12px; font-size: 58px; line-height: 1.08; }
+.login form { display: grid; align-content: center; gap: 10px; }
+@media (min-width: 1024px) {
+  .login { grid-template-columns: 7fr 5fr; gap: 48px; }
+  .login__art { height: 620px; margin: 0; border-radius: 28px; }
+  .login__art img { top: -10px; right: -20px; height: 720px; }
+  .login__art h1 { inset: auto 34px 24px; font-size: 112px; }
 }
-
-.login__title {
-  font-size: clamp(36px, 7vw, 56px);
-  margin: 16px 0 10px;
-}
-
-.login__sub {
-  color: var(--muted);
-  font-size: 14px;
-  line-height: 1.5;
-  margin-bottom: 28px;
-}
-
-.login__form {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.login__label {
-  font-size: 11px;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--muted);
-  margin-top: 8px;
-}
-
-.login__input {
-  padding: 12px 14px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  font-family: inherit;
-  font-size: 15px;
-  color: var(--text);
-  outline: none;
-  transition: border-color 0.15s;
-}
-.login__input:focus { border-color: var(--muted); }
-.login__input::placeholder { color: var(--muted); }
-
-.login__error {
-  color: var(--primary);
-  font-size: 13px;
-  margin-top: 4px;
-}
-
-.login__submit {
-  margin-top: 12px;
-  padding: 14px;
-  background: var(--primary);
-  border: none;
-  border-radius: 10px;
-  font-family: var(--font-display);
-  font-size: 16px;
-  letter-spacing: 0.04em;
-  color: var(--accent-ink);
-  cursor: pointer;
-  transition: opacity 0.15s;
-}
-.login__submit:hover:not(:disabled) { opacity: 0.85; }
-.login__submit:disabled { opacity: 0.4; cursor: not-allowed; }
-
-.login__toggle {
-  margin-top: 18px;
-  background: none;
-  border: none;
-  color: var(--muted);
-  font-size: 13px;
-  font-family: inherit;
-  cursor: pointer;
-}
-.login__toggle:hover { color: var(--text); }

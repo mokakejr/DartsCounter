@@ -1,699 +1,181 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import CricketMark from '../../../shared/ui/CricketMark.jsx';
+import Fit from '../../../shared/ui/Fit.jsx';
+import { PapelPicado } from '../../../shared/ui/MuertosDecor.jsx';
+import * as api from '../api/leagues.js';
+import ConfirmModal from '../components/ConfirmModal.jsx';
+import { AddSheet, LeagueForm, MemberSheet, NewsSheet, PRIVACY, explain, useAction } from '../components/LeagueSheets.jsx';
+import TeamPhoto from '../components/TeamPhoto.jsx';
+import { plural } from '../lib/format.js';
+import { useApi } from '../lib/useApi.js';
 import { useAuth } from '../lib/useAuth.jsx';
 import { useLeague } from '../lib/useLeague.jsx';
-import { LEAGUE_ICONS, leagueGlyph } from '../lib/leagueIcons.js';
-import * as api from '../api/leagues.js';
+import { usePlayers } from '../lib/usePlayers.jsx';
+import Head from '../ui/Head.jsx';
+import { Title } from '../ui/bricks.jsx';
+import { duelImage } from '../ui/fighters.js';
+import Welcome from './Welcome.jsx';
 import './Leagues.css';
 
-const PRIVACY_LABELS = {
-  PUBLIC: { label: 'Publique', desc: 'Visible de tous, on rejoint en un clic.' },
-  PRIVATE_CODE: { label: 'Sur invitation', desc: 'On entre avec le code à 6 lettres.' },
-  APPLICATION: { label: 'Sur candidature', desc: 'Les demandes passent par toi (ou tes admins).' },
-};
+const CopyIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="8.5" width="12" height="12" rx="3" /><path d="M15.5 8.5V6.5a3 3 0 0 0-3-3h-6a3 3 0 0 0-3 3v6a3 3 0 0 0 3 3h2" /></svg>;
+const Crown = () => <svg className="crown" viewBox="0 0 24 24" role="img" aria-label="Capitaine"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-1.8 11H4.8Z" /></svg>;
+const More = () => <svg className="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>;
+const Letters = ({ code, size = code.length, typing }) => (
+  <p className="letters" aria-hidden="true" style={{ '--n': size }}>
+    {Array.from({ length: size }, (_, i) => <b key={i} className={code[i] ? '' : `is-empty${typing && i === code.length ? ' is-next' : ''}`}>{code[i]}</b>)}
+  </p>
+);
 
-export default function Leagues({ knownPlayers }) {
-  const auth = useAuth();
-  const {
-    leagues, activeLeague, activateLeague,
-    createLeague, joinLeague, joinDirect, renameLeague, deleteLeague,
-    addMember, removeMember, setRole, setWebhook,
-  } = useLeague();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const [creating, setCreating] = useState(false);
-  const [renaming, setRenaming] = useState(null);
-  const [confirmDelete, setConfirmDelete] = useState(null);
-  const [joinCode, setJoinCode] = useState('');
-  const [error, setError] = useState(null);
-  const [publicLeagues, setPublicLeagues] = useState([]);
-
-  useEffect(() => {
-    if (searchParams.get('new') === '1' && auth.player) {
-      setCreating(true);
-      setSearchParams({}, { replace: true });
-    }
-  }, [searchParams, auth.player, setSearchParams]);
-
-  useEffect(() => {
-    if (!auth.token) return;
-    api.fetchPublicLeagues(auth.token).then(setPublicLeagues).catch(() => {});
-  }, [auth.token, leagues]);
-
-  async function run(action) {
-    setError(null);
-    try {
-      await action();
-      return true;
-    } catch (err) {
-      if (err.status === 404) setError('Code d’invitation inconnu.');
-      else if (err.status === 403) setError('Tu n’as pas les droits pour faire ça.');
-      else setError('Une erreur est survenue, réessaie.');
-      return false;
-    }
-  }
-
-  if (!auth.player) {
-    return (
-      <div className="leagues shell">
-        <h1 className="leagues__title display">Ligues</h1>
-        <p className="leagues__sub">
-          Les ligues rassemblent tes potes autour d'un classement commun —
-          partagées entre appareils, rejoignables par code d'invitation.
-        </p>
-        <Link to="/login?mode=signup&next=/ligues" className="leagues__new" style={{ width: 'fit-content', textDecoration: 'none' }}>
-          Créer mon compte
-        </Link>
-        <p className="leagues__empty">
-          Déjà un compte ? <Link to="/login?next=/ligues">Se connecter</Link>
-        </p>
-      </div>
-    );
-  }
-
-  const myLeagueIds = new Set(leagues.map(l => l.id));
-  const discoverable = publicLeagues.filter(l => !myLeagueIds.has(l.id));
-
-  return (
-    <div className="leagues shell">
-      <h1 className="leagues__title display">Ligues</h1>
-      <p className="leagues__sub">
-        Filtre les stats du dashboard par groupe de joueurs — partage le code
-        d'invitation pour que tes potes retrouvent la même ligue.
-      </p>
-
-      <div className="leagues__toolbar">
-        <button className="leagues__new" onClick={() => setCreating(true)}>
-          + Créer une ligue
-        </button>
-        <form
-          className="leagues__join"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            if (await run(() => joinLeague(joinCode.trim()))) setJoinCode('');
-          }}
-        >
-          <input
-            className="leagues__input leagues__join-input"
-            value={joinCode}
-            onChange={e => setJoinCode(e.target.value.toUpperCase())}
-            placeholder="Code d’invitation"
-            maxLength={7}
-          />
-          <button type="submit" className="leagues__btn" disabled={joinCode.trim().length < 6}>
-            Rejoindre
-          </button>
-        </form>
-      </div>
-
-      {error && <p className="leagues__error">{error}</p>}
-
-      {leagues.length === 0 && !creating && (
-        <p className="leagues__empty">Aucune ligue. Crée la tienne ou rejoins-en une avec un code !</p>
-      )}
-
-      <div className="leagues__list">
-        {leagues.map(league => (
-          <LeagueCard
-            key={league.id}
-            league={league}
-            me={auth.player}
-            token={auth.token}
-            active={activeLeague?.id === league.id}
-            knownPlayers={knownPlayers}
-            onActivate={() => activateLeague(league.id)}
-            onRename={() => setRenaming(league.id)}
-            onAddMember={(name) => run(() => addMember(league.id, name))}
-            onRemoveMember={(playerId) => run(() => removeMember(league.id, playerId))}
-            onSetRole={(playerId, role) => run(() => setRole(league.id, playerId, role))}
-            onSaveWebhook={(url) => run(() => setWebhook(league.id, url))}
-            confirmDelete={confirmDelete === league.id}
-            onAskDelete={() => setConfirmDelete(league.id)}
-            onCancelDelete={() => setConfirmDelete(null)}
-            onDelete={() => run(() => deleteLeague(league.id)).then(() => setConfirmDelete(null))}
-            onLeave={() => run(() => removeMember(league.id, auth.player.id))}
-          />
-        ))}
-      </div>
-
-      {discoverable.length > 0 && (
-        <>
-          <h2 className="leagues__section-title display">À découvrir</h2>
-          <div className="leagues__list">
-            {discoverable.map(l => (
-              <div key={l.id} className="leagues__card leagues__card--public">
-                <div className="leagues__card-head">
-                  <span className="leagues__card-name">
-                    <span className="leagues__icon">{leagueGlyph(l.icon)}</span> {l.name}
-                  </span>
-                  <span className="leagues__card-count">
-                    {l.member_count} joueur{l.member_count !== 1 ? 's' : ''}
-                  </span>
-                </div>
-                {l.motto && <p className="leagues__motto">« {l.motto} »</p>}
-                <div className="leagues__card-actions">
-                  <button
-                    className="leagues__btn leagues__btn--primary"
-                    onClick={() => run(() => joinDirect(l.id))}
-                  >
-                    {l.privacy_level === 'APPLICATION' ? 'Candidater' : 'Rejoindre'}
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </>
-      )}
-
-      {creating && (
-        <CreateWizard
-          onSave={async (fields) => {
-            if (await run(() => createLeague(fields))) setCreating(false);
-          }}
-          onCancel={() => setCreating(false)}
-        />
-      )}
-
-      {renaming && (
-        <NameForm
-          title="Renommer la ligue"
-          submitLabel="Enregistrer"
-          initial={leagues.find(l => l.id === renaming)?.name ?? ''}
-          onSave={async (name) => {
-            if (await run(() => renameLeague(renaming, name))) setRenaming(null);
-          }}
-          onCancel={() => setRenaming(null)}
-        />
-      )}
-    </div>
-  );
-}
-
-function roleBadge(role) {
-  if (role === 'owner') return <span className="leagues__role" title="Propriétaire">👑</span>;
-  if (role === 'admin') return <span className="leagues__role" title="Administrateur">🛡️</span>;
-  return null;
-}
-
-function LeagueCard({
-  league, me, token, active, knownPlayers,
-  onActivate, onRename, onAddMember, onRemoveMember, onSetRole, onSaveWebhook,
-  confirmDelete, onAskDelete, onCancelDelete, onDelete, onLeave,
-}) {
-  const myMembership = league.members.find(m => m.id === me.id);
-  const myRole = league.owner_id === me.id ? 'owner' : (myMembership?.role ?? 'member');
-  const isOwner = myRole === 'owner';
-  const isAdmin = myRole === 'owner' || myRole === 'admin';
-  const isTaverne = league.owner_id === null;
+function Code({ league }) {
   const [copied, setCopied] = useState(false);
-  const [managing, setManaging] = useState(false);
-
-  // Les anciens membres (ghosts) ne sont pas « ajoutables » ici : ils ont
-  // leur propre section « Réintégrer » dans la modal — le backend réactive
-  // leur ligne via join().
-  const memberNames = new Set(league.members.map(m => m.name));
-  const addable = (knownPlayers ?? []).filter(p => !memberNames.has(p));
-
-  function copyCode() {
-    navigator.clipboard.writeText(league.invite_code).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    });
-  }
-
+  const link = `${window.location.origin}/#/ligues?code=${league.invite_code}`;
+  const copy = text => navigator.clipboard.writeText(text).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1800); }).catch(() => {});
+  const share = () => (navigator.share
+    ? navigator.share({ title: league.name, text: `Rejoins ${league.name} avec le code ${league.invite_code}`, url: link }).catch(() => {})
+    : copy(link));
   return (
-    <div className={`leagues__card${active ? ' leagues__card--active' : ''}`}>
-      <div className="leagues__card-head">
-        <span className="leagues__card-name">
-          <span className="leagues__icon">{leagueGlyph(league.icon)}</span> {league.name}
-        </span>
-        <span className="leagues__card-count">
-          {league.members.filter(m => m.is_active !== false).length} joueur
-          {league.members.filter(m => m.is_active !== false).length !== 1 ? 's' : ''}
-          {' · '}{PRIVACY_LABELS[league.privacy_level]?.label ?? league.privacy_level}
-        </span>
-      </div>
-      {league.motto && <p className="leagues__motto">« {league.motto} »</p>}
-
-      <div className="leagues__members">
-        {league.members.map(m => (
-          <span
-            key={m.id}
-            className={
-              `leagues__chip leagues__member` +
-              (m.id === me.id ? ' leagues__chip--on' : '') +
-              (m.is_active === false ? ' leagues__chip--ghost' : '')
-            }
-            title={m.is_active === false ? 'A quitté la ligue (historique conservé)' : undefined}
-          >
-            {m.avatar_url && <img className="leagues__member-avatar" src={m.avatar_url} alt="" />}
-            {roleBadge(m.role)}
-            {m.display_name || m.name}
-            {m.id === me.id && <em className="leagues__member-you"> · toi</em>}
-          </span>
-        ))}
-      </div>
-
-      {managing && (
-        <ManageMembersModal
-          league={league}
-          me={me}
-          myRole={myRole}
-          addable={addable}
-          onAddMember={onAddMember}
-          onRemoveMember={onRemoveMember}
-          onSetRole={onSetRole}
-          onClose={() => setManaging(false)}
-        />
-      )}
-
-      {isAdmin && !isTaverne && league.privacy_level === 'APPLICATION' && (
-        <JoinRequests league={league} token={token} />
-      )}
-
-      {!isTaverne && (
-        <div className="leagues__code-row">
-          <span className="leagues__code-label">Code d'invitation</span>
-          <code className="leagues__code">{league.invite_code}</code>
-          <button type="button" className="leagues__btn" onClick={copyCode}>
-            {copied ? 'Copié !' : 'Copier'}
-          </button>
-        </div>
-      )}
-
-      {isAdmin && !isTaverne && (
-        <WebhookSettings league={league} token={token} onSave={onSaveWebhook} />
-      )}
-
-      <div className="leagues__card-actions">
-        <button
-          className={`leagues__btn leagues__btn--activate${active ? ' leagues__btn--on' : ''}`}
-          onClick={onActivate}
-        >
-          {active ? '✓ Active' : 'Activer'}
-        </button>
-        {isOwner && !isTaverne ? (
-          <>
-            <button className="leagues__btn" onClick={() => setManaging(true)}>
-              Gérer les joueurs
-            </button>
-            <button className="leagues__btn" onClick={onRename}>Renommer</button>
-            {confirmDelete ? (
-              <>
-                <button className="leagues__btn leagues__btn--delete" onClick={onDelete}>Confirmer</button>
-                <button className="leagues__btn" onClick={onCancelDelete}>Annuler</button>
-              </>
-            ) : (
-              <button className="leagues__btn leagues__btn--delete" onClick={onAskDelete}>Supprimer</button>
-            )}
-          </>
-        ) : (
-          <>
-            {isAdmin && !isTaverne && (
-              <button className="leagues__btn" onClick={() => setManaging(true)}>
-                Gérer les joueurs
-              </button>
-            )}
-            <button className="leagues__btn leagues__btn--delete" onClick={onLeave}>Quitter</button>
-          </>
-        )}
-      </div>
-    </div>
+    <section className="code" data-game="fiftyOne">
+      <h2>{copied ? 'Copié' : 'Le code'}</h2>
+      <span className="sr">{league.invite_code}</span><Letters code={league.invite_code} />
+      <div><button type="button" className="go" onClick={share}>Partager</button><button type="button" className="go go--copy" aria-label="Copier le code" onClick={() => copy(league.invite_code)}><CopyIcon /></button></div>
+    </section>
   );
 }
 
-// Modal « Gérer les joueurs » : membres actifs (retrait avec confirmation,
-// promotion), anciens membres réintégrables (le backend réactive leur ligne
-// via join()), et ajout par recherche. Les droits suivent le backend : un
-// admin ajoute/retire les membres simples, seul le owner promeut/rétrograde
-// et retire un admin.
-function ManageMembersModal({
-  league, me, myRole, addable,
-  onAddMember, onRemoveMember, onSetRole, onClose,
-}) {
-  const isOwner = myRole === 'owner';
-  const [confirmRemove, setConfirmRemove] = useState(null); // player id
-  const [search, setSearch] = useState('');
-  const [busy, setBusy] = useState(false);
-
-  const activeMembers = league.members.filter(m => m.is_active !== false);
-  const ghosts = league.members.filter(m => m.is_active === false);
-  const query = search.trim().toLowerCase();
-  const results = query ? addable.filter(p => p.toLowerCase().includes(query)) : addable;
-
-  const canRemove = (m) =>
-    m.id !== me.id && m.id !== league.owner_id && (isOwner || m.role !== 'admin');
-
-  async function act(fn) {
-    setBusy(true);
-    try { await fn(); } finally { setBusy(false); }
-  }
-
+function Requests({ league, token, onChange }) {
+  const { data, reload } = useApi(`requests:${league.id}`, () => api.fetchJoinRequests(token, league.id));
+  if (!data?.length) return null;
+  const decide = (id, action) => api.decideJoinRequest(token, league.id, id, action).then(() => { reload(); if (action === 'accept') onChange(); }).catch(() => {});
   return (
-    <div className="leagues__overlay" onClick={onClose}>
-      <div className="leagues__form leagues__manage" onClick={e => e.stopPropagation()}>
-        <h2 className="leagues__form-title">Gérer les joueurs</h2>
-
-        <h3 className="leagues__manage-h">Membres · {activeMembers.length}</h3>
-        <div className="leagues__manage-list">
-          {activeMembers.map(m => (
-            <div key={m.id} className="leagues__mrow">
-              <span className="leagues__mrow-id">
-                {m.avatar_url && <img className="leagues__mrow-avatar" src={m.avatar_url} alt="" />}
-                <span className="leagues__mrow-name">
-                  {roleBadge(m.role)}
-                  {m.display_name || m.name}
-                  {m.id === me.id && <em className="leagues__member-you"> · toi</em>}
-                </span>
-              </span>
-              <span className="leagues__mrow-actions">
-                {confirmRemove === m.id ? (
-                  <>
-                    <span className="leagues__mrow-hint">Retirer ? L'historique et l'Elo sont conservés.</span>
-                    <button
-                      type="button"
-                      className="leagues__btn leagues__btn--delete"
-                      disabled={busy}
-                      onClick={() => act(async () => {
-                        await onRemoveMember(m.id);
-                        setConfirmRemove(null);
-                      })}
-                    >
-                      Confirmer
-                    </button>
-                    <button type="button" className="leagues__btn" onClick={() => setConfirmRemove(null)}>
-                      Annuler
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    {isOwner && m.id !== league.owner_id && m.id !== me.id && (
-                      <button
-                        type="button"
-                        className="leagues__btn"
-                        disabled={busy}
-                        onClick={() => act(() => onSetRole(m.id, m.role === 'admin' ? 'member' : 'admin'))}
-                      >
-                        {m.role === 'admin' ? 'Rétrograder' : 'Promouvoir admin'}
-                      </button>
-                    )}
-                    {canRemove(m) && (
-                      <button
-                        type="button"
-                        className="leagues__btn leagues__btn--delete"
-                        onClick={() => setConfirmRemove(m.id)}
-                      >
-                        Retirer
-                      </button>
-                    )}
-                  </>
-                )}
-              </span>
-            </div>
-          ))}
-        </div>
-
-        {ghosts.length > 0 && (
-          <>
-            <h3 className="leagues__manage-h">Anciens membres · {ghosts.length}</h3>
-            <div className="leagues__manage-list">
-              {ghosts.map(m => (
-                <div key={m.id} className="leagues__mrow leagues__mrow--ghost">
-                  <span className="leagues__mrow-id">
-                    {m.avatar_url && <img className="leagues__mrow-avatar" src={m.avatar_url} alt="" />}
-                    <span className="leagues__mrow-name">{m.display_name || m.name}</span>
-                  </span>
-                  <span className="leagues__mrow-actions">
-                    <button
-                      type="button"
-                      className="leagues__btn leagues__btn--primary"
-                      disabled={busy}
-                      onClick={() => act(() => onAddMember(m.name))}
-                    >
-                      Réintégrer
-                    </button>
-                  </span>
-                </div>
-              ))}
-            </div>
-          </>
-        )}
-
-        <h3 className="leagues__manage-h">Ajouter un joueur</h3>
-        {addable.length > 0 ? (
-          <>
-            <input
-              className="leagues__input"
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              placeholder="Rechercher un joueur…"
-            />
-            <div className="leagues__manage-list leagues__manage-list--scroll">
-              {results.map(p => (
-                <div key={p} className="leagues__mrow">
-                  <span className="leagues__mrow-id">
-                    <span className="leagues__mrow-name">{p}</span>
-                  </span>
-                  <span className="leagues__mrow-actions">
-                    <button
-                      type="button"
-                      className="leagues__btn leagues__btn--primary"
-                      disabled={busy}
-                      onClick={() => act(() => onAddMember(p))}
-                    >
-                      + Ajouter
-                    </button>
-                  </span>
-                </div>
-              ))}
-              {results.length === 0 && (
-                <p className="leagues__empty">Aucun joueur trouvé pour « {search.trim()} ».</p>
-              )}
-            </div>
-          </>
-        ) : (
-          <p className="leagues__empty">Tous les joueurs connus sont déjà membres.</p>
-        )}
-
-        <div className="leagues__form-actions">
-          <button type="button" className="leagues__btn" onClick={onClose}>Fermer</button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// Webhook d'annonce de la ligue : chaque partie d'un membre actif est postée
-// sur cette URL (Google Chat ou Discord, détecté côté backend). Admin/owner
-// uniquement — la Taverne n'a pas de webhook.
-function WebhookSettings({ league, token, onSave }) {
-  const [url, setUrl] = useState(league.webhook_url ?? '');
-  const [status, setStatus] = useState(null); // 'saved' | 'tested' | 'error' | 'invalid'
-  const dirty = url.trim() !== (league.webhook_url ?? '');
-
-  async function save() {
-    const trimmed = url.trim();
-    if (trimmed && !trimmed.startsWith('https://')) {
-      setStatus('invalid');
-      return;
-    }
-    setStatus((await onSave(trimmed || null)) ? 'saved' : 'error');
-  }
-
-  async function test() {
-    try {
-      await api.testLeagueWebhook(token, league.id);
-      setStatus('tested');
-    } catch {
-      setStatus('error');
-    }
-  }
-
-  return (
-    <div className="leagues__webhook">
-      <span className="leagues__code-label">Webhook d'annonce (Google Chat / Discord)</span>
-      <div className="leagues__webhook-row">
-        <input
-          className="leagues__input leagues__webhook-input"
-          type="url"
-          value={url}
-          onChange={e => { setUrl(e.target.value); setStatus(null); }}
-          placeholder="https://chat.googleapis.com/v1/spaces/…"
-          maxLength={500}
-        />
-        <button type="button" className="leagues__btn leagues__btn--primary" disabled={!dirty} onClick={save}>
-          Enregistrer
-        </button>
-        <button type="button" className="leagues__btn" disabled={!league.webhook_url || dirty} onClick={test}>
-          Tester
-        </button>
-      </div>
-      {status === 'saved' && <p className="leagues__webhook-status">Webhook enregistré ✓</p>}
-      {status === 'tested' && <p className="leagues__webhook-status">Message de test envoyé ✓ — vérifie le salon.</p>}
-      {status === 'invalid' && <p className="leagues__error">L'URL doit commencer par https://</p>}
-      {status === 'error' && <p className="leagues__error">Échec — vérifie l'URL du webhook.</p>}
-    </div>
-  );
-}
-
-function JoinRequests({ league, token }) {
-  const [requests, setRequests] = useState([]);
-  const { refresh } = useLeague();
-
-  const load = useCallback(() => {
-    api.fetchJoinRequests(token, league.id).then(setRequests).catch(() => {});
-  }, [token, league.id]);
-
-  useEffect(load, [load]);
-
-  if (requests.length === 0) return null;
-
-  async function decide(playerId, action) {
-    await api.decideJoinRequest(token, league.id, playerId, action);
-    load();
-    if (action === 'accept') refresh();
-  }
-
-  return (
-    <div className="leagues__requests">
-      <span className="leagues__code-label">Candidatures</span>
-      {requests.map(r => (
-        <span key={r.player_id} className="leagues__chip">
-          {r.display_name || r.name}
-          <button className="leagues__req-btn leagues__req-btn--ok" title="Accepter"
-            onClick={() => decide(r.player_id, 'accept')}>✓</button>
-          <button className="leagues__req-btn leagues__req-btn--no" title="Refuser"
-            onClick={() => decide(r.player_id, 'reject')}>✗</button>
-        </span>
+    <section className="board requests">
+      <header className="board__head"><h2>Ils veulent entrer</h2></header>
+      {data.map(r => (
+        <div key={r.player_id} className="board__row"><Head name={r.name} size={48} /><b className="board__name"><Fit>{r.display_name || r.name}</Fit></b>
+          <button type="button" className="go go--small" onClick={() => decide(r.player_id, 'accept')}>Oui</button><button type="button" className="go go--small go--calm" onClick={() => decide(r.player_id, 'reject')}>Non</button></div>
       ))}
-    </div>
+    </section>
   );
 }
 
-// L'Effet IKEA (Epic 3.2): identité → visuel → confidentialité.
-function CreateWizard({ onSave, onCancel }) {
-  const [step, setStep] = useState(1);
-  const [name, setName] = useState('');
-  const [motto, setMotto] = useState('');
-  const [icon, setIcon] = useState(LEAGUE_ICONS[0].id);
-  const [privacy, setPrivacy] = useState('PRIVATE_CODE');
+/** La ligue ouverte : sa photo, son code, ses joueurs, ses réglages. */
+function Current({ league }) {
+  const { player: me, token } = useAuth();
+  const { refresh, activateLeague, activeLeague, addMember, removeMember, setRole, setWebhook, deleteLeague } = useLeague();
+  const { of } = usePlayers();
+  const [sheet, setSheet] = useState(null); // 'add' | 'news' | 'edit' | 'leave' | { member }
+  const [error, busy, run] = useAction();
+  const { data: everyone } = useApi(sheet === 'add' ? 'everyone' : null, () => import('../api/players.js').then(m => m.fetchPlayers()));
 
-  function submit(e) {
-    e.preventDefault();
-    if (step < 3) { setStep(step + 1); return; }
-    onSave({ name: name.trim(), motto: motto.trim() || null, icon, privacy_level: privacy });
-  }
-
+  const active = league.members.filter(m => m.is_active !== false), former = league.members.filter(m => m.is_active === false);
+  const tavern = league.owner_id === null, isOwner = league.owner_id === me.id;
+  const isAdmin = !tavern && (isOwner || active.find(m => m.id === me.id)?.role === 'admin');
+  const known = new Set(league.members.map(m => m.name));
+  const close = () => setSheet(null);
+  const privacy = PRIVACY.find(p => p[0] === league.privacy_level)?.[1];
+  const leave = async () => {
+    const ok = await run(() => (isOwner ? deleteLeague(league.id) : removeMember(league.id, me.id)));
+    if (ok && !isOwner && activeLeague?.id === league.id) activateLeague(league.id); // la bascule l'oublie
+    close();
+  };
   return (
-    <div className="leagues__overlay" onClick={onCancel}>
-      <form className="leagues__form" onClick={e => e.stopPropagation()} onSubmit={submit}>
-        <h2 className="leagues__form-title">Nouvelle ligue <span className="leagues__step">({step}/3)</span></h2>
-
-        {step === 1 && (
-          <>
-            <label className="leagues__label">Nom de la ligue</label>
-            <input
-              className="leagues__input"
-              value={name}
-              onChange={e => setName(e.target.value)}
-              placeholder="Ex: Ligue du Bureau"
-              maxLength={40}
-              autoFocus
-            />
-            <label className="leagues__label">Devise (optionnelle)</label>
-            <input
-              className="leagues__input"
-              value={motto}
-              onChange={e => setMotto(e.target.value)}
-              placeholder="Ex: La cave des rois"
-              maxLength={80}
-            />
-          </>
-        )}
-
-        {step === 2 && (
-          <>
-            <label className="leagues__label">Choisis ton blason</label>
-            <div className="leagues__icon-grid">
-              {LEAGUE_ICONS.map(i => (
-                <button
-                  key={i.id}
-                  type="button"
-                  className={`leagues__icon-cell${icon === i.id ? ' leagues__icon-cell--on' : ''}`}
-                  onClick={() => setIcon(i.id)}
-                >
-                  {i.glyph}
-                </button>
-              ))}
-            </div>
-          </>
-        )}
-
-        {step === 3 && (
-          <>
-            <label className="leagues__label">Confidentialité</label>
-            {Object.entries(PRIVACY_LABELS).map(([value, { label, desc }]) => (
-              <label key={value} className={`leagues__privacy${privacy === value ? ' leagues__privacy--on' : ''}`}>
-                <input
-                  type="radio"
-                  name="privacy"
-                  value={value}
-                  checked={privacy === value}
-                  onChange={() => setPrivacy(value)}
-                />
-                <span><strong>{label}</strong><br /><small>{desc}</small></span>
-              </label>
-            ))}
-          </>
-        )}
-
-        <div className="leagues__form-actions">
-          <button
-            type="button"
-            className="leagues__btn"
-            onClick={step === 1 ? onCancel : () => setStep(step - 1)}
-          >
-            {step === 1 ? 'Annuler' : 'Retour'}
-          </button>
-          <button type="submit" className="leagues__btn leagues__btn--primary" disabled={!name.trim()}>
-            {step < 3 ? 'Suivant' : 'Créer ma ligue'}
-          </button>
+    <>
+      <section className="team" data-game="mexicain"><PapelPicado className="team__papel" /><TeamPhoto fighters={active.map(m => of(m.name).fighter)} /><div><h1><Fit>{league.name}</Fit></h1>{league.motto && <p>« {league.motto} »</p>}</div></section>
+      {!tavern && <Code league={league} />}
+      {isAdmin && league.privacy_level === 'APPLICATION' && <Requests league={league} token={token} onChange={refresh} />}
+      <section className="board members">
+        <header className="board__head"><h2>{plural(active.length, 'joueur')}</h2><i>{privacy?.toLowerCase()}</i></header>
+        <div>
+          {active.map(m => (
+            <button key={m.id} type="button" className="board__row" onClick={() => setSheet({ member: m })}>
+              <Head name={m.name} size={48} /><b className="board__name"><Fit>{of(m.name).label}</Fit></b>
+              {m.role === 'owner' ? <Crown /> : m.role === 'admin' ? <em>admin</em> : null}
+            </button>
+          ))}
+          {isAdmin && <button type="button" className="board__row board__row--add" onClick={() => setSheet('add')}><b className="board__name">Ajouter un joueur</b><More /></button>}
         </div>
-      </form>
-    </div>
+      </section>
+      <section className="board settings">
+        <header className="board__head"><h2>Réglages</h2></header>
+        {isAdmin && <button type="button" className="board__row" onClick={() => setSheet('news')}><b className="board__name">Annonces<small>{league.webhook_url ? 'dans votre salon' : 'pas encore branchées'}</small></b>{league.webhook_url ? <CricketMark marks={3} /> : <More />}</button>}
+        {isAdmin && <button type="button" className="board__row" onClick={() => setSheet('edit')}><b className="board__name">Nom et devise</b><More /></button>}
+        <Link to="/palmares" className="board__row"><b className="board__name">Saisons passées</b><More /></Link>
+        <button type="button" className="board__row" onClick={() => setSheet('leave')}><b className="board__name">{isOwner ? 'Supprimer' : 'Quitter'}</b><More /></button>
+        {error && <p className="fail">{error}</p>}
+      </section>
+
+      {sheet?.member && <MemberSheet member={sheet.member} isOwner={isOwner && sheet.member.id !== me.id} onClose={close}
+        canRemove={isAdmin && sheet.member.id !== me.id && sheet.member.id !== league.owner_id && (isOwner || sheet.member.role !== 'admin')}
+        onRole={role => setRole(league.id, sheet.member.id, role)} onRemove={() => removeMember(league.id, sheet.member.id)} />}
+      {sheet === 'add' && <AddSheet onClose={close} onAdd={name => addMember(league.id, name)} former={former.map(m => m.name)} candidates={(everyone ?? []).map(p => p.name).filter(n => !known.has(n))} />}
+      {sheet === 'news' && <NewsSheet league={league} token={token} onClose={close} onSave={url => setWebhook(league.id, url)} />}
+      {sheet === 'edit' && <LeagueForm league={league} onClose={close} onSave={fields => api.updateLeague(token, league.id, fields).then(refresh)} />}
+      <ConfirmModal open={sheet === 'leave'} danger busy={busy} onCancel={close} onConfirm={leave}
+        title={isOwner ? `Supprimer ${league.name} ?` : `Quitter ${league.name} ?`} confirmLabel={isOwner ? 'Supprimer la ligue' : 'Quitter'}
+        message={isOwner ? 'La ligue disparaît pour tout le monde. Les parties et les Elo sont gardés.' : 'Tes parties et ton Elo sont gardés. Tu pourras revenir avec le code.'} />
+    </>
   );
 }
 
-function NameForm({ title, submitLabel, initial = '', onSave, onCancel }) {
-  const [name, setName] = useState(initial);
-
-  function submit(e) {
-    e.preventDefault();
-    if (!name.trim()) return;
-    onSave(name.trim());
-  }
-
+/** Une ligue où je ne suis pas en ce moment. */
+function Other({ league, players, host, action, onClick }) {
+  const { of, seat } = usePlayers();
   return (
-    <div className="leagues__overlay" onClick={onCancel}>
-      <form className="leagues__form" onClick={e => e.stopPropagation()} onSubmit={submit}>
-        <h2 className="leagues__form-title">{title}</h2>
+    <article className="other" style={host ? seat(host) : { '--seat': 'var(--mx-violet)' }}>
+      {host && <img alt="" src={duelImage(of(host).fighter)} />}
+      <div><b><Fit>{league.name}</Fit></b><span>{plural(players, 'joueur')}</span></div>
+      <button type="button" className="go go--small" onClick={onClick}>{action}</button>
+    </article>
+  );
+}
 
-        <label className="leagues__label">Nom de la ligue</label>
-        <input
-          className="leagues__input"
-          value={name}
-          onChange={e => setName(e.target.value)}
-          placeholder="Ex: Ligue du Bureau"
-          maxLength={40}
-          autoFocus
-        />
+function Join({ initial }) {
+  const { joinLeague, activateLeague, activeLeague } = useLeague();
+  const [code, setCode] = useState(initial);
+  const [error, busy, run] = useAction();
+  const submit = async e => {
+    e.preventDefault();
+    await run(async () => {
+      const league = await joinLeague(code);
+      setCode('');
+      if (league?.id && league.id !== activeLeague?.id) activateLeague(league.id);
+    });
+  };
+  return (
+    <form className="join" data-game="cricket" onSubmit={submit}>
+      <h2>Rejoindre une ligue</h2>
+      <label className="join__code"><Letters code={code} size={Math.max(6, code.length)} typing />
+        <input value={code} maxLength={7} autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck="false" aria-label="Code de la ligue" onChange={e => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} /></label>
+      {error && <p className="fail">{error}</p>}
+      <button className="go" disabled={busy || code.length < 6}>Rejoindre</button>
+    </form>
+  );
+}
 
-        <div className="leagues__form-actions">
-          <button type="button" className="leagues__btn" onClick={onCancel}>Annuler</button>
-          <button type="submit" className="leagues__btn leagues__btn--primary" disabled={!name.trim()}>
-            {submitLabel}
-          </button>
-        </div>
-      </form>
-    </div>
+export default function Leagues() {
+  const { player, token } = useAuth();
+  const { leagues, activeLeague, activateLeague, createLeague, joinDirect } = useLeague();
+  const [params, setParams] = useSearchParams();
+  const [creating, setCreating] = useState(false);
+  const [asked, setAsked] = useState({});
+  const { data: open } = useApi(player ? `open:${leagues.length}` : null, () => api.fetchPublicLeagues(token));
+
+  if (!player) return <Welcome next={`/ligues${params.get('code') ? `?code=${params.get('code')}` : ''}`} />;
+  const current = activeLeague ?? leagues.find(l => l.owner_id !== null) ?? leagues[0];
+  const others = leagues.filter(l => l !== current), mine = new Set(leagues.map(l => l.id));
+  const found = open?.filter(l => !mine.has(l.id)) ?? [];
+  const enter = league => joinDirect(league.id)
+    .then(() => setAsked(a => ({ ...a, [league.id]: 'Demandé' })))
+    .catch(e => setAsked(a => ({ ...a, [league.id]: explain(e) })));
+  const showForm = creating || params.get('new') === '1';
+  return (
+    <main className="page leagues">
+      {current && <Current key={current.id} league={current} />}
+      {others.length > 0 && <section className="others"><Title>Mes autres ligues</Title>{others.map(l => <Other key={l.id} league={l} players={l.players.length} host={l.players[0]} action="Y aller" onClick={() => { activateLeague(l.id); window.scrollTo(0, 0); }} />)}</section>}
+      {found.length > 0 && <section className="others"><Title>À découvrir</Title>{found.map(l => <Other key={l.id} league={l} players={l.member_count} action={asked[l.id] ?? (l.privacy_level === 'APPLICATION' ? 'Demander' : 'Entrer')} onClick={() => enter(l)} />)}</section>}
+      <Join initial={params.get('code')?.toUpperCase() ?? ''} />
+      <section className="create" data-game="x501"><h2>Créer la tienne</h2><button type="button" className="go" onClick={() => setCreating(true)}>Créer</button></section>
+      {showForm && <LeagueForm onClose={() => { setCreating(false); setParams({}, { replace: true }); }} onSave={async fields => { const l = await createLeague({ ...fields, icon: 'target' }); if (l?.id) activateLeague(l.id); }} />}
+    </main>
   );
 }

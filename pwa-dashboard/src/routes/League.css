@@ -1,0 +1,39 @@
+.podium { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.podium .fbrick--big { grid-column: 1 / -1; }
+
+.modes { display: flex; gap: 8px; margin: 6px -16px 2px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; }
+.modes::-webkit-scrollbar { display: none; }
+.modes button { flex: none; min-height: 48px; padding: 0 16px; border: 0; border-radius: 16px; font: 400 18px/1 var(--font-display); text-transform: uppercase; cursor: pointer; }
+.modes button:not([data-game]) { background: var(--surface-2); color: var(--text); }
+.modes button.is-on { background: var(--accent); color: var(--bg); }
+
+.ladder { --cols: 44px 56px minmax(0, 1.3fr) 1fr 1.1fr 1.2fr 0.8fr 0.8fr; }
+button.board__rest { border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.board__row--out em { font-style: normal; color: var(--ck-soft); }
+.ladder__season { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 0 8px; color: var(--ck-soft); }
+.ladder__season a { display: grid; align-content: center; min-height: 48px; margin-left: auto; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+
+.race-brick { padding: 18px 16px 16px; border-radius: 20px; }
+.race-brick h2 { margin-bottom: 6px; }
+
+@media (min-width: 1024px) {
+  .podium { grid-template-columns: 2fr 1fr 1fr; gap: 14px; }
+  .podium .fbrick--big { grid-column: auto; }
+  .podium--2 { grid-template-columns: 2fr 1fr; }
+  .podium--1 { grid-template-columns: 1fr; }
+  .modes { flex-wrap: wrap; gap: 10px; margin: 8px 0 0; padding: 0; }
+  .modes button { padding: 0 22px; font-size: 20px; }
+  .league { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .league > * { grid-column: 1 / -1; }
+  .ladder .board__head h2 { grid-column: 1 / 4; }
+  .board__row--out { grid-template-columns: 44px 56px minmax(0, 1fr) auto; }
+  .ladder__season { padding: 0 18px 0 10px; font-size: 17px; }
+  .ladder .board__rest + .ladder__season { gap: 20px; width: fit-content; margin: -48px 0 0 auto; }
+  .league .race-brick { grid-column: 1 / 7; align-self: end; padding: 22px 24px; border-radius: 24px; }
+  .league .race-brick--full { grid-column: 1 / -1; }
+  .league .closest { display: flex; flex-direction: column; grid-column: 7 / -1; }
+  .closest .title { margin-top: 0; }
+  .closest .duel { flex: 1; height: auto; min-height: 420px; border-radius: 24px; }
+  .closest .duel__half { --shade: linear-gradient(to top, var(--ground) 30%, transparent 50%); }
+  .closest .duel__half img { top: -44px; }
+}

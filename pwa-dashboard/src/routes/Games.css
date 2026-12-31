@@ -1,0 +1,4 @@
+.games h1 { margin-top: 6px; font-size: 44px; line-height: 1.1; }
+.games > p { color: var(--muted-2); font-size: 17px; }
+.modes select { flex: none; appearance: none; min-height: 48px; padding: 0 16px; border: 0; border-radius: 16px; background: var(--surface-2); color: var(--text); font: 400 18px/1 var(--font-display); text-align: center; text-transform: uppercase; cursor: pointer; }
+@media (min-width: 1024px) { .games h1 { font-size: 64px; } .modes select { padding: 0 22px; font-size: 20px; } .games > .go { justify-self: center; padding: 0 60px; } }

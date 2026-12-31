@@ -1,0 +1,86 @@
+/* Le joueur en grand, son Elo encore plus. */
+.hero { position: relative; overflow: hidden; isolation: isolate; height: 600px; margin: 0 -16px; border-radius: 0 0 28px 28px; }
+.hero > .dial { position: absolute; top: -6px; left: 50%; width: 460px; transform: translateX(-50%); }
+.hero > .flames { inset: auto 0 25%; height: 75%; }
+.hero > img { position: absolute; top: 38%; left: 53%; height: 78%; max-width: none; transform: translate(-50%, -50%); }
+.hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, var(--ground) 27%, transparent 54%); }
+.hero--fire::after { background: linear-gradient(to top, var(--ground) 26%, transparent 47%); }
+.hero__text { position: absolute; z-index: 1; inset: auto 16px 16px; }
+.hero__title { display: block; font-size: 17px; font-weight: 600; color: color-mix(in srgb, var(--text) 82%, var(--seat)); }
+.hero h1 { display: flex; align-items: center; gap: 12px; font-size: 52px; line-height: 1.1; }
+.hero .disc { flex: none; font-style: normal; }
+.hero strong { display: block; font-size: 142px; line-height: 0.98; }
+.hero p { display: flex; align-items: center; gap: 12px; margin-top: 10px; font-size: 16px; line-height: 1.3; color: color-mix(in srgb, var(--text) 80%, var(--seat)); }
+.hero p b { display: block; font-size: 24px; line-height: 1.15; color: var(--text); }
+.hero .ring { width: 40px; height: 40px; }
+.hero__streak { position: absolute; z-index: 2; top: 16px; left: 16px; display: flex; align-items: center; gap: 7px; padding: 9px 14px 9px 10px; border-radius: 14px; background: var(--bg); font: 400 24px/1 var(--font-display); text-transform: uppercase; }
+.hero__edit { position: absolute; z-index: 2; top: 14px; right: 14px; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; background: var(--seat); }
+.hero__edit svg { width: 26px; fill: none; stroke: var(--bg); stroke-width: 2.6; stroke-linejoin: round; }
+
+.wave-brick { position: relative; overflow: hidden; border-radius: 20px; background: color-mix(in srgb, var(--seat) 16%, var(--bg)); }
+.wave-brick header { display: flex; align-items: baseline; justify-content: space-between; padding: 14px 16px 0; }
+.wave-brick header span { font-size: 16px; color: color-mix(in srgb, var(--text) 80%, var(--seat)); }
+.wave-brick header b { margin-left: 4px; font-size: 24px; color: var(--text); }
+
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.stat { position: relative; overflow: hidden; isolation: isolate; height: 190px; border-radius: 20px; }
+.stat > div { position: absolute; inset: auto 14px 13px; font-size: 15px; line-height: 1.3; color: var(--u-soft); }
+.stat strong { display: block; font-size: 62px; line-height: 1.05; text-transform: none; white-space: nowrap; color: var(--u-text); }
+.stat .dial { --lit: var(--u-accent); position: absolute; top: -34px; right: -34px; width: 168px; }
+.stat .streak { position: absolute; top: 16px; left: 14px; display: flex; gap: 2px; font-size: 40px; }
+.stat .streak--long { left: 14px; right: 10px; flex-wrap: wrap; font-size: 32px; }
+.stat .tally { position: absolute; top: 14px; right: 10px; width: 88%; max-height: 96px; }
+.stat__papel { position: absolute; top: 0; left: -3%; width: 106%; }
+
+.bymode__rank { display: flex; align-items: center; gap: 12px; font-size: 17px; font-weight: 600; }
+.bymode__rank em { display: none; font-style: normal; }
+.bymode .board__row { padding-left: 16px; }
+.rivals > div:last-child { display: grid; gap: 8px; }
+
+.calendar { padding: 16px; border-radius: 20px; background: radial-gradient(110% 90% at 100% 0%, color-mix(in srgb, var(--seat) 34%, var(--bg)), transparent 78%), color-mix(in srgb, var(--seat) 12%, var(--bg)); }
+.calendar h2 { margin-bottom: 12px; }
+.calendar p { margin-top: 12px; font-size: 15px; color: var(--muted-2); }
+.cal { display: grid; grid-template-columns: repeat(var(--weeks), 1fr); gap: 4px; }
+.cal small { grid-row: 1; font-size: 12px; line-height: 18px; color: var(--muted-2); }
+.cal i { aspect-ratio: 1; border-radius: 28%; background: color-mix(in srgb, var(--text) 8%, transparent); }
+.cal [data-n="1"] { background: color-mix(in srgb, var(--seat) 40%, var(--bg)); }
+.cal [data-n="2"] { background: color-mix(in srgb, var(--seat) 62%, var(--bg)); }
+.cal [data-n="3"] { background: color-mix(in srgb, var(--seat) 82%, var(--bg)); }
+.cal [data-n="4"] { background: color-mix(in srgb, var(--seat) 84%, white); }
+
+.own { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+.own article { position: relative; overflow: hidden; height: 240px; border-radius: 20px; background: color-mix(in srgb, var(--seat) 16%, var(--bg)); }
+.own h2 { position: absolute; z-index: 1; left: 16px; bottom: 12px; font-size: 24px; }
+.own__photo img { width: 100%; height: 100%; object-fit: cover; }
+.own__photo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, color-mix(in srgb, var(--seat) 16%, var(--bg)) 14%, transparent 44%); }
+
+@media (min-width: 1024px) {
+  .player { grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: auto 286px; }
+  .player > * { grid-column: 1 / -1; }
+  .player > .hero { grid-column: 1 / 6; grid-row: 1 / 3; height: auto; min-height: 700px; margin: 0; border-radius: 24px; }
+  .hero > .dial { top: -14px; width: 640px; }
+  .hero > img { top: 39%; height: 80%; }
+  .hero__text { inset: auto 28px 28px; }
+  .hero__title { font-size: 20px; }
+  .hero h1 { font-size: 72px; }
+  .hero strong { font-size: 196px; }
+  .hero p { font-size: 19px; }
+  .hero p b { font-size: 32px; }
+  .hero__streak { top: 22px; left: 22px; padding: 12px 18px 12px 13px; font-size: 32px; }
+  .player > .wave-brick { grid-column: 6 / -1; border-radius: 24px; }
+  .wave-brick header { padding: 20px 24px 0; }
+  .wave-brick header b { font-size: 32px; }
+  .player > .stats { grid-column: 6 / -1; grid-row: 2; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .stat { height: auto; }
+  .stat strong { font-size: 60px; }
+  .stat .dial { width: 210px; }
+  .stat .streak { font-size: 44px; }
+  .player > .bymode { --cols: minmax(0, 1.5fr) 1fr 1.1fr 0.7fr; grid-column: 1 / 8; }
+  .bymode .board__head, .bymode .board__row { padding-left: 18px; }
+  .bymode__rank em { display: block; }
+  .player > .rivals { display: flex; flex-direction: column; grid-column: 8 / -1; }
+  .rivals .title { margin-top: 6px; }
+  .rivals > div:last-child { flex: 1; grid-auto-rows: 1fr; gap: 10px; }
+  .calendar { padding: 24px; border-radius: 24px; }
+  .own article { height: 320px; border-radius: 24px; }
+}

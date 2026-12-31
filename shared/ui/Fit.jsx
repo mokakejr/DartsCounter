@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
+import './Fit.css';
 
 const FLOOR = 7; // px : en dessous, illisible
 

@@ -1,0 +1,10 @@
+.level { display: flex; align-items: center; gap: 14px; margin-top: 10px; padding: 14px 16px 14px 10px; border-radius: 20px; background: radial-gradient(110% 120% at 100% 0%, color-mix(in srgb, var(--ck-1) 58%, var(--bg)), transparent 78%), color-mix(in srgb, var(--ck-1) 24%, var(--bg)); }
+.level img { flex: none; width: 112px; }
+.level div { flex: 1; min-width: 0; line-height: 1.35; }
+.level b { display: block; font-size: 30px; line-height: 1.1; }
+.level i { display: block; height: 10px; margin: 8px 0 6px; border-radius: 5px; background: linear-gradient(to right, var(--text) var(--pct), color-mix(in srgb, var(--bg) 46%, transparent) var(--pct)); }
+@media (min-width: 1024px) {
+  .level { gap: 28px; padding: 18px 30px 18px 22px; border-radius: 24px; font-size: 18px; }
+  .level img { width: 150px; }
+  .level b { font-size: 44px; }
+}

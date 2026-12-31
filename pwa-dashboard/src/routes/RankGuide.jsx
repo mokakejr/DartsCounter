@@ -1,81 +1,47 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { fetchEloSettings } from '../api/elo.js';
-import { rankTierBoundaries, kSchedule } from '../lib/ranks.js';
-import RankBadge from '../components/RankBadge.jsx';
-import './RankGuide.css';
+import { useApi } from '../lib/useApi.js';
+import { fmt } from '../lib/format.js';
+import { RankRing, tierName } from '../ui/Rank.jsx';
+import { Note } from '../ui/bricks.jsx';
+import './Guide.css';
 
-function fmtBound(v) {
-  if (v === -Infinity) return '0';
-  if (v === Infinity) return '∞';
-  return Math.round(v);
+const DIVIDED = ['Silver', 'Gold', 'Platinum', 'Diamond'];
+
+/** Les paliers viennent des réglages du serveur : [palier, plancher, plafond]. */
+function tiers({ bronze_ceiling: floor, rank_tier_value: step, champion_multiplier: champion }) {
+  const top = floor + DIVIDED.length * step, last = top + champion * step;
+  return [['Bronze', null, floor], ...DIVIDED.map((t, i) => [t, floor + i * step, floor + (i + 1) * step]), ['Champion', top, last], ['Grand Champion', last, null]].reverse();
+}
+/** De combien une partie peut bouger l'Elo, selon le nombre de parties jouées. */
+function weights({ k_factors: ks, k_thresholds: at }) {
+  return ks.map((k, i) => [i === 0 ? `les ${at[0]} premières parties` : i < at.length ? `de la ${at[i - 1] + 1}e à la ${at[i]}e` : `après ${at[i - 1]} parties`, k]);
 }
 
 export default function RankGuide() {
-  const [settings, setSettings] = useState(null);
-
-  useEffect(() => {
-    fetchEloSettings().then(setSettings).catch(() => {});
-  }, []);
-
+  const { data, error, reload } = useApi('elo-settings', fetchEloSettings);
   return (
-    <div className="rg shell">
-      <Link to="/" className="back">← La Ligue</Link>
-      <h1 className="display rg__title">Le classement Elo</h1>
-      <p className="rg__sub">Comment chaque partie change ta cote, et comment grimper les paliers.</p>
-
-      <h2 className="rg__h2 eyebrow">Les paliers</h2>
-      {!settings && <p className="rg__muted">Chargement…</p>}
-      {settings && (
-        <ol className="rg__ladder">
-          {rankTierBoundaries(settings).reverse().map(([name, lo, hi]) => (
-            <li key={name} className="rg__tier">
-              <RankBadge rank={name} size="sm" />
-              <span className="rg__tier-range">{fmtBound(lo)} – {fmtBound(hi)}</span>
-            </li>
+    <main className="page guide">
+      <h1>Les rangs</h1>
+      <p>L’Elo dit ton niveau. Bats plus fort que toi, il monte beaucoup. Perds contre plus faible, il descend beaucoup.</p>
+      {error && <Note onRetry={reload}>Impossible de charger les rangs.</Note>}
+      {data && (
+        <section className="board">
+          <header className="board__head"><h2>Les paliers</h2><i>Elo</i></header>
+          {tiers(data).map(([tier, from, to]) => (
+            <div key={tier} className="board__row"><RankRing rank={{ tier, division: 0 }} size={44} /><b className="board__name">{tierName(tier)}{DIVIDED.includes(tier) && <small>trois marches de {fmt(data.rank_tier_value / 3)} points</small>}</b><strong className="guide__range">{from === null ? `moins de ${fmt(to)}` : to === null ? `${fmt(from)} et plus` : fmt(from)}</strong></div>
           ))}
-        </ol>
+        </section>
       )}
-
-      <h2 className="rg__h2 eyebrow">Comment ça marche</h2>
-      <div className="rg__prose">
-        <p>
-          Chaque partie est décomposée en un face-à-face entre <b>chaque paire de joueurs</b>.
-          À 3 joueurs, ça fait 3 duels : le 1er bat le 2e et le 3e, le 2e bat le 3e mais perd
-          contre le 1er, le 3e perd les deux. Chaque duel suit la formule Elo classique — celui
-          qui était « censé » perdre gagne plus de points que celui qui était favori.
-        </p>
-        <p>
-          Les duels se règlent au score, sauf face au <b>vainqueur déclaré</b> de la partie, qui
-          les gagne tous : un Shanghai kill met fin au jeu sur-le-champ, souvent alors que le
-          tueur est encore derrière au tableau — c'est bien une victoire, pas une dernière place.
-        </p>
-        <p>
-          Le score de chaque duel est ensuite multiplié par un <b>facteur de performance</b> :
-          ton score sur cette partie, comparé à la moyenne des scores de la table (inversé pour
-          les modes/variantes où le score le plus bas gagne, comme le Cut Throat). Un carton fait
-          gagner plus de points, une partie catastrophique en fait perdre plus — dans la limite
-          de {settings ? `×${settings.perf_multiplier_min} à ×${settings.perf_multiplier_max}` : '…'}.
-          Sur une partie écourtée par un kill, les scores ne veulent plus rien dire : le facteur
-          est alors neutre (×1) pour tout le monde.
-        </p>
-        <p>
-          Le poids de chaque partie (le facteur K) diminue avec l'expérience — les premières
-          parties d'un joueur comptent plus, pour que sa cote rejoigne vite son vrai niveau :
-        </p>
-        {settings && (
-          <ul className="rg__kschedule">
-            {kSchedule(settings).map(row => (
-              <li key={row.range}><b>{row.range}</b> parties jouées → K = {row.k}</li>
-            ))}
-          </ul>
-        )}
-        <p>
-          Chaque joueur a une cote <b>globale</b> et une cote <b>par mode de jeu</b> (Cricket,
-          Shanghai, …), calculées indépendamment — tu peux être Diamant en Cricket et Bronze en
-          Shanghai. Tout le monde démarre à {settings ? Math.round(settings.starting_rating) : '…'}.
-        </p>
-      </div>
-    </div>
+      <section className="guide__text">
+        <h2>Comment on gagne des points</h2>
+        <p>À trois ou plus, chaque partie compte comme un duel contre chacun des autres. Tu gagnes des points contre ceux que tu as battus et tu en perds contre ceux qui t’ont battu.</p>
+        <p>Les duels se jouent au score. Le vainqueur de la partie gagne tous les siens, même s’il était derrière au score, comme sur un Shanghai.</p>
+        {data && <p>Un gros score fait gagner plus, un score raté fait perdre plus : de {fmt(data.perf_multiplier_min * 100)} % à {fmt(data.perf_multiplier_max * 100)} % des points. Si un Shanghai a coupé la partie, ça ne joue pas.</p>}
+        <p>Tu as un Elo général et un Elo par jeu. Tu peux être Diamant au Cricket et Bronze au Shanghai.{data && ` Tout le monde part de ${fmt(data.starting_rating)}.`}</p>
+        <h2>Au début, ça bouge vite</h2>
+        <p>Tes premières parties pèsent plus lourd, pour que ton Elo rejoigne vite ton niveau.</p>
+        {data && <ul>{weights(data).map(([when, k]) => <li key={when}><span>{when}</span><b>{fmt(k)} points au plus par duel</b></li>)}</ul>}
+      </section>
+    </main>
   );
 }

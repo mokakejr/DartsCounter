@@ -1,0 +1,76 @@
+import { Link } from 'react-router-dom';
+import CricketMark from '../../../shared/ui/CricketMark.jsx';
+import Fit from '../../../shared/ui/Fit.jsx';
+import ModeArt from '../../../shared/ui/ModeArt.jsx';
+import { artOf, modeLabel } from '../lib/modes.js';
+import { dayOf, fmt } from '../lib/format.js';
+import { playerPath, usePlayers } from '../lib/usePlayers.jsx';
+import Dartboard from './Dartboard.jsx';
+import { Flames } from './Flames.jsx';
+import { RankRing, rankName } from './Rank.jsx';
+import { duelImage, fighterImage } from './fighters.js';
+
+export function Title({ children, more, to }) {
+  return <div className="title"><h2>{children}</h2>{more && <Link to={to}>{more}</Link>}</div>;
+}
+
+/** Un joueur du podium : son Elo en grand, son nom, son rang. */
+export function FighterBrick({ player, position, big }) {
+  const { of, seat } = usePlayers();
+  const { label, fighter } = of(player.name);
+  return (
+    <Link to={playerPath(player.name)} className={`fbrick${big ? ' fbrick--big' : ''}`} style={seat(player.name)}>
+      <Dartboard part={player.rank.part} /><Flames streak={player.win_streak} />
+      <img alt="" src={fighterImage(fighter)} />
+      <div className="fbrick__text">
+        <b><Fit>{label}</Fit></b><strong><Fit>{fmt(player.elo)}</Fit></strong>
+        <span><RankRing rank={player.rank} />{rankName(player.rank)}</span>
+      </div>
+      <i className="disc">{position}</i>
+    </Link>
+  );
+}
+
+/** Une partie : le jeu en fond, le vainqueur et ce qu'il a gagné. */
+export function GameBrick({ game }) {
+  const { of } = usePlayers();
+  const { mode, players, winner, gain, date } = game;
+  return (
+    <article className="gbrick" data-game={artOf(mode)}>
+      <ModeArt game={artOf(mode)} />
+      <div className="gbrick__text">
+        <b><Fit>{winner ? of(winner).label : players.length > 1 ? 'Égalité' : of(players[0]).label}{gain > 0 && <em> +{gain}</em>}</Fit></b>
+        <span>{modeLabel(mode)}{players.length > 1 ? ` à ${players.length}` : ' en solo'}, {dayOf(date)}</span>
+      </div>
+    </article>
+  );
+}
+
+/** Un duel : deux moitiés, un perso par moitié, face à face. */
+export function Duel({ a, b, scores, small }) {
+  const { of, seat } = usePlayers();
+  return (
+    <article className={`duel${small ? ' duel--small' : ''}`}>
+      {[a, b].map((name, i) => (
+        <Link key={name} to={playerPath(name)} className="duel__half" style={seat(name)}>
+          <img alt="" src={duelImage(of(name).fighter)} />
+          <p><span>{of(name).label}</span><b>{scores[i]}</b></p>
+        </Link>
+      ))}
+    </article>
+  );
+}
+
+/** Les dernières parties, en marques de Cricket : fermée, c'est gagné. */
+export function Form({ results }) {
+  return (
+    <span className="form" role="img" aria-label={`${results.filter(Boolean).length} victoires sur les ${results.length} dernières parties`}>
+      {results.map((won, i) => <CricketMark key={i} marks={won ? 3 : 0} />)}
+    </span>
+  );
+}
+
+/** Une ligne vide, un chargement raté : la même brique calme. */
+export const Note = ({ children, onRetry }) => (
+  <p className="note">{children}{onRetry && <button type="button" className="go go--small" onClick={onRetry}>Réessayer</button>}</p>
+);

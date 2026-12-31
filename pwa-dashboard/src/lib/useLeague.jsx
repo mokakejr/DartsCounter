@@ -35,6 +35,8 @@ export function LeagueProvider({ children }) {
 
   // Logged out ⇒ leagues=[] ⇒ activeLeague=null ⇒ no filter applies.
   const activeLeague = leagues.find(l => l.id === activeId) ?? null;
+  // Ce que les pages comptent : la ligue active, sinon toutes les miennes réunies.
+  const scope = activeLeague ? [activeLeague.id] : leagues.map(l => l.id);
 
   const activateLeague = useCallback((id) => {
     setActiveId(prev => {
@@ -99,7 +101,7 @@ export function LeagueProvider({ children }) {
   return (
     <LeagueContext.Provider
       value={{
-        leagues, activeLeague, ready, refresh,
+        leagues, activeLeague, scope, ready, refresh,
         activateLeague, createLeague, joinLeague, joinDirect, renameLeague, deleteLeague,
         addMember, removeMember, setRole, setWebhook,
       }}

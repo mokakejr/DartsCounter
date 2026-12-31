@@ -9,10 +9,11 @@ import {
   adminTestWebhook, adminToggleWebhook,
 } from '../api/admin.js';
 import { apiGet } from '../api/client.js';
+import { modeLabel } from '../lib/modes.js';
 import ConfirmModal from '../components/ConfirmModal.jsx';
 import './Admin.css';
 
-const TABS = ['Jeux', 'Joueurs', 'ELO & Trophées', 'Webhooks', 'Saisons'];
+const TABS = ['Jeux', 'Joueurs', 'Elo et trophées', 'Webhooks', 'Saisons'];
 
 export default function Admin() {
   const { player, token, ready } = useAuth();
@@ -23,8 +24,8 @@ export default function Admin() {
   if (!player.is_admin) return <Navigate to="/" replace />;
 
   return (
-    <div className="admin shell">
-      <h1 className="admin__title display">Admin</h1>
+    <div className="page admin">
+      <h1>Admin</h1>
       <div className="admin__tabs" role="tablist">
         {TABS.map((t, i) => (
           <button
@@ -69,7 +70,7 @@ function GamesTab({ token }) {
     try {
       await adminDeleteGame(token, id);
       setGames(g => g.filter(x => x.id !== id));
-      setStatus({ type: 'ok', msg: 'Partie supprimée et ELO recalculé.' });
+      setStatus({ type: 'ok', msg: 'Partie supprimée et Elo recalculé.' });
     } catch (e) {
       setStatus({ type: 'err', msg: e.detail || 'Erreur lors de la suppression.' });
     }
@@ -77,14 +78,14 @@ function GamesTab({ token }) {
 
   return (
     <section>
-      <p className="admin__hint">Supprimez une partie erronée. L'ELO sera automatiquement recalculé après la suppression.</p>
+      <p className="admin__hint">Supprimez une partie erronée. L'Elo sera automatiquement recalculé après la suppression.</p>
       {status && <StatusBar {...status} onDismiss={() => setStatus(null)} />}
       {loading ? <Spinner /> : (
         <ul className="admin__list">
           {games.map(g => (
             <li key={g.id} className="admin__row">
               <span className="admin__row-label">
-                <strong>{g.mode}</strong>
+                <strong>{modeLabel(g.mode)}</strong>
                 {g.variant ? ` · ${g.variant}` : ''}
                 <span className="admin__row-meta">{new Date(g.date).toLocaleString('fr-FR')} · {g.winner ?? '—'}</span>
               </span>
@@ -101,7 +102,7 @@ function GamesTab({ token }) {
       <ConfirmModal
         open={!!confirm}
         title="Supprimer cette partie ?"
-        message={confirm ? `${confirm.mode} — ${new Date(confirm.date).toLocaleString('fr-FR')}. L'ELO sera recalculé pour tous les joueurs concernés. Cette action est irréversible.` : ''}
+        message={confirm ? `${confirm.mode} — ${new Date(confirm.date).toLocaleString('fr-FR')}. L'Elo sera recalculé pour tous les joueurs concernés. Cette action est irréversible.` : ''}
         confirmLabel="Supprimer"
         danger
         onConfirm={doDelete}
@@ -163,7 +164,7 @@ function PlayersTab({ token }) {
               <span className="admin__row-label">
                 <strong>{p.display_name || p.name}</strong>
                 {p.display_name && <span className="admin__row-meta">@{p.name}</span>}
-                <span className="admin__row-meta">{p.has_account ? '🔑 compte' : '👤 anonyme'}{p.is_admin ? ' · 🛡 admin' : ''}</span>
+                <span className="admin__row-meta">{p.has_account ? 'compte' : 'sans compte'}{p.is_admin ? ', admin' : ''}</span>
               </span>
               <div className="admin__row-actions">
                 {p.has_account && (
@@ -220,7 +221,7 @@ function PlayersTab({ token }) {
   );
 }
 
-// ─── ELO & Trophies tab ──────────────────────────────────────────────────────
+// ─── Elo & Trophies tab ──────────────────────────────────────────────────────
 
 function EloTrophiesTab({ token }) {
   const [eloResult, setEloResult] = useState(null);
@@ -235,9 +236,9 @@ function EloTrophiesTab({ token }) {
       setEloLoading(true);
       try {
         const res = await adminRecomputeElo(token);
-        setEloResult({ ok: true, msg: `ELO recalculé pour ${res.players_updated} joueurs.` });
+        setEloResult({ ok: true, msg: `Elo recalculé pour ${res.players_updated} joueurs.` });
       } catch (e) {
-        setEloResult({ ok: false, msg: e.detail || 'Erreur lors du recalcul ELO.' });
+        setEloResult({ ok: false, msg: e.detail || 'Erreur lors du recalcul Elo.' });
       }
       setEloLoading(false);
     } else {
@@ -255,7 +256,7 @@ function EloTrophiesTab({ token }) {
   return (
     <section className="admin__cards">
       <div className="admin__card">
-        <h3 className="admin__card-title">Recalcul ELO</h3>
+        <h3 className="admin__card-title">Recalcul Elo</h3>
         <p className="admin__card-desc">Repart de zéro en rejouant toutes les parties dans l'ordre chronologique. À utiliser après une correction de données.</p>
         {eloResult && (
           <p className={`admin__card-result ${eloResult.ok ? 'admin__card-result--ok' : 'admin__card-result--err'}`}>
@@ -267,7 +268,7 @@ function EloTrophiesTab({ token }) {
           onClick={() => setConfirm('elo')}
           disabled={eloLoading}
         >
-          {eloLoading ? 'Calcul…' : '⚡ Recalculer l\'ELO'}
+          {eloLoading ? 'Calcul…' : 'Recalculer l’Elo'}
         </button>
       </div>
 
@@ -284,15 +285,15 @@ function EloTrophiesTab({ token }) {
           onClick={() => setConfirm('trophies')}
           disabled={trophyLoading}
         >
-          {trophyLoading ? 'Calcul…' : '🏆 Recalculer les trophées'}
+          {trophyLoading ? 'Calcul…' : 'Recalculer les trophées'}
         </button>
       </div>
 
       <ConfirmModal
         open={!!confirm}
-        title={confirm === 'elo' ? 'Recalculer tout l\'ELO ?' : 'Recalculer tous les trophées ?'}
+        title={confirm === 'elo' ? 'Recalculer tout l\'Elo ?' : 'Recalculer tous les trophées ?'}
         message={confirm === 'elo'
-          ? 'L\'historique ELO complet sera effacé et reconstruit depuis les données de partie. L\'opération peut prendre quelques secondes.'
+          ? 'L\'historique Elo complet sera effacé et reconstruit depuis les données de partie. L\'opération peut prendre quelques secondes.'
           : 'L\'état des trophées sera recalculé sur toutes les parties existantes.'}
         confirmLabel="Confirmer"
         onConfirm={() => doRecompute(confirm)}
@@ -471,7 +472,7 @@ function AuditLog({ token }) {
   return (
     <div className="admin__audit">
       <button className="admin__audit-toggle" onClick={() => setOpen(o => !o)}>
-        {open ? '▲ Masquer le journal d\'audit' : '▼ Journal d\'audit (50 dernières actions)'}
+        {open ? 'Masquer le journal d\'audit' : 'Journal d\'audit (50 dernières actions)'}
       </button>
       {open && (
         <ul className="admin__log-list">

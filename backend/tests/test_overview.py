@@ -136,3 +136,16 @@ async def test_fighters_are_distinct_then_chosen(client):
     assert (await client.patch("/players/me", json={"fighter": "mage"}, headers=headers)).json()["fighter"] == "mage"
     for wrong in ("pikachu", None):
         assert (await client.patch("/players/me", json={"fighter": wrong}, headers=headers)).status_code == 422
+
+
+async def test_overview_and_profile_give_the_trophy_level(client):
+    await _signup(client, "Dan")
+    for day in range(1, 4):
+        await _play(client, day, "Alice", "Bob")
+
+    by = {p["name"]: p["level"] for p in (await client.get("/stats/overview")).json()["players"]}
+    # 3 parties, 3 victoires, puis 2 et 3 d'affilée : 30 + 60 + 10 + 15
+    assert by["Alice"] == {"lv": 2, "name": "Touriste du Comptoir", "xp": 115, "next_xp": 250, "pct": 10}
+    assert by["Bob"]["xp"] == 30
+    assert (await client.get("/players/Alice/profile")).json()["level"] == by["Alice"]
+    assert (await client.get("/players/Dan/profile")).json()["level"]["lv"] == 1  # jamais joué

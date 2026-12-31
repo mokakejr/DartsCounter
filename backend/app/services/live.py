@@ -170,6 +170,11 @@ def list_matches() -> list[LiveMatch]:
     return [m for m in MATCHES.values() if not m.finished]
 
 
+def waiting_matches() -> list[LiveMatch]:
+    """Les parties à distance pas encore commencées, où il reste une place."""
+    return [m for m in list_matches() if m.remote and not m.started and len(m.seated) < len(m.players)]
+
+
 async def close_stale_matches() -> list[LiveMatch]:
     """Une partie qui ne bouge plus depuis 15 min est clôturée (elle sort
     du LiveCarousel, rien n'est enregistré — seul POST /games compte une

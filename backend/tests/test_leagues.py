@@ -212,3 +212,27 @@ async def test_league_webhook_test_endpoint(client, fake_httpx):
     [(url, body)] = fake_httpx.calls
     assert url == "https://chat.example/x"
     assert "arriveront ici" in body["text"]
+
+
+async def test_waiting_games_are_shown_to_their_own_league(client):
+    from app.services import live
+
+    alice, bob, zoe = [await _signup(client, n) for n in ("Alice", "Bob", "Zoé")]
+    league = await _create_league(client, alice)
+    await client.post("/leagues/join", json={"code": league["invite_code"]}, headers=bob)
+    await _create_league(client, zoe, "Ailleurs")
+    match = live.create_match("Mexicain", ["Alice", "Paul"], remote=True)
+    match.call = {"url": "https://meet.google.com/abc-defg-hij"}
+    live.create_match("Cricket", ["Alice", "Bob"])  # sur place : rien à rejoindre
+
+    async def seen_by(*names):
+        rows = (await client.get("/live/waiting", params={"player": names})).json()
+        return [(m["id"], m["call"]) for m in rows]
+
+    shown = [(match.id, match.call)]
+    assert await seen_by("Bob") == shown  # pas dans la partie, mais de la même ligue
+    assert await seen_by("Zoé") == []
+    assert await seen_by("Zoé", "Paul") == shown  # Paul y joue
+    assert await seen_by() == shown  # un appareil neuf ne connaît encore personne
+    match.started = True
+    assert await seen_by("Bob") == []

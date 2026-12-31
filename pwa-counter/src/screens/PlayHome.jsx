@@ -5,21 +5,24 @@ import ChallengeArt from '../../../shared/ui/ChallengeArt.jsx';
 import ModeArt from '../../../shared/ui/ModeArt.jsx';
 import { challengeOf } from '../../../shared/ui/challenges.js';
 import PlayerPicker from '../components/PlayerPicker.jsx';
+import WaitingGame from '../components/WaitingGame.jsx';
 import { fetchOpenChallenges } from '../challenges.js';
 import { gameOf, gamesFor } from '../modes/catalog.js';
 import { MODE_LABEL } from '../modes/registry.js';
 import morph from '../morph.js';
+import { lastMine } from '../remoteTable.js';
 import { lastGame, replayTarget } from '../replay.js';
 import { loadAnyResume } from '../resume.js';
 import { rememberGame } from '../setup.js';
 import useFollow from '../useFollow.js';
 import useSetup from '../useSetup.js';
+import useWaiting from '../useWaiting.js';
 import './PlayHome.css';
 
 const DASHBOARD_URL = import.meta.env.VITE_DASHBOARD_URL || 'http://localhost:5174';
 const MAX_NAMES = 4; // au-delà, les pastilles suffisent
 
-const SHOWN = 2; // challenges ouverts à l'accueil
+const SHOWN = 2; // challenges ouverts, ou parties en attente, à l'accueil
 const seatsLeft = (challenge, name) => challenge.entries.find(e => e.name === name)?.tickets_left ?? challenge.max_tickets;
 
 /** Une bande qui lance tout de suite : la partie à reprendre, la revanche, un challenge ouvert. */
@@ -50,6 +53,8 @@ export default function PlayHome() {
   const again = state?.again; // à distance, entre deux parties : tout le monde suivra dans la prochaine
   useFollow(again);
   const { players } = setup;
+  const [regulars] = useState(() => [...lastMine(), ...(lastGame(Infinity)?.players ?? [])]);
+  const waiting = useWaiting([...new Set([...players, ...regulars])]).slice(0, SHOWN);
   const [open, setOpen] = useState([]); // les challenges que quelqu'un à la table peut encore jouer
   const table = players.join('|');
   useEffect(() => {
@@ -57,7 +62,7 @@ export default function PlayHome() {
     fetchOpenChallenges(players).then(list => here && setOpen(list)).catch(() => {});
     return () => { here = false; };
   }, [table]); // eslint-disable-line react-hooks/exhaustive-deps
-  const challenges = again ? [] : open
+  const challenges = again || waiting.length ? [] : open
     .filter(c => c.id !== quick?.state.challenge?.id) // déjà là, dans « Reprendre »
     .map(c => ({ c, can: players.filter(p => seatsLeft(c, p) > 0) })).filter(({ can }) => can.length > 0).slice(0, quick ? 1 : SHOWN);
   const games = gamesFor(players.length);
@@ -90,6 +95,19 @@ export default function PlayHome() {
         <span className="home__edit">{players.length ? 'Changer' : 'Choisir'}</span>
       </button>
 
+      {waiting.length > 0 && (
+        <section className="home__waiting" aria-label="Parties en attente" aria-live="polite">
+          {waiting.map(m => (
+            <WaitingGame
+              key={m.id}
+              match={m}
+              label={label}
+              fighter={fighter}
+              onJoin={() => navigate(`/lobby/${m.id}`, { state: again?.follows === m.id ? { mine: again.mine } : null })}
+            />
+          ))}
+        </section>
+      )}
       {again && (
         <div className="home__room" role="status">
           <p><b>La table reste ouverte</b>Choisis le prochain jeu, tout le monde suit sans nouveau lien.</p>

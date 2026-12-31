@@ -8,13 +8,12 @@ import { CallLink } from '../components/RemoteBar.jsx';
 import { connectLive } from '../live.js';
 import { gameOf } from '../modes/catalog.js';
 import { MODE_LABEL, MODE_ROUTE } from '../modes/registry.js';
-import { MAX_REMOTE, openRemote } from '../remoteTable.js';
+import { MAX_REMOTE, keepMine, lastMine, openRemote } from '../remoteTable.js';
 import { loadResume } from '../resume.js';
 import { rememberGame } from '../setup.js';
 import useSetup from '../useSetup.js';
 import './RemoteLobby.css';
 
-const MINE_KEY = 'dartsMine'; // qui joue d'habitude sur ce téléphone
 const DASHBOARD_URL = import.meta.env.VITE_DASHBOARD_URL || 'http://localhost:5174';
 // Ce qu'est devenu le message au salon de la ligue (voir dispatch_remote_invite).
 const TOLD = {
@@ -24,7 +23,6 @@ const TOLD = {
   outsider: 'Un joueur n’est pas dans la ligue\u00a0: le salon n’est pas prévenu.',
 };
 const GONE = 'Cette partie n’existe plus.';
-const lastMine = () => { try { return JSON.parse(localStorage.getItem(MINE_KEY)) ?? []; } catch { return []; } };
 
 /**
  * La salle d'attente d'une partie à distance. Sur chaque téléphone, on touche
@@ -134,7 +132,7 @@ function Lobby({ matchId }) {
 
   const toggle = name => setPicked(chosen.includes(name) ? chosen.filter(n => n !== name) : [...chosen, name]);
   function sit() {
-    try { localStorage.setItem(MINE_KEY, JSON.stringify(chosen)); } catch { /* bonus */ }
+    keepMine(chosen);
     conn.current.send({ event: 'SEATS', names: chosen });
     if (state?.host && chosen.length < players.length) share();
   }

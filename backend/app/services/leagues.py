@@ -243,6 +243,26 @@ async def call_of(names: Iterable[str]) -> dict | None:
     return {"url": next((lg.call_url for lg in leagues if lg.call_url), None)} if leagues else None
 
 
+async def leagues_by_player(names: Iterable[str]) -> dict[str, set[uuid.UUID]]:
+    """Les ligues de chacun, sans la Taverne qui accueille tout le monde.
+    Vide si la base est muette."""
+    try:
+        async with async_session() as session:
+            rows = await session.execute(
+                select(Player.name, LeagueMember.league_id)
+                .join(LeagueMember, LeagueMember.player_id == Player.id)
+                .where(Player.name.in_(set(names)), LeagueMember.is_active.is_(True))
+                .where(LeagueMember.league_id != TAVERNE_LEAGUE_ID)
+            )
+    except Exception:
+        logger.exception("Player leagues lookup failed")
+        return {}
+    found: dict[str, set[uuid.UUID]] = {}
+    for name, league_id in rows:
+        found.setdefault(name, set()).add(league_id)
+    return found
+
+
 async def in_one_league(session: AsyncSession, names: Iterable[str]) -> bool:
     """Ces joueurs ont-ils une ligue en commun ? La Taverne accueille tout le
     monde, elle ne compte pas ; et tant qu'aucune autre ligue n'existe, la

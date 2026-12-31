@@ -6,6 +6,10 @@ import { TARGET_GENERATOR } from './modes/shanghaiVariants.js';
 
 export const MAX_REMOTE = 8; // la limite d'une partie en direct
 
+const MINE_KEY = 'dartsMine'; // qui joue d'habitude à distance sur cet appareil
+export const lastMine = () => { try { return JSON.parse(localStorage.getItem(MINE_KEY)) ?? []; } catch { return []; } };
+export const keepMine = names => { try { localStorage.setItem(MINE_KEY, JSON.stringify(names)); } catch { /* bonus */ } };
+
 /**
  * Ouvre une partie à distance ; null sans réseau. Tout ce que les autres
  * téléphones doivent connaître passe par le serveur : le mode, ses réglages, et

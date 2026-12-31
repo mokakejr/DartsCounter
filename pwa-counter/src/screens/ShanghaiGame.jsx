@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   initialShanghaiState,
+  dartsThrown,
   addScore,
   totalScore,
   isInstantWin,
@@ -72,8 +73,6 @@ export default function ShanghaiGame() {
   // les tables d'avant — undo traverses confirmed turns too, not just the current one
   const [history, setHistory] = useState([]);
   const startedAt = useRef(state?.startedAt ?? Date.now());
-  // Fléchettes lancées par joueur — alimente extra.darts (XP Ferveur).
-  const dartsThrown = useRef(Object.fromEntries(players.map(p => [p, 0])));
 
   // Trois fléchettes posées : ce que vaut le tour, tant qu'on ne l'a pas validé.
   const pending = darts.length === 3 && !game.finished ? turnResult() : null;
@@ -183,7 +182,6 @@ export default function ShanghaiGame() {
 
   function finish(ng) {
     const win = leader(ng);
-    dartsThrown.current[players[player]] += 3;
     emit({
       event: 'SCORE_UPDATED',
       scores: Object.fromEntries(players.map((n, i) => [n, totalScore(ng, i)])),
@@ -202,7 +200,7 @@ export default function ShanghaiGame() {
       isCasual,
       liveId,
       id: state?.gameId,
-      extra: { targets, darts: dartsThrown.current },
+      extra: { targets, darts: Object.fromEntries(players.map((n, i) => [n, dartsThrown(ng)[i]])) },
     });
     setGame(ng);
   }
@@ -211,7 +209,6 @@ export default function ShanghaiGame() {
     if (!pending || !myTurn) return;
     // À distance le tour passe tout seul : ce n'est pas une étape à annuler.
     if (!remote) pushHistory();
-    dartsThrown.current[players[player]] += 3;
     const ng = pending.nextGame;
     setDarts([]);
     if (ng.finished) {
@@ -238,10 +235,9 @@ export default function ShanghaiGame() {
     const t = setTimeout(() => {
       finish(pending.nextGame);
       setDarts([]);
-      setPending(null);
     }, 2400);
     return () => clearTimeout(t);
-  }, [phase, pending]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const rankings = players
     .map((name, i) => ({ name, i, total: totalScore(game, i) }))
@@ -257,7 +253,7 @@ export default function ShanghaiGame() {
           <VictoryOverlay
             winner={players[win]}
             losers={players.filter((_, i) => i !== win)}
-            dartsThrown={dartsThrown.current[players[win]] ?? 0}
+            dartsThrown={dartsThrown(game)[win]}
           />
         )}
         <p className="sg__fin-eyebrow">FIN DE PARTIE</p>

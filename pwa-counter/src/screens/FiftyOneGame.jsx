@@ -47,8 +47,6 @@ export default function FiftyOneGame() {
   // les tables d'avant chaque tour validé — undo traverses confirmed turns too
   const [history, setHistory] = useState([]);
   const startedAt = useRef(state?.startedAt ?? Date.now());
-  // Fléchettes réellement lancées par joueur — alimente extra.darts (XP Ferveur).
-  const dartsThrown = useRef(Object.fromEntries(players.map(p => [p, 0])));
 
   const table = { game, boardDarts, phase };
   const { emit, emote, chatMessage, crowd, myTurn, leave, again, voices, bar } = useTable(state, {
@@ -128,17 +126,15 @@ export default function FiftyOneGame() {
   function confirm() {
     if (!myTurn) return;
     setHistory(h => [...h, table]);
-    // Le nombre de fléchettes réellement lancées nourrit la Ferveur (XP).
-    dartsThrown.current[players[player]] += inputMode === 'board' ? boardDarts.length : 3;
     // Invalid score (not multiple of 5, or bust) → pass turn with 0
-    const scored = scoreTurn(game, player, validScore ? turnTotal : 0);
+    const scored = scoreTurn(game, player, validScore ? turnTotal : 0, inputMode === 'board' ? boardDarts.length : 3);
     emit({
       event: 'SCORE_UPDATED',
       scores: Object.fromEntries(players.map((n, i) => [n, scored.fives[i]])),
     });
     if (scored.winner !== null) {
       if (tournament) {
-        const value = dartsThrown.current[tournament.player] ?? 0;
+        const value = scored.darts[players.indexOf(tournament.player)] ?? 0;
         apiPost(`/tournaments/${tournament.id}/attempts/submit`, {
           name: tournament.player,
           value,
@@ -155,7 +151,7 @@ export default function FiftyOneGame() {
         isCasual,
         liveId,
         id: state?.gameId,
-        extra: { darts: dartsThrown.current },
+        extra: { darts: Object.fromEntries(players.map((n, i) => [n, scored.darts[i]])) }, // réellement lancées : elles nourrissent la Ferveur (XP)
       });
       setGame(scored);
       setPhase('finished');
@@ -206,7 +202,7 @@ export default function FiftyOneGame() {
           <VictoryOverlay
             winner={players[game.winner]}
             losers={players.filter((_, i) => i !== game.winner)}
-            dartsThrown={dartsThrown.current[players[game.winner]] ?? 0}
+            dartsThrown={game.darts?.[game.winner] ?? 0}
           />
         )}
         <p className="f51__eyebrow">FIN DE PARTIE</p>

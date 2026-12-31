@@ -65,3 +65,6 @@ export function leader(s) {
   const top = s.playerNames.map((_, p) => p).filter(p => totalScore(s, p) === max);
   return top.length === 1 ? top[0] : null;
 }
+
+/** Fléchettes lancées par chacun, une fois la partie finie : trois par tour joué. */
+export const dartsThrown = s => s.playerNames.map((_, p) => 3 * (s.currentRound + (p <= s.currentPlayer ? 1 : 0)));

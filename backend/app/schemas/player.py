@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.models.player import FIGHTERS
 
+_WORN = re.compile(r"[1-4]{2}")  # look, pose
 _HEX_COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 FlightMode = Literal["symmetric", "paired"]
@@ -63,7 +64,8 @@ class ProfileUpdate(BaseModel):
     @field_validator("fighter")
     @classmethod
     def _known_fighter(cls, value: str | None) -> str:
-        if value not in FIGHTERS:
+        fighter, dot, worn = (value or "").partition(".")
+        if fighter not in FIGHTERS or (dot and not _WORN.fullmatch(worn)):
             raise ValueError("unknown fighter")
         return value
 

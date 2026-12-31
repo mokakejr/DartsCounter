@@ -146,7 +146,11 @@ async def test_fighters_are_distinct_then_chosen(client):
     assert len(set(fighters.values())) == 3
 
     assert (await client.patch("/players/me", json={"fighter": "mage"}, headers=headers)).json()["fighter"] == "mage"
-    for wrong in ("pikachu", None):
+    assert (await client.patch("/players/me", json={"fighter": "rogue-hooded.23"}, headers=headers)).json()["fighter"] == "rogue-hooded.23"
+    await _play(client, 2, "Dan", "Eve")  # avec un look, c’est le même perso : les nouveaux en ont un autre
+    fighters = [p["fighter"].split(".")[0] for p in (await client.get("/players")).json()]
+    assert len(set(fighters)) == 5
+    for wrong in ("pikachu", "rogue.", "rogue.5", "rogue.15", "rogue.111", ".11", None):
         assert (await client.patch("/players/me", json={"fighter": wrong}, headers=headers)).status_code == 422
 
 

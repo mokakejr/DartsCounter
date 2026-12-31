@@ -14,7 +14,8 @@ if TYPE_CHECKING:
     from app.models.title import PlayerTitle
 
 
-# Les persos, dans l'ordre de shared/fighters/fighters.js.
+# Les persos, dans l'ordre de shared/ui/fighters.js. Un joueur porte « knight »,
+# ou « knight.23 » : son 2e look (1 à 4) dans sa 3e pose (1 à 4).
 FIGHTERS = (
     "engineer", "rogue", "skeleton-warrior", "rogue-hooded", "barbarian", "druid",
     "ranger", "knight", "skeleton-mage", "mage", "skeleton-rogue", "skeleton-minion",

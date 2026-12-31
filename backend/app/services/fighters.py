@@ -9,7 +9,6 @@ from app.models.player import FIGHTERS
 
 async def next_fighter(session: AsyncSession) -> str:
     """Le perso le moins porté : deux joueurs ne se ressemblent que si tous sont pris."""
-    worn = dict(
-        (await session.execute(select(Player.fighter, func.count()).group_by(Player.fighter))).all()
-    )
+    fighter = func.split_part(Player.fighter, ".", 1)  # sans le look ni la pose
+    worn = dict((await session.execute(select(fighter, func.count()).group_by(fighter))).all())
     return min(FIGHTERS, key=lambda f: worn.get(f, 0))

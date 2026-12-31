@@ -1,0 +1,42 @@
+.players__head { display: grid; gap: 12px; margin: 6px 0 4px; }
+.players h1 { font-size: 44px; line-height: 1.1; }
+.search { display: flex; align-items: center; gap: 10px; height: 56px; padding: 0 18px; border-radius: 18px; background: var(--surface-2); }
+.search:focus-within { box-shadow: inset 0 0 0 3px var(--accent); }
+.search svg { flex: none; width: 26px; fill: none; stroke: var(--muted-2); stroke-width: 2.6; stroke-linecap: round; }
+.search input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--text); font: 500 18px var(--font-body); }
+.search input::placeholder { color: var(--muted-2); opacity: 1; }
+
+.cast { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.card { --ground: color-mix(in srgb, var(--seat) 30%, var(--bg)); position: relative; overflow: hidden; isolation: isolate; height: 258px; border-radius: 20px; background: radial-gradient(110% 90% at 100% 0%, color-mix(in srgb, var(--seat) 84%, var(--bg)), transparent 78%), var(--ground); }
+.card > img { position: absolute; top: -10px; left: 50%; height: 224px; max-width: none; transform: translateX(-48%); }
+.card .flames { inset: auto 0 26%; height: 74%; }
+.card::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, var(--ground) 32%, transparent 58%); }
+.card .disc { position: absolute; z-index: 2; top: 12px; right: 12px; }
+.card > div { position: absolute; z-index: 1; inset: auto 14px 12px; color: color-mix(in srgb, var(--text) 80%, var(--seat)); }
+.card b { display: block; font-size: 34px; line-height: 1.1; color: var(--text); }
+.card > div > span { display: block; font-size: 14px; line-height: 1.3; }
+.card strong { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 34px; line-height: 1.05; color: var(--text); }
+.card .ring { width: 28px; height: 28px; }
+.card em { display: block; margin-top: 5px; font-style: normal; font-size: 13px; line-height: 1.3; }
+.card--invite { grid-column: 1 / -1; height: 112px; background: radial-gradient(110% 120% at 100% 0%, var(--u-glow), transparent 78%), var(--u-ground); }
+.card--invite::after { content: none; }
+.card--invite > img { top: -18px; right: 4px; left: auto; height: 150px; transform: none; }
+.card--invite > div { inset: auto 18px 18px; color: var(--u-soft); }
+
+@media (min-width: 620px) and (max-width: 999px) { .cast { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 1024px) {
+  .players__head { grid-template-columns: 1fr 380px; align-items: center; margin: 8px 0; }
+  .players h1 { font-size: 64px; }
+  .cast { grid-template-columns: repeat(5, 1fr); gap: 14px; }
+  .card { height: 350px; border-radius: 24px; }
+  .card > img { top: -12px; height: 308px; }
+  .card > div { inset: auto 20px 18px; }
+  .card b { font-size: 46px; }
+  .card > div > span { font-size: 16px; }
+  .card strong { gap: 10px; font-size: 46px; }
+  .card .ring { width: 34px; height: 34px; }
+  .card em { font-size: 15px; }
+  .card .disc { top: 16px; right: 16px; width: 46px; height: 46px; font-size: 26px; }
+  .card--invite { grid-column: auto; }
+  .card--invite > img { top: -6px; right: -10px; height: 270px; }
+}

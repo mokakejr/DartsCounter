@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
-import Fit from './Fit.jsx';
+import Fit from '../../../shared/ui/Fit.jsx';
 import { pseudo } from '../names.js';
-import CricketMark from './CricketMark.jsx';
+import CricketMark from '../../../shared/ui/CricketMark.jsx';
 import './CricketBoard.css';
 
 const FIRST_SPECIAL = 7; // Super Cricket : DOUBLE, TRIPLE et BED suivent BULL

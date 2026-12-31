@@ -97,8 +97,8 @@ function Dropzone({ onFile, uploading, error, hasImage }) {
         <span className="flighteditor__spinner" />
       ) : (
         <p className="flighteditor__drop-text">
-          {hasImage ? 'Changer la photo' : 'Glisse une photo ici, ou clique pour choisir'}
-          <span className="flighteditor__drop-hint">PNG, JPG ou WEBP — 5 Mo max</span>
+          {hasImage ? 'Changer la photo' : 'Choisir une photo'}
+          <span className="flighteditor__drop-hint">PNG, JPG ou WEBP, 5 Mo au plus</span>
         </p>
       )}
       {error && <p className="flighteditor__error">{error}</p>}
@@ -194,7 +194,7 @@ function CropZone({ label, imageUrl, imgAspect, crop, onChange, onReset }) {
         step={0.01}
         value={crop.scale}
         onChange={handleZoomSlider}
-        aria-label={`Zoom — ${label}`}
+        aria-label={`Zoom, ${label}`}
       />
     </div>
   );
@@ -231,7 +231,7 @@ export default function FlightEditor({
 
   async function handleFile(file) {
     if (!ACCEPTED_TYPES.includes(file.type)) {
-      setUploadError('Format non supporté — PNG, JPG ou WEBP uniquement.');
+      setUploadError('Il faut une image PNG, JPG ou WEBP.');
       return;
     }
     if (file.size > MAX_BYTES) {
@@ -317,7 +317,7 @@ export default function FlightEditor({
           </div>
 
           <div className="flighteditor__preview">
-            <p className="eyebrow">Aperçu</p>
+            <p className="flighteditor__zone-label">Aperçu</p>
             <div className="flighteditor__preview-canvas">
               <Suspense fallback={null}>
                 <Dart flightImageUrl={imageUrl} flightCropA={cropA} flightCropB={cropB} flightMode={mode} />

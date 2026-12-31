@@ -4,11 +4,11 @@ import {
   initialX01State, resolveDarts, resolveTotal, applyTurn, nextPlayer,
   pointsScored, threeDartAverage, suggestCheckout,
 } from '../modes/x01.js';
-import { BULL, hitLabel } from '../modes/board.js';
+import { BULL, hitLabel } from '../../../shared/ui/board.js';
 import { postGame } from '../postGame.js';
 import { vibrate } from '../juice.js';
 import ExitConfirmModal from './ExitConfirmModal.jsx';
-import Fit from '../components/Fit.jsx';
+import Fit from '../../../shared/ui/Fit.jsx';
 import ElapsedTimer from '../components/ElapsedTimer.jsx';
 import SvgBoard from '../components/SvgBoard.jsx';
 import VictoryOverlay from '../components/VictoryOverlay.jsx';

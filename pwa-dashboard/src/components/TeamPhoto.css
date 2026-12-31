@@ -1,0 +1,3 @@
+.photo { --w: 184px; --step: 80px; --low: 78px; position: absolute; inset: 0; }
+.photo img { position: absolute; left: calc(var(--x) * 100%); bottom: calc(var(--low) + var(--r) * var(--step)); width: calc(var(--w) * var(--k)); max-width: none; transform: translateX(-50%); }
+@media (min-width: 1024px) { .photo { --w: 330px; --step: 98px; --low: 96px; } }

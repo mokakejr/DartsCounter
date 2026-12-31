@@ -6,10 +6,10 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "lint": "eslint src",
+    "lint": "cd .. && pwa-counter/node_modules/.bin/eslint -c pwa-counter/eslint.config.js pwa-counter/src shared",
     "preview": "vite preview",
-    "test": "node src/modes/models.test.mjs && node src/modes/board.test.mjs && node src/censor.test.mjs && node src/season.test.mjs && node src/setup.test.mjs && node src/watch/matchPoint.test.mjs && node src/watch/story.test.mjs",
-    "lint:css": "stylelint \"src/**/*.css\" --config ../.stylelintrc.json"
+    "test": "node src/modes/models.test.mjs && node ../shared/ui/board.test.mjs && node src/censor.test.mjs && node ../shared/ui/season.test.mjs && node src/setup.test.mjs && node src/watch/matchPoint.test.mjs && node src/watch/story.test.mjs",
+    "lint:css": "stylelint \"src/**/*.css\" \"../shared/ui/*.css\" --config ../.stylelintrc.json"
   },
   "dependencies": {
     "canvas-confetti": "^1.9.4",

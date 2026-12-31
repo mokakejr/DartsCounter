@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import Face from '../components/Face.jsx';
-import Fit from '../components/Fit.jsx';
-import ModeArt from '../components/ModeArt.jsx';
+import Fit from '../../../shared/ui/Fit.jsx';
+import ModeArt from '../../../shared/ui/ModeArt.jsx';
 import Pick from '../components/Pick.jsx';
 import PlayerPicker from '../components/PlayerPicker.jsx';
 import { createLiveMatch } from '../live.js';

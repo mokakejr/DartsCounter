@@ -1,0 +1,24 @@
+@import './Seasons.css';
+
+.guide__range { flex: none; font-size: 26px; line-height: 1; }
+.guide__object { width: 52px; height: 52px; margin: -6px 0; }
+.guide .board__name small { display: block; }
+.guide__text { display: grid; gap: 10px; padding: 18px 16px; border-radius: 20px; background: var(--surface); }
+.guide__text h2:not(:first-child) { margin-top: 10px; }
+.guide__text p { font-size: 17px; line-height: 1.5; color: var(--muted-2); }
+.guide__text ul { display: grid; gap: 6px; list-style: none; }
+.guide__text li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; padding: 12px 14px; border-radius: 14px; background: var(--surface-2); }
+.guide__text li b { font-size: 20px; }
+.guide__xp { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.guide__xp article { display: flex; flex-direction: column; justify-content: flex-end; min-height: 132px; padding: 12px 14px; border-radius: 20px; line-height: 1.3; }
+.guide__xp strong { font-size: 56px; line-height: 1.05; }
+.guide__xp span { color: var(--u-soft); }
+@media (min-width: 1024px) {
+  .guide { max-width: 1000px; }
+  .guide .board__row { display: flex; }
+  .guide .board__place { width: 40px; }
+  .guide .board__head { display: flex; }
+  .guide__xp { grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .guide__range { font-size: 32px; }
+  .guide__text { padding: 26px 28px; border-radius: 24px; }
+}

@@ -1,0 +1,9 @@
+.menu__row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 68px; padding: 10px 16px; border: 0; border-radius: 18px; background: var(--surface-2); color: var(--text); text-align: left; cursor: pointer; }
+.menu__row b { flex: 1; min-width: 0; font-size: 26px; line-height: 1.1; }
+.menu__row small { display: block; margin-top: 2px; font: 500 14px/1.2 var(--font-body); text-transform: none; opacity: 0.72; }
+.menu__row .cmark { --mark: 34px; --mark-on: var(--ck-ink); --mark-check: var(--ck-accent); flex: none; margin: 0; }
+.menu__row.is-on { background: var(--ck-accent); color: var(--ck-ink); }
+.menu__call { width: 100%; margin-top: 8px; background: var(--mx-orange); }
+.menu__hint { padding: 0 4px; color: var(--muted-2); font-size: 15px; line-height: 1.4; }
+.menu__links { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.menu__links a { display: grid; place-items: center; min-height: 56px; border-radius: 16px; background: var(--surface-2); font: 400 19px/1 var(--font-display); text-transform: uppercase; }

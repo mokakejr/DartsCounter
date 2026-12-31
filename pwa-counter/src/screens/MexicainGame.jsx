@@ -6,7 +6,7 @@ import {
 } from '../modes/mexicain.js';
 import { postGame } from '../postGame.js';
 import ExitConfirmModal from './ExitConfirmModal.jsx';
-import Fit from '../components/Fit.jsx';
+import Fit from '../../../shared/ui/Fit.jsx';
 import ElapsedTimer from '../components/ElapsedTimer.jsx';
 import SvgBoard from '../components/SvgBoard.jsx';
 import VictoryOverlay from '../components/VictoryOverlay.jsx';
@@ -14,7 +14,7 @@ import EmoteSplash from '../components/EmoteSplash.jsx';
 import CrowdButton from '../components/CrowdButton.jsx';
 import CrowdOverlay from '../components/CrowdOverlay.jsx';
 import Tribunes from '../components/Tribunes.jsx';
-import { PapelPicado } from '../components/MuertosDecor.jsx';
+import { PapelPicado } from '../../../shared/ui/MuertosDecor.jsx';
 import useTargetSpin from '../components/useTargetSpin.js';
 import { useLiveMatch } from '../useLiveMatch.js';
 import { clearResume, loadResume, saveResume } from '../resume.js';

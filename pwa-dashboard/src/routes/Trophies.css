@@ -1,0 +1,96 @@
+.item { position: relative; display: block; aspect-ratio: 1; }
+.item img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.item__shadow { filter: brightness(0); opacity: 0.42; }
+.count { font-size: 52px; line-height: 1; }
+.count i { font-size: 0.5em; font-style: normal; opacity: 0.7; }
+.steps { display: grid; gap: 4px; margin-top: 9px; }
+.steps i { height: 9px; border-radius: 4px; background: color-mix(in srgb, var(--bg) 46%, transparent); }
+.steps .is-on { background: var(--text); }
+
+/* La vitrine */
+.showcase { --ground: color-mix(in srgb, var(--seat) 30%, var(--bg)); position: relative; overflow: hidden; isolation: isolate; height: 400px; margin: 0 -16px; border-radius: 0 0 28px 28px; background: radial-gradient(110% 90% at 100% 0%, color-mix(in srgb, var(--seat) 86%, var(--bg)), transparent 78%), var(--ground); }
+.showcase .dial { position: absolute; top: -70px; right: -96px; width: 440px; }
+.showcase > img { position: absolute; }
+.showcase__1 { z-index: 2; top: 34px; right: 44px; width: 236px; }
+.showcase__2 { top: 26px; left: 20px; width: 150px; }
+.showcase__3 { top: 176px; right: 2px; width: 128px; }
+.showcase::after { content: ''; position: absolute; z-index: 2; inset: 0; background: linear-gradient(to top, var(--ground) 24%, transparent 52%); }
+.showcase > div { position: absolute; z-index: 3; inset: auto 16px 16px; }
+.showcase h1 { font-size: 34px; line-height: 1.1; }
+.showcase strong { font-size: 150px; line-height: 0.98; }
+.showcase div > span:last-child { margin-left: 12px; font: 400 34px/1 var(--font-display); text-transform: uppercase; color: color-mix(in srgb, var(--text) 78%, var(--seat)); }
+
+.close > div:last-child { display: grid; gap: 8px; }
+.close button { --ground: color-mix(in srgb, var(--tone) 26%, var(--bg)); display: flex; align-items: center; gap: 14px; min-height: 112px; padding: 0 16px 0 10px; border: 0; border-radius: 20px; background: radial-gradient(110% 120% at 100% 0%, color-mix(in srgb, var(--tone) 66%, var(--bg)), transparent 78%), var(--ground); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.close .item { flex: none; width: 104px; }
+.close__text { flex: 1; min-width: 0; }
+.close b { display: block; font-size: 26px; line-height: 1.1; }
+.close small { display: block; font-size: 14px; line-height: 1.3; color: color-mix(in srgb, var(--text) 80%, var(--tone)); }
+
+.families { display: flex; gap: 8px; margin: 18px -16px 0; padding: 0 16px; overflow-x: auto; scrollbar-width: none; }
+.families::-webkit-scrollbar { display: none; }
+.families button, .families select { flex: none; min-height: 48px; padding: 0 16px; border: 0; border-radius: 16px; background: radial-gradient(110% 120% at 100% 0%, color-mix(in srgb, var(--tone, var(--text)) 60%, var(--bg)), transparent 78%), color-mix(in srgb, var(--tone, var(--text)) 26%, var(--bg)); color: var(--text); font: 400 18px/1 var(--font-display); text-transform: uppercase; cursor: pointer; }
+.families select { appearance: none; background: var(--surface-2); text-align: center; }
+.families .is-on { background: var(--accent); color: var(--bg); }
+
+.family .title em { font: 400 28px/1 var(--font-display); text-transform: uppercase; color: var(--tone); }
+.family .title i { font-size: 18px; font-style: normal; color: var(--muted-2); }
+.cases { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.case { --ground: color-mix(in srgb, var(--tone) 21%, var(--bg)); position: relative; overflow: hidden; isolation: isolate; height: 158px; border: 0; border-radius: 18px; background: radial-gradient(110% 90% at 100% 0%, color-mix(in srgb, var(--tone) 48%, var(--bg)), transparent 80%), var(--ground); color: var(--text); text-align: left; cursor: pointer; }
+.case--won { --ground: color-mix(in srgb, var(--tone) 36%, var(--bg)); background: radial-gradient(120% 100% at 100% 0%, color-mix(in srgb, var(--tone) 94%, var(--bg)), transparent 80%), var(--ground); }
+.case .item { position: absolute; top: 2px; left: 50%; width: 112px; transform: translateX(-50%); }
+.case::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, var(--ground) 26%, transparent 50%); }
+.case__text { position: absolute; z-index: 1; inset: auto 9px 9px; }
+.case b { display: block; font-size: var(--fs); line-height: 1.08; }
+.case small { display: none; }
+
+/* La fiche en grand */
+.sheet__in[data-trophy] { --ground: color-mix(in srgb, var(--tone) 28%, var(--bg)); display: flex; flex-direction: column; padding: 0; background: radial-gradient(110% 80% at 100% 0%, color-mix(in srgb, var(--tone) 88%, var(--bg)), transparent 78%), var(--ground); isolation: isolate; }
+[data-trophy] > .dial { position: absolute; z-index: -1; top: -10px; left: 50%; width: 480px; transform: translateX(-50%); }
+[data-trophy] > .item { flex: none; align-self: center; width: min(350px, 84vw, 46dvh); margin-top: 60px; }
+.fiche__text { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; margin-top: -40px; padding: 40px 20px calc(28px + env(safe-area-inset-bottom)); background: linear-gradient(to top, var(--ground) calc(100% - 90px), transparent); }
+.fiche__text h1 { font-size: 64px; line-height: 1.1; }
+.fiche__text p { font-size: 19px; line-height: 1.35; color: color-mix(in srgb, var(--text) 82%, var(--tone)); }
+.fiche__progress { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 16px; margin-top: 14px; }
+.fiche__progress .count { font-size: 78px; }
+.fiche__progress .steps { margin: 0; }
+.fiche__progress .steps i { height: 18px; border-radius: 7px; }
+.fiche__text h2 { margin: 24px 0 10px; font-size: 24px; }
+.fiche__who { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.fiche__who a { display: grid; justify-items: center; gap: 6px; font: 400 17px/1.1 var(--font-display); text-transform: uppercase; }
+
+@media (min-width: 1024px) {
+  .trophies { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .trophies > * { grid-column: 1 / -1; }
+  .trophies > .showcase { grid-column: 1 / 7; height: 520px; margin: 0; border-radius: 24px; }
+  .trophies > .showcase:not(:has(+ .close)) { grid-column: 1 / -1; }
+  .showcase .dial { top: -80px; right: -120px; width: 640px; }
+  .showcase__1 { top: 20px; right: 30px; width: 380px; }
+  .showcase__2 { top: 40px; left: 60px; width: 220px; }
+  .showcase__3 { top: 222px; right: 0; width: 180px; }
+  .showcase::after { background: linear-gradient(to top, var(--ground) 22%, transparent 42%); }
+  .showcase > div { inset: auto 30px 24px; }
+  .showcase h1 { font-size: 48px; }
+  .showcase strong { font-size: 230px; }
+  .showcase div > span:last-child { font-size: 52px; }
+  .trophies > .close { display: flex; flex-direction: column; grid-column: 7 / -1; }
+  .close .title { margin-top: 4px; }
+  .close > div:last-child { flex: 1; grid-auto-rows: 1fr; gap: 12px; }
+  .close button { gap: 22px; padding: 0 28px 0 18px; border-radius: 24px; }
+  .close .item { width: 136px; }
+  .close b { font-size: 38px; }
+  .close small { font-size: 17px; }
+  .close .count { font-size: 76px; }
+  .close .steps i { height: 12px; }
+  .families { flex-wrap: wrap; gap: 10px; margin: 22px 0 0; padding: 0; }
+  .families button, .families select { padding: 0 22px; font-size: 20px; }
+  .family .title em { font-size: 36px; }
+  .family .title i { font-size: 22px; }
+  .cases { grid-template-columns: repeat(6, 1fr); gap: 12px; }
+  .case { height: 244px; border-radius: 22px; }
+  .case .item { top: -2px; width: 158px; }
+  .case__text { inset: auto 14px 12px; }
+  .case b { font-size: 23px; }
+  .case small { display: block; margin-top: 4px; font: 500 13.5px/1.25 var(--font-body); color: color-mix(in srgb, var(--text) 76%, var(--tone)); }
+  .case::after { background: linear-gradient(to top, var(--ground) 32%, transparent 60%); }
+}

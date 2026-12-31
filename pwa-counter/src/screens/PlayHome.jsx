@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import Face from '../components/Face.jsx';
-import ModeArt from '../components/ModeArt.jsx';
+import ModeArt from '../../../shared/ui/ModeArt.jsx';
 import PlayerPicker from '../components/PlayerPicker.jsx';
 import { gameOf, gamesFor } from '../modes/catalog.js';
 import { MODE_LABEL } from '../modes/registry.js';

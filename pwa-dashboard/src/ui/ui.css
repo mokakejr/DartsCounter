@@ -1,0 +1,221 @@
+/* Les briques du site. La même recette partout : un aplat profond, un éclat en haut
+   à droite, un dessin qui s'efface sous le texte. --seat : la couleur du joueur. */
+
+h1, h2, h3, b, strong { font-family: var(--font-display); font-weight: 400; text-transform: uppercase; }
+h2 { font-size: 28px; line-height: 1.1; }
+img, svg { display: block; }
+
+/* Une tête dans son carré */
+.head, .fbrick, .hero {
+  --ground: color-mix(in srgb, var(--seat) 30%, var(--bg));
+  --glow: color-mix(in srgb, var(--seat) 82%, var(--bg));
+  background: radial-gradient(110% 90% at 100% 0%, var(--glow), transparent 78%), var(--ground);
+}
+.head { position: relative; display: block; flex: none; overflow: hidden; border-radius: 30%; }
+.head img { position: absolute; max-width: none; }
+
+/* Les boutons */
+.go { display: grid; place-items: center; min-height: 64px; padding: 0 20px; border: 0; border-radius: 20px; background: var(--accent); color: var(--bg); font: 400 26px/1.1 var(--font-display); text-align: center; text-transform: uppercase; white-space: nowrap; cursor: pointer; }
+.go:active { transform: scale(0.98); }
+.go:disabled { opacity: 0.45; cursor: default; }
+.go--calm { background: var(--surface-2); color: var(--text); }
+.go--danger { background: var(--danger); }
+.go--small { min-height: 48px; font-size: 19px; border-radius: 16px; }
+
+/* Une place dans un disque */
+.disc { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--seat); color: var(--bg); font: 400 21px/1 var(--font-display); }
+
+.title { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin: 22px 0 10px; }
+.title a { display: inline-flex; align-items: center; min-height: 48px; margin-block: -12px; font-weight: 600; color: var(--muted-2); text-decoration: underline; text-underline-offset: 4px; }
+
+.note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 20px; border-radius: 20px; background: var(--surface-2); color: var(--muted-2); font-size: 17px; line-height: 1.4; }
+
+/* Le rang : trois parts d'anneau */
+.ring { flex: none; }
+.ring path { fill: none; stroke: var(--tier); stroke-width: 17; opacity: 0.22; }
+.ring .is-on { opacity: 1; }
+
+/* La cible qui se remplit. --lit : sa couleur, si ce n'est pas celle du joueur. */
+.dial { overflow: visible; }
+.dial__wide { fill: color-mix(in srgb, var(--text) 3%, transparent); }
+.is-even .dial__wide { fill: color-mix(in srgb, var(--text) 9%, transparent); }
+.dial__ring, .dial circle { fill: color-mix(in srgb, var(--text) 14%, transparent); }
+.is-on .dial__ring { fill: var(--lit, var(--seat)); }
+.is-on .dial__wide { fill: color-mix(in srgb, var(--lit, var(--seat)) 24%, transparent); }
+.dial text { font: 400 14px var(--font-display); text-anchor: middle; dominant-baseline: central; fill: var(--text); opacity: 0.35; }
+.dial .is-on text { fill: var(--seat); opacity: 1; }
+
+/* Le feu */
+.fire-0 { fill: var(--neon); }
+.fire-1 { fill: var(--mx-orange); }
+.fire-2 { fill: color-mix(in srgb, var(--mx-orange) 34%, var(--mx-paper)); }
+:is(.flames--3, .streak--3, .heat--3) .fire-0 { fill: var(--ice-deep); }
+:is(.flames--3, .streak--3, .heat--3) .fire-1 { fill: var(--ice); }
+:is(.flames--3, .streak--3, .heat--3) .fire-2 { fill: var(--ice-snow); }
+.flames { position: absolute; width: 100%; overflow: visible; }
+.flames path { transform-box: fill-box; transform-origin: 50% 100%; animation: flames-sway 1.1s ease-in-out var(--d) infinite alternate; }
+.flames .flames__ember { animation: flames-ember 1.8s linear var(--d) infinite; }
+@keyframes flames-sway { from { transform: scaleY(0.94) skewX(-3deg); } to { transform: scaleY(1.05) skewX(4deg); } }
+@keyframes flames-ember { 0% { transform: translateY(40px) scale(0.6); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(-60px) scale(0.3); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .flames path { animation: none; } }
+[data-reduce-animations] .flames path { animation: none; }
+.flame { flex: none; width: auto; height: 1.15em; }
+.flame--off .fire-1 { fill: color-mix(in srgb, var(--text) 18%, transparent); }
+.flame--off .fire-2 { fill: none; }
+
+/* Un joueur du podium */
+.fbrick { position: relative; overflow: hidden; isolation: isolate; height: 264px; border-radius: 20px; }
+.fbrick .dial { position: absolute; top: -16%; left: 50%; width: 118%; transform: translateX(-50%); }
+.fbrick .flames { inset: auto 0 24%; height: 76%; }
+.fbrick > img { position: absolute; top: 41%; left: 56%; height: 88%; max-width: none; transform: translate(-50%, -50%); }
+.fbrick::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, var(--ground) 30%, transparent 62%); }
+.fbrick .disc { position: absolute; z-index: 2; top: 12px; right: 12px; }
+.fbrick__text { position: absolute; z-index: 1; inset: auto 14px 12px; font-size: 15px; color: color-mix(in srgb, var(--text) 78%, var(--seat)); }
+.fbrick__text b { display: block; font-size: 28px; line-height: 1.15; color: var(--text); }
+.fbrick__text strong { display: block; font-size: 60px; line-height: 1.02; color: var(--text); }
+.fbrick__text > span { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-weight: 600; }
+.fbrick .ring { width: 26px; height: 26px; }
+.fbrick--big { height: 420px; }
+.fbrick--big .dial { top: -8%; left: 58%; width: 104%; }
+.fbrick--big > img { top: 40%; left: 60%; height: 92%; }
+.fbrick--big .disc { width: 52px; height: 52px; font-size: 30px; }
+.fbrick--big .fbrick__text b { font-size: 44px; line-height: 1.1; }
+.fbrick--big .fbrick__text strong { font-size: 124px; line-height: 1; }
+.fbrick--big .fbrick__text > span { font-size: 18px; }
+.fbrick--big .ring { width: 34px; height: 34px; }
+
+/* Une partie */
+.gbrick { position: relative; overflow: hidden; isolation: isolate; height: 172px; border-radius: 20px; }
+.gbrick .art { --art: 112%; }
+.gbrick::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, var(--u-ground) 38%, transparent 72%); }
+.gbrick__text { position: absolute; z-index: 1; inset: auto 14px 13px; font-size: 14px; line-height: 1.3; color: var(--u-soft); }
+.gbrick__text b { display: block; margin-bottom: 3px; font-size: 26px; line-height: 1.05; color: var(--u-text); }
+.gbrick__text em { font-style: normal; color: var(--u-accent); }
+
+/* Un duel, face à face */
+.duel { position: relative; overflow: hidden; display: grid; grid-template-columns: 1fr 1fr; height: 300px; border-radius: 20px; }
+.duel__half { --shade: linear-gradient(to top, var(--ground) 32%, transparent 58%); --ground: color-mix(in srgb, var(--seat) 34%, var(--bg)); position: relative; overflow: hidden; background: radial-gradient(120% 80% at 0% 0%, color-mix(in srgb, var(--seat) 84%, var(--bg)), transparent 78%), var(--ground); }
+.duel__half + .duel__half { background: radial-gradient(120% 80% at 100% 0%, color-mix(in srgb, var(--seat) 84%, var(--bg)), transparent 78%), var(--ground); }
+.duel__half img { position: absolute; top: -8px; left: -28%; width: 128%; max-width: none; }
+.duel__half + .duel__half img { left: auto; right: -28%; transform: scaleX(-1); }
+.duel__half::after { content: ''; position: absolute; inset: 0; background: var(--shade); }
+.duel p { position: absolute; z-index: 1; inset: auto 16px 10px; display: grid; }
+.duel p span { font: 400 26px/1.1 var(--font-display); text-transform: uppercase; }
+.duel p b { font-size: 84px; line-height: 1.02; }
+.duel__half + .duel__half p { text-align: right; }
+.duel--small { height: 104px; border-radius: 16px; }
+.duel--small .duel__half { --shade: linear-gradient(to top, var(--ground), transparent 34%); }
+.duel--small .duel__half img { top: -14px; left: -15%; width: 78%; }
+.duel--small .duel__half + .duel__half img { left: auto; right: -15%; }
+.duel--small p { inset: 0 14px 0 auto; z-index: 2; align-content: center; text-align: right; }
+.duel--small .duel__half + .duel__half p { inset: 0 auto 0 14px; text-align: left; }
+.duel--small p b { font-size: 46px; line-height: 1; }
+.duel--small p span { font-size: 18px; line-height: 1.15; }
+.duel--small .duel__half:first-child p span { display: none; }
+
+/* Le tableau du Cricket : une ligne par joueur, --row sa couleur de ligne */
+.board { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 6px; padding: 16px 10px 12px; border-radius: 20px; background: var(--ck-bg); color: var(--ck-text); }
+.board__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 0 8px 6px; }
+.board__head i { font-style: normal; font-weight: 600; color: var(--ck-soft); }
+.board__row { display: flex; align-items: center; gap: 12px; min-height: 66px; padding: 8px 14px 8px 10px; border-radius: 14px; background: var(--ck-row); }
+.board__place { width: 24px; text-align: center; font: 400 28px/1 var(--font-display); }
+.board__name { flex: 1; min-width: 0; font-size: 24px; line-height: 1.1; }
+.board__name small { display: flex; align-items: center; gap: 6px; margin-top: 3px; font: 500 14px/1.2 var(--font-body); text-transform: none; color: var(--ck-soft); }
+.board__name small .ring { width: 20px; height: 20px; }
+.board__line { display: flex; align-items: center; gap: 10px; }
+.board__line > .fit { min-width: 0; }
+.board__fire { flex: none; display: flex; align-items: center; gap: 4px; font: 400 24px/1 var(--font-display); color: var(--mx-orange); }
+.board__fire.heat--3 { color: var(--ice); }
+.board__elo { font-size: 34px; line-height: 1; color: var(--row); }
+.board__wide { display: none; }
+.board__row--me { background: var(--ck-accent); }
+.board__row--me :is(*, .board__elo) { color: var(--ck-ink); }
+.board__row--me .ring path { stroke: var(--ck-ink); }
+.board__rest { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 8px 2px; }
+.board__rest span:first-child { display: flex; }
+.board__rest .head { box-shadow: 0 0 0 3px var(--ck-ink); }
+.board__rest .head + .head { margin-left: -9px; }
+.board__rest em { font-style: normal; line-height: 1.3; color: var(--ck-soft); }
+
+/* La forme : cinq marques de Cricket */
+.form { --mark: 32px; --mark-on: var(--row); --mark-off: color-mix(in srgb, var(--ck-text) 40%, transparent); --mark-check: var(--ck-ink); display: flex; gap: 6px; }
+.form .cmark { margin: 0; }
+.form .cmark__closed { animation: none; }
+.board__row--me .form { --mark-on: var(--ck-ink); --mark-off: var(--ck-ink); --mark-check: var(--ck-accent); }
+
+/* La course et la vague */
+.race { position: relative; }
+.race svg, .wave svg { width: 100%; height: 100%; overflow: visible; }
+.race path { fill: none; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; opacity: 0.9; }
+.race path.is-me { stroke-width: 10; opacity: 1; }
+.race__end { position: absolute; display: flex; align-items: center; gap: 8px; transform: translateY(-50%); }
+.race__end b { font-size: 22px; line-height: 1; color: var(--seat); }
+.race__end--me b { font-size: 26px; }
+.wave { position: relative; }
+.wave svg { overflow: hidden; }
+.wave__line { fill: none; stroke: color-mix(in srgb, var(--seat) 86%, white); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+.wave__tier line { stroke: var(--text); stroke-width: 2; stroke-dasharray: 2 9; stroke-linecap: round; opacity: 0.35; }
+.wave__tier text { font: 400 15px var(--font-display); text-transform: uppercase; fill: var(--text); opacity: 0.62; }
+.wave__end { position: absolute; transform: translate(-50%, -50%); }
+.wave .head { box-shadow: 0 0 0 4px var(--bg); }
+
+.tally { fill: none; stroke: var(--accent); stroke-width: 4; stroke-linecap: round; }
+
+/* Deux par rangée sur téléphone, quatre sur grand écran */
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+@media (min-width: 1024px) {
+  h2 { font-size: 34px; }
+  .title { margin-top: 20px; }
+
+  .fbrick { height: 470px; border-radius: 24px; }
+  .fbrick .dial { top: -3%; width: 112%; }
+  .fbrick > img { top: 39%; left: 54%; height: 80%; }
+  .fbrick .disc { top: 18px; right: 18px; width: 48px; height: 48px; font-size: 27px; }
+  .fbrick__text { inset: auto 22px 18px; font-size: 18px; }
+  .fbrick__text b { font-size: 40px; line-height: 1.12; }
+  .fbrick__text strong { font-size: 96px; }
+  .fbrick .ring { width: 32px; height: 32px; }
+  .fbrick--big::after { background: linear-gradient(to right, var(--ground) 24%, transparent 60%); }
+  .fbrick--big .dial { top: 1%; left: 71%; width: 72%; }
+  .fbrick--big > img { top: 54%; left: 75%; height: 116%; }
+  .fbrick--big .disc { top: 28px; right: auto; left: 30px; width: 66px; height: 66px; font-size: 38px; }
+  .fbrick--big .fbrick__text { inset: auto 30px 26px; }
+  .fbrick--big .fbrick__text b { font-size: 66px; }
+  .fbrick--big .fbrick__text strong { font-size: 150px; }
+  .fbrick--big .fbrick__text > span { font-size: 22px; }
+
+  .tiles { grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .gbrick { height: 240px; }
+  .gbrick .art { --art-em: 19px; }
+  .gbrick__text { inset: auto 18px 16px; font-size: 16px; }
+  .gbrick__text b { font-size: 36px; }
+
+  .duel p { inset: auto 26px 16px; }
+  .duel p span { font-size: 36px; }
+  .duel p b { font-size: 124px; }
+  .duel--small { height: auto; min-height: 84px; }
+  .duel--small .duel__half { --shade: linear-gradient(to top, var(--ground), transparent 18%); }
+  .duel--small .duel__half img { top: -34px; left: -13%; width: 70%; }
+  .duel--small .duel__half + .duel__half img { left: auto; right: -13%; }
+  .duel--small p { inset: 0 22px 0 auto; }
+  .duel--small .duel__half + .duel__half p { inset: 0 auto 0 22px; }
+  .duel--small p b { font-size: 52px; }
+  .duel--small p span { font-size: 21px; }
+
+  .board { gap: 8px; padding: 22px 18px 18px; border-radius: 24px; }
+  .board__head, .board__row { display: grid; grid-template-columns: var(--cols); align-items: center; gap: 16px; }
+  .board__head { padding: 0 18px 8px 10px; }
+  .board__head i { font-size: 17px; }
+  .board__row { min-height: 78px; padding: 10px 18px 10px 10px; }
+  .board__place { width: auto; font-size: 36px; }
+  .board__name { font-size: 32px; }
+  .board__fire { font-size: 28px; }
+  .board__elo { font-size: 50px; }
+  .board__wide { display: flex; align-items: center; gap: 12px; font-size: 17px; font-weight: 600; }
+  .board__head .board__wide { display: block; }
+  .board__num { font: 400 28px/1 var(--font-display); }
+  .board__narrow { display: none !important; }
+  .race__end b { font-size: 28px; }
+  .race__end--me b { font-size: 34px; }
+}

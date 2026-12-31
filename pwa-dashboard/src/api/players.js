@@ -42,3 +42,6 @@ export function fetchPlayerEloHistory(name, scope) {
 export function fetchPlayerEloExtremes(name, scope) {
   return apiGet(`/players/${encodeURIComponent(name)}/elo-extremes`, scope ? { scope } : {});
 }
+
+/** Toute la page d'un joueur. leagueId : la ligue où compter sa place. */
+export const fetchProfile = (name, leagueId) => apiGet(`/players/${encodeURIComponent(name)}/profile`, { league_id: leagueId });

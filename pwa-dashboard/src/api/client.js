@@ -18,7 +18,8 @@ async function parseError(res, url) {
 export async function apiGet(path, params = {}, token = null) {
   const url = new URL(path, API_URL);
   for (const [key, value] of Object.entries(params)) {
-    if (value !== undefined && value !== null) url.searchParams.set(key, value);
+    // Une liste se répète : ?league_id=a&league_id=b
+    for (const v of [value].flat()) if (v !== undefined && v !== null) url.searchParams.append(key, v);
   }
   const res = await fetch(url, { cache: 'no-store', headers: authHeaders(token) });
   if (!res.ok) throw await parseError(res, url);

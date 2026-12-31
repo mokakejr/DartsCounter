@@ -7,6 +7,7 @@ from app.core.config import get_settings
 from app.models import Game, GamePlayer, Player
 from app.models.title import TITLES
 from app.schemas.player import PlayerRead
+from app.services.fighters import next_fighter
 from app.services.progression import effective_streak, paris_date
 
 
@@ -41,6 +42,7 @@ def player_to_read(player: Player) -> PlayerRead:
         flight_crop_b=player.flight_crop_b,
         flight_mode=player.flight_mode,
         accent_color=player.accent_color,
+        fighter=player.fighter,
         is_admin=player.is_admin,
         created_at=player.created_at,
         ferveur_xp=player.ferveur_xp,
@@ -57,7 +59,7 @@ async def get_or_create_player(
         return cache[name]
     player = (await session.execute(select(Player).where(Player.name == name))).scalar_one_or_none()
     if player is None:
-        player = Player(name=name)
+        player = Player(name=name, fighter=await next_fighter(session))
         session.add(player)
         await session.flush()
     if cache is not None:
@@ -118,6 +120,8 @@ async def update_profile(session: AsyncSession, player: Player, updates: dict) -
         player.name = updates["name"]
     if "display_name" in updates:
         player.display_name = updates["display_name"]
+    if "fighter" in updates:
+        player.fighter = updates["fighter"]
     if "accent_color" in updates:
         player.accent_color = updates["accent_color"]
     if "flight_crop_a" in updates:

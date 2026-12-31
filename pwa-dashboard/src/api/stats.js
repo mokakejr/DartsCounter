@@ -22,3 +22,10 @@ export function fetchAchievements({ player, season } = {}) {
     ...(season ? { season } : {}),
   });
 }
+
+const inLeagues = leagueIds => Object.fromEntries(leagueIds.length ? [['league_id', leagueIds]] : []);
+/** Toute la page Ligue : joueurs classés, course, duel serré, dernières parties.
+ *  leagueIds : une ligue, ou plusieurs réunies ; vide = tout le monde. */
+export const fetchOverview = (leagueIds, mode) => apiGet('/stats/overview', { ...inLeagues(leagueIds), mode });
+/** Les derniers trophées gagnés, datés. */
+export const fetchLatestTrophies = leagueIds => apiGet('/stats/achievements/latest', inLeagues(leagueIds));

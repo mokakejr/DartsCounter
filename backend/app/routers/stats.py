@@ -7,9 +7,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import get_db
 from app.models import Season
+from app.schemas.overview import LatestTrophy, OverviewRead
 from app.schemas.stats import PlayerStats
 from app.services.achievements import build_trophies, compute_player_stats
 from app.services.games import list_all_games_raw
+from app.services.overview import latest_trophies, league_overview
 from app.services.seasons import get_active_season
 from app.services.stats import get_head_to_head, get_leaderboard, get_modes_meta
 
@@ -39,6 +41,25 @@ async def leaderboard(
         if resolved is None:
             raise HTTPException(404, "Saison inconnue")
     return await get_leaderboard(session, mode, league_id, season=resolved)
+
+
+@router.get("/overview", response_model=OverviewRead)
+async def overview(
+    mode: str | None = Query(default=None),
+    league_id: list[uuid.UUID] = Query(default=[], description="une ligue, ou plusieurs réunies"),
+    session: AsyncSession = Depends(get_db),
+) -> OverviewRead:
+    """Toute la page Ligue en un appel."""
+    return await league_overview(session, league_id, mode)
+
+
+@router.get("/achievements/latest", response_model=list[LatestTrophy])
+async def achievements_latest(
+    league_id: list[uuid.UUID] = Query(default=[]),
+    session: AsyncSession = Depends(get_db),
+) -> list[LatestTrophy]:
+    """Les derniers trophées gagnés, datés de la partie qui les a débloqués."""
+    return await latest_trophies(session, league_id)
 
 
 @router.get("/achievements")

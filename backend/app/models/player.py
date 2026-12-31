@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import BigInteger, DateTime, func
+from sqlalchemy import BigInteger, DateTime, Text, func
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -12,6 +12,13 @@ if TYPE_CHECKING:
     from app.models.elo import EloHistory
     from app.models.game import GamePlayer
     from app.models.title import PlayerTitle
+
+
+# Les persos, dans l'ordre de shared/fighters/fighters.js.
+FIGHTERS = (
+    "engineer", "rogue", "skeleton-warrior", "rogue-hooded", "barbarian", "druid",
+    "ranger", "knight", "skeleton-mage", "mage", "skeleton-rogue", "skeleton-minion",
+)
 
 
 class Player(Base):
@@ -33,6 +40,8 @@ class Player(Base):
     avatar_path: Mapped[str | None] = mapped_column(nullable=True)
     flight_image_path: Mapped[str | None] = mapped_column(nullable=True)
     accent_color: Mapped[str | None] = mapped_column(nullable=True)
+    # Le perso du joueur, dans les deux applis (services/fighters.py).
+    fighter: Mapped[str] = mapped_column(Text, nullable=False, server_default="engineer")
 
     # Relative (0.0-1.0) crop region within the source flight image, e.g.
     # {"x": .1, "y": .1, "w": .5, "h": .5, "scale": 1.0} — survives the

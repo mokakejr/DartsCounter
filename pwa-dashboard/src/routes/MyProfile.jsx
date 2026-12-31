@@ -1,157 +1,108 @@
-import { useState } from 'react';
-import { Navigate, Link } from 'react-router-dom';
-import { useAuth } from '../lib/useAuth.jsx';
+import { Suspense, lazy, useState } from 'react';
+import { Link, Navigate } from 'react-router-dom';
+import { FIGHTERS } from '../../../shared/ui/fighters.js';
+import CricketMark from '../../../shared/ui/CricketMark.jsx';
+import Fit from '../../../shared/ui/Fit.jsx';
 import { updateProfile, uploadImage } from '../api/players.js';
-import FlightEditor from '../components/FlightEditor.jsx';
+import { censorName } from '../lib/censor.js';
 import { isReducedAnimations, setReducedAnimations } from '../lib/performanceMode.js';
+import { useAuth } from '../lib/useAuth.jsx';
+import { chosen, fighterColor, playerPath, usePlayers } from '../lib/usePlayers.jsx';
+import { fighterImage } from '../ui/fighters.js';
 import './MyProfile.css';
 
+// L'aperçu en 3D est lourd : il arrive après la page.
+const FlightEditor = lazy(() => import('../components/FlightEditor.jsx'));
+
 const MAX_NAME = 12; // même limite que le serveur
+// Les couleurs des jeux, en clair : le serveur garde un code hexadécimal.
+const COLORS = ['#32D4BD', '#FF9F1C', '#B14BFF', '#FF2E88', '#5CC3F0', '#D6F95A', '#FF2D3F', '#80E992', '#5CA5F7', '#EDE4CF'];
+const hexOf = token => getComputedStyle(document.documentElement).getPropertyValue(token.slice(4, -1)).trim().toUpperCase();
 
-export default function MyProfile() {
-  const auth = useAuth();
-  const p = auth.player;
+function Form({ player }) {
+  const { token, updatePlayer, logout } = useAuth();
+  const { refresh } = usePlayers();
+  const [name, setName] = useState(player.name);
+  const [shown, setShown] = useState(player.display_name ?? '');
+  const [fighter, setFighter] = useState(player.fighter);
+  const [color, setColor] = useState(player.accent_color);
+  const [state, setState] = useState('idle'); // idle | saving | saved | <erreur>
+  const [photo, setPhoto] = useState('idle'); // idle | sending | failed
+  const [calm, setCalm] = useState(isReducedAnimations);
+  const picked = chosen(color)?.toUpperCase();
+  const mine = chosen(player.accent_color)?.toUpperCase(); // une couleur d'avant, hors de la liste
+  const colors = (mine && !COLORS.includes(mine) ? [mine, ...COLORS] : COLORS).filter(c => c === picked || c !== hexOf(fighterColor(fighter)));
+  const change = setter => value => { setter(value); setState('idle'); };
 
-  const [displayName, setDisplayName] = useState(p?.display_name ?? '');
-  const [name, setName] = useState(p?.name ?? '');
-  const [accentColor, setAccentColor] = useState(p?.accent_color ?? '#E61E2A');
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState(null);
-  const [uploading, setUploading] = useState(null); // 'avatar' | 'flight' | null
-
-  if (!auth.ready) return null;
-  if (!p) return <Navigate to="/login" replace />;
-
-  async function save(e) {
-    e.preventDefault();
-    setSaving(true);
-    setError(null);
-    try {
-      const updated = await updateProfile(auth.token, {
-        name: name.trim(),
-        display_name: displayName.trim() || null,
-        accent_color: accentColor,
-      });
-      auth.updatePlayer(updated);
-    } catch (err) {
-      setError(err.status === 409 ? 'Ce nom est déjà pris.' : "Échec de l'enregistrement.");
-    }
-    setSaving(false);
-  }
-
-  async function onImage(slot, file) {
-    if (!file) return;
-    setUploading(slot);
-    setError(null);
-    try {
-      const updated = await uploadImage(auth.token, slot, file);
-      auth.updatePlayer(updated);
-    } catch {
-      setError("Échec de l'envoi de l'image.");
-    }
-    setUploading(null);
-  }
-
-  async function uploadFlightImage(file) {
-    const updated = await uploadImage(auth.token, 'flight', file);
-    auth.updatePlayer(updated);
+  async function apply(action) {
+    const updated = await action();
+    updatePlayer(updated);
+    refresh();
     return updated;
   }
-
-  async function saveFlightCrop({ flightCropA, flightCropB, flightMode }) {
-    const updated = await updateProfile(auth.token, {
-      flight_crop_a: flightCropA,
-      flight_crop_b: flightCropB,
-      flight_mode: flightMode,
-    });
-    auth.updatePlayer(updated);
+  async function save(e) {
+    e.preventDefault();
+    setState('saving');
+    try {
+      await apply(() => updateProfile(token, { name: name.trim(), display_name: shown.trim() || null, fighter, accent_color: color }));
+      setState('saved');
+    } catch (err) {
+      setState(err.status === 409 ? 'Ce nom est déjà pris.' : 'Ça n’a pas été enregistré. Réessaie.');
+    }
+  }
+  async function send(file) {
+    if (!file) return;
+    setPhoto('sending');
+    try { await apply(() => uploadImage(token, 'avatar', file)); setPhoto('idle'); } catch { setPhoto('failed'); }
   }
 
   return (
-    <div className="myprofile shell">
-      <Link to="/" className="back">← La Ligue</Link>
-      <h1 className="display myprofile__title">Mon profil</h1>
-
-      <div className="myprofile__images">
-        <div className="myprofile__image-slot">
-          <div
-            className="myprofile__avatar-preview"
-            style={p.avatar_url ? { backgroundImage: `url(${p.avatar_url})` } : undefined}
-          >
-            {!p.avatar_url && p.name.charAt(0)}
+    <main className="page me" style={{ '--seat': picked ?? fighterColor(fighter) }}>
+      <form onSubmit={save}>
+        <section className="me__hero"><img alt="" src={fighterImage(fighter)} /><h1><Fit>{censorName(shown.trim() || name || player.name)}</Fit></h1></section>
+        <div className="me__edit">
+          <h2>Mon perso</h2>
+          <div className="me__cast" role="radiogroup" aria-label="Mon perso">
+            {FIGHTERS.map((id, i) => <button key={id} type="button" role="radio" aria-checked={id === fighter} aria-label={`Perso ${i + 1}`} onClick={() => change(setFighter)(id)}><img alt="" src={fighterImage(id)} />{id === fighter && <CricketMark marks={3} />}</button>)}
           </div>
-          <label className="myprofile__upload-btn">
-            {uploading === 'avatar' ? 'Envoi…' : 'Changer la photo'}
-            <input type="file" accept="image/*" hidden onChange={e => onImage('avatar', e.target.files[0])} />
-          </label>
-        </div>
-      </div>
-
-      <form className="myprofile__form" onSubmit={save}>
-        <label className="myprofile__label">Nom d'utilisateur</label>
-        <input
-          className="myprofile__input"
-          value={name}
-          onChange={e => setName(e.target.value)}
-          maxLength={Math.max(MAX_NAME, p.name.length)}
-        />
-
-        <label className="myprofile__label">Nom affiché</label>
-        <input
-          className="myprofile__input"
-          value={displayName}
-          onChange={e => setDisplayName(e.target.value)}
-          maxLength={Math.max(MAX_NAME, p.display_name?.length ?? 0)}
-          placeholder={p.name}
-        />
-
-        <label className="myprofile__label">Couleur d'accent (page profil)</label>
-        <input
-          className="myprofile__color"
-          type="color"
-          value={accentColor}
-          onChange={e => setAccentColor(e.target.value)}
-        />
-
-        {error && <p className="myprofile__error">{error}</p>}
-
-        <div className="myprofile__actions">
-          <button type="button" className="myprofile__logout" onClick={auth.logout}>
-            Déconnexion
-          </button>
-          <button type="submit" className="myprofile__save" disabled={saving || !name.trim()}>
-            {saving ? '…' : 'Enregistrer'}
-          </button>
+          <h2>Ma couleur</h2>
+          <div className="me__colors" role="radiogroup" aria-label="Ma couleur">
+            <button type="button" role="radio" aria-checked={!picked} aria-label="Celle du perso" style={{ background: fighterColor(fighter) }} onClick={() => change(setColor)(null)}>{!picked && <Check />}</button>
+            {colors.map((c, i) => <button key={c} type="button" role="radio" aria-checked={c === picked} aria-label={`Couleur ${i + 1}`} style={{ background: c }} onClick={() => change(setColor)(c)}>{c === picked && <Check />}</button>)}
+          </div>
+          <h2>Mon nom</h2>
+          <label className="field"><span>Pseudo</span><input value={shown} maxLength={Math.max(MAX_NAME, player.display_name?.length ?? 0)} placeholder={player.name} onChange={e => change(setShown)(e.target.value)} /><small>C’est lui qu’on voit partout.</small></label>
+          <label className="field"><span>Nom de connexion</span><input value={name} maxLength={Math.max(MAX_NAME, player.name.length)} autoComplete="username" onChange={e => change(setName)(e.target.value)} /></label>
+          {!['idle', 'saving', 'saved'].includes(state) && <p className="fail">{state}</p>}
+          <button className="go me__save" disabled={state === 'saving' || !name.trim()}>{state === 'saving' ? 'Un instant' : state === 'saved' ? 'C’est enregistré' : 'C’est moi'}</button>
         </div>
       </form>
 
-      <section className="myprofile__flight-section">
-        <p className="eyebrow">Mode Performance</p>
-        <label className="myprofile__perf">
-          <input
-            type="checkbox"
-            defaultChecked={isReducedAnimations()}
-            onChange={e => setReducedAnimations(e.target.checked)}
-          />
-          Réduire les animations (recommandé sur les téléphones lents — la
-          latence de saisie prime toujours sur le cosmétique)
-        </label>
+      <section className="me__more">
+        <div className="me__photo">
+          {player.avatar_url && <img alt="" src={player.avatar_url} />}
+          <div><h2>Ma photo</h2><p>{photo === 'failed' ? 'L’image n’est pas passée. Réessaie.' : 'On la voit en bas de ta page.'}</p></div>
+          <label className="go go--small go--calm">{photo === 'sending' ? 'Envoi' : player.avatar_url ? 'Changer' : 'Ajouter'}<input type="file" accept="image/*" hidden onChange={e => send(e.target.files[0])} /></label>
+        </div>
+        <button type="button" className="me__calm" role="switch" aria-checked={calm} onClick={() => { setReducedAnimations(!calm); setCalm(!calm); }}>
+          <div><h2>Moins d’animations</h2><p>Pour un téléphone lent, ou si ça te gêne.</p></div><CricketMark marks={calm ? 3 : 0} />
+        </button>
+        <div className="me__flight"><h2>Ma fléchette</h2><p>Mets ton image sur l’ailette. On la voit en bas de ta page.</p>
+          <Suspense fallback={null}><FlightEditor currentImageUrl={player.flight_image_url} currentCropA={player.flight_crop_a} currentCropB={player.flight_crop_b} currentMode={player.flight_mode}
+            onUpload={file => apply(() => uploadImage(token, 'flight', file))}
+            onSave={({ flightCropA, flightCropB, flightMode }) => apply(() => updateProfile(token, { flight_crop_a: flightCropA, flight_crop_b: flightCropB, flight_mode: flightMode }))} /></Suspense>
+        </div>
+        <Link className="go go--calm" to={playerPath(player.name)}>Voir ma page</Link>
+        <button type="button" className="go go--calm" onClick={logout}>Déconnexion</button>
       </section>
-
-      <section className="myprofile__flight-section">
-        <p className="eyebrow">Mon dart</p>
-        <p className="myprofile__hint">
-          Visible sur la page d'accueil si tu es champion en titre, et sur ta page de profil.
-        </p>
-        <FlightEditor
-          currentImageUrl={p.flight_image_url}
-          currentCropA={p.flight_crop_a}
-          currentCropB={p.flight_crop_b}
-          currentMode={p.flight_mode}
-          onUpload={uploadFlightImage}
-          onSave={saveFlightCrop}
-        />
-      </section>
-    </div>
+    </main>
   );
+}
+const Check = () => <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M 28 52 L 44 67 L 73 34" /></svg>;
+
+export default function MyProfile() {
+  const { player, ready } = useAuth();
+  if (!ready) return null;
+  if (!player) return <Navigate to="/login?next=/profile" replace />;
+  return <Form player={player} />;
 }

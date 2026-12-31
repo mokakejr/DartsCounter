@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import hash_password, verify_password
 from app.models import Player
+from app.services.fighters import next_fighter
 from app.services.players import check_name_length
 
 
@@ -22,7 +23,9 @@ async def signup(session: AsyncSession, name: str, password: str) -> Player:
 
     if player is None:
         check_name_length(name)
-        player = Player(name=name, password_hash=hash_password(password))
+        player = Player(
+            name=name, password_hash=hash_password(password), fighter=await next_fighter(session)
+        )
         session.add(player)
     else:
         player.password_hash = hash_password(password)

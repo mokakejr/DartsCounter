@@ -3,11 +3,11 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import {
   initialFiftyOneState, scoreTurn, nextPlayer, closingNumbers, FIFTY_ONE_TARGET,
 } from '../modes/fiftyOne.js';
-import { hitPoints, hitLabel } from '../modes/board.js';
+import { hitPoints, hitLabel } from '../../../shared/ui/board.js';
 import { apiPost } from '../api/client.js';
 import { postGame } from '../postGame.js';
 import ExitConfirmModal from './ExitConfirmModal.jsx';
-import Fit from '../components/Fit.jsx';
+import Fit from '../../../shared/ui/Fit.jsx';
 import ElapsedTimer from '../components/ElapsedTimer.jsx';
 import SvgBoard from '../components/SvgBoard.jsx';
 import VictoryOverlay from '../components/VictoryOverlay.jsx';

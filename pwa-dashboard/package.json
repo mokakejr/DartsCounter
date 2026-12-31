@@ -6,20 +6,16 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "lint": "eslint src",
+    "lint": "cd .. && pwa-dashboard/node_modules/.bin/eslint -c pwa-dashboard/eslint.config.js pwa-dashboard/src shared",
     "preview": "vite preview",
-    "lint:css": "stylelint \"src/**/*.css\" --config ../.stylelintrc.json"
+    "lint:css": "stylelint \"src/**/*.css\" \"../shared/ui/*.css\" --config ../.stylelintrc.json"
   },
   "dependencies": {
     "@react-three/drei": "^9.114.0",
     "@react-three/fiber": "^8.17.10",
-    "framer-motion": "^11.11.0",
-    "gsap": "^3.12.5",
-    "lenis": "^1.1.13",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^6.27.0",
-    "recharts": "^2.13.0",
     "three": "^0.169.0"
   },
   "devDependencies": {

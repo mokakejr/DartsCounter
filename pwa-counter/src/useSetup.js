@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { fetchPlayers } from './api/players.js';
-import { FIGHTERS } from './fighters.js';
+import { FIGHTERS } from '../../shared/ui/fighters.js';
 import { pseudo, rememberPseudos } from './names.js';
 import { loadSetup, saveSetup } from './setup.js';
 
@@ -10,6 +10,7 @@ import { loadSetup, saveSetup } from './setup.js';
 const LOCAL_KEY = 'dartsKnownPlayers';
 const SERVER_KEY = 'dartsServerPlayers';
 const GAMES_KEY = 'dartsGamesPlayed'; // parties jouées par prénom, pour garder l'ordre hors-ligne
+const FIGHTERS_KEY = 'darts_fighters';
 const read = (key, empty = []) => { try { return JSON.parse(localStorage.getItem(key)) ?? empty; } catch { return empty; } };
 const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* bonus */ } };
 // Du plus ancien au plus récent : le rang d'un joueur, donc son perso, ne bouge pas.
@@ -22,6 +23,7 @@ export default function useSetup() {
   const [local, setLocal] = useState(() => read(LOCAL_KEY));
   const [server, setServer] = useState(() => read(SERVER_KEY));
   const [games, setGames] = useState(() => read(GAMES_KEY, {}));
+  const [fighters, setFighters] = useState(() => read(FIGHTERS_KEY, {}));
 
   const update = useCallback(patch => setSetup(s => saveSetup({ ...s, ...patch })), []);
 
@@ -33,6 +35,9 @@ export default function useSetup() {
       const played = Object.fromEntries(players.map(p => [p.name, p.games_total ?? 0]));
       setGames(played);
       write(GAMES_KEY, played);
+      const worn = Object.fromEntries(players.map(p => [p.name, p.fighter]));
+      setFighters(worn);
+      write(FIGHTERS_KEY, worn);
       write(SERVER_KEY, names);
       // Un joueur supprimé ou renommé quitte la table.
       const known = new Set([...names, ...read(LOCAL_KEY)]);
@@ -54,6 +59,7 @@ export default function useSetup() {
   return {
     setup, update, names, add,
     label: pseudo,
-    fighter: name => FIGHTERS[Math.max(0, known.indexOf(name)) % FIGHTERS.length],
+    // Son perso est choisi sur le site ; un invité, inconnu du serveur, en reçoit un d'office.
+    fighter: name => fighters[name] ?? FIGHTERS[Math.max(0, known.indexOf(name)) % FIGHTERS.length],
   };
 }

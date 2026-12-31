@@ -106,8 +106,9 @@ class ModeStatsRead(BaseModel):
     mode: str
     games: int
     wins: int
-    elo: int
-    rank: RankRead
+    # Pour un mois passé : la cote à la fin de ce mois, None si elle n'a pas été gardée.
+    elo: int | None = None
+    rank: RankRead | None = None
 
 
 class ProfileRead(BaseModel):
@@ -132,3 +133,7 @@ class ProfileRead(BaseModel):
     calendar: dict[str, int]
     weekday: int | None = None
     recent: list[RecentGame]
+    # Les mois joués (« 2026-12 »), le dernier d'abord ; `month` : celui que montrent les
+    # chiffres (victoires, temps, courbe, jeux, duels), None : depuis toujours.
+    months: list[str] = []
+    month: str | None = None

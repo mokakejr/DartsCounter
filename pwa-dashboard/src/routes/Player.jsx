@@ -1,13 +1,13 @@
 import { Suspense } from 'react';
 import { page } from '../lib/fresh.js';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import Fit from '../../../shared/ui/Fit.jsx';
 import { PapelPicado } from '../../../shared/ui/MuertosDecor.jsx';
 import { fetchProfile } from '../api/players.js';
 import { fetchAchievements } from '../api/stats.js';
 import LevelBrick from '../components/LevelBrick.jsx';
 import TrophyBrick from '../components/TrophyBrick.jsx';
-import { fmt, hours, pct, plural } from '../lib/format.js';
+import { fmt, hours, monthName, pct, plural } from '../lib/format.js';
 import { modeLabel } from '../lib/modes.js';
 import { useApi } from '../lib/useApi.js';
 import { useAuth } from '../lib/useAuth.jsx';
@@ -59,12 +59,25 @@ const Stat = ({ game, value, label, children }) => (
   <article className="stat" data-game={game}>{children}<div><strong><Fit>{value}</Fit></strong><span>{label}</span></div></article>
 );
 
+/** La période que montrent les chiffres : un mois, comme les saisons, ou tout. */
+function Months({ months, value, onPick }) {
+  if (months.length < 2) return null;
+  return (
+    <div className="modes months" role="group" aria-label="Période">
+      <button type="button" className={value ? '' : 'is-on'} aria-pressed={!value} onClick={() => onPick(null)}>Depuis toujours</button>
+      {months.map(m => <button key={m} type="button" className={value === m ? 'is-on' : ''} aria-pressed={value === m} onClick={() => onPick(m)}>{monthName(m)}</button>)}
+    </div>
+  );
+}
+
 function Stats({ data }) {
-  const { games, wins, games_total: total, seconds, win_streak: streak, best_win_streak: best } = data;
+  const { games, wins, games_total: total, seconds, win_streak: streak, best_win_streak: best, month } = data;
   return (
     <section className="stats">
-      <Stat game="cricket" value={`${pct(wins, games)} %`} label={`${plural(wins, 'victoire')} sur ${games} en tout`}><Dartboard part={games ? wins / games : 0} /></Stat>
-      <Stat game="killer" value={streak} label={`série en cours, record ${best}`}><Streak n={streak} /></Stat>
+      <Stat game="cricket" value={`${pct(wins, games)} %`} label={`${plural(wins, 'victoire')} sur ${games} ${month ? `en ${monthName(month, true)}` : 'en tout'}`}><Dartboard part={games ? wins / games : 0} /></Stat>
+      {month
+        ? <Stat game="killer" value={best} label="victoires d’affilée, sa meilleure série"><Streak n={best} /></Stat>
+        : <Stat game="killer" value={streak} label={`série en cours, record ${best}`}><Streak n={streak} /></Stat>}
       <Stat game="fiftyOne" value={total} label={total > 1 ? 'parties jouées' : 'partie jouée'}><Tally n={total} /></Stat>
       <Stat game="mexicain" value={hours(seconds)} label={total ? `de jeu, ${Math.round(seconds / 60 / total)} min la partie` : 'de jeu'}><PapelPicado className="stat__papel" /></Stat>
     </section>
@@ -79,8 +92,8 @@ function Modes({ modes }) {
       {modes.map((m, i) => (
         <div key={m.mode} className="board__row" style={rowColor(i)}>
           <b className="board__name"><Fit>{modeLabel(m.mode)}</Fit><small>{plural(m.wins, 'victoire')} sur {m.games}</small></b>
-          <strong className="board__elo">{fmt(m.elo)}</strong>
-          <span className="bymode__rank"><RankRing rank={m.rank} size={40} /><em>{rankName(m.rank)}</em></span>
+          <strong className="board__elo">{m.elo !== null && fmt(m.elo)}</strong>
+          <span className="bymode__rank">{m.rank && <><RankRing rank={m.rank} size={40} /><em>{rankName(m.rank)}</em></>}</span>
           <span className="board__wide board__num">{pct(m.wins, m.games)} %</span>
         </div>
       ))}
@@ -111,8 +124,10 @@ export default function Player() {
   const { activeLeague, leagues } = useLeague();
   const { of, seat } = usePlayers();
   const wide = useWide();
+  const [query, setQuery] = useSearchParams();
+  const asked = query.get('mois');
   const league = activeLeague ?? (leagues.length === 1 ? leagues[0] : null);
-  const { data, error, fresh, reload } = useApi(`${name}:${league?.id ?? ''}`, () => fetchProfile(name, league?.id));
+  const { data, error, fresh, reload } = useApi(`${name}:${league?.id ?? ''}:${asked ?? ''}`, () => fetchProfile(name, league?.id, asked));
   const { data: trophies } = useApi(name, () => fetchAchievements({ player: name, season: 'all' }));
 
   if (!data || (!fresh && data.player.name !== name)) {
@@ -120,7 +135,7 @@ export default function Player() {
       ? <main className="page"><Note onRetry={error.status === 404 ? undefined : reload}>{error.status === 404 ? `Personne ne s’appelle ${name}.` : 'Impossible de charger ce joueur.'}</Note></main>
       : <main className="page page--wait" aria-busy="true"><span className="spinner" /></main>;
   }
-  const { curve, duels, calendar, recent, weekday } = data;
+  const { curve, duels, calendar, recent, weekday, month, months } = data;
   const mine = me?.name === name;
   const won = trophies?.filter(t => t.unlocked) ?? [];
   const best = [...won].sort((a, b) => RARITY.indexOf(a.rarity?.key ?? a.rarity) - RARITY.indexOf(b.rarity?.key ?? b.rarity)).slice(0, 4);
@@ -128,10 +143,13 @@ export default function Player() {
   return (
     <main className="page player" style={seat(name)}>
       <Hero data={data} mine={mine} />
-      {curve.length > 2 && (
+      <Months months={months} value={month} onPick={m => setQuery(m ? { mois: m } : {}, { replace: true, preventScrollReset: true })} />
+      {(curve.length > 2 || month) && (
         <section className="wave-brick">
-          <header><h2>{mine ? 'Mon Elo' : 'Son Elo'}</h2><span>Record <b>{fmt(data.record)}</b></span></header>
-          <Wave name={name} points={curve} tiers={data.tiers} width={wide ? 740 : 358} height={wide ? 366 : 210} head={wide ? 56 : 44} />
+          <header><h2>{mine ? 'Mon Elo' : 'Son Elo'}</h2>{curve.length > 2 && <span>Record <b>{fmt(data.record)}</b></span>}</header>
+          {curve.length > 2
+            ? <Wave name={name} points={curve} tiers={data.tiers} width={wide ? 740 : 358} height={wide ? 366 : 210} head={wide ? 56 : 44} />
+            : <p>Pas assez de parties en {monthName(month, true)} pour une courbe.</p>}
         </section>
       )}
       <Stats data={data} />

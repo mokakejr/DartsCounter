@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import Fit from '../../../shared/ui/Fit.jsx';
 import { fetchPalmares } from '../api/leagues.js';
-import { fmt, plural } from '../lib/format.js';
+import { fmt, pct, plural } from '../lib/format.js';
 import { useApi } from '../lib/useApi.js';
 import { useAuth } from '../lib/useAuth.jsx';
 import { useLeague } from '../lib/useLeague.jsx';
@@ -21,11 +21,13 @@ function Season({ season }) {
   const { of, seat } = usePlayers();
   const [all, setAll] = useState(false);
   const { season_name: name, start_date: from, end_date: to, champion, standings } = season;
+  const month = to?.slice(0, 7); // sa page s'ouvre sur ce mois-là
+  const page = name => `${playerPath(name)}${month ? `?mois=${month}` : ''}`;
   const rows = all || standings.length === SHORT + 1 ? standings : standings.slice(0, SHORT);
   return (
     <section className="season">
       {champion && (
-        <Link to={playerPath(champion.name)} className="season__champion" style={seat(champion.name)}>
+        <Link to={page(champion.name)} className="season__champion" style={seat(champion.name)}>
           <img alt="" src={fighterImage(of(champion.name).fighter)} /><div><span>Champion</span><b><Fit>{of(champion.name).label}</Fit></b></div>
         </Link>
       )}
@@ -35,9 +37,10 @@ function Season({ season }) {
         {rows.map((r, i) => {
           const rank = r.rank && parseRank(r.rank);
           return (
-            <Link key={r.player.id} to={playerPath(r.player.name)} className="board__row" style={rowColor(i)}>
+            <Link key={r.player.id} to={page(r.player.name)} className="board__row" style={rowColor(i)}>
               <span className="board__place">{r.position}</span><Head name={r.player.name} size={48} />
-              <b className="board__name"><Fit>{of(r.player.name).label}</Fit><small>{rank && <><RankRing rank={rank} />{rankName(rank)}</>}<span className="season__wins">{plural(r.wins, 'victoire')} sur {r.games}</span></small></b>
+              <b className="board__name"><Fit>{of(r.player.name).label}</Fit><small>{rank && <><RankRing rank={rank} /><span className="season__wide">{rankName(rank)}</span></>}<span className="season__phone">{pct(r.wins, r.games)} % gagnées</span><span className="season__wide season__wins">{plural(r.wins, 'victoire')} sur {r.games}</span></small></b>
+              <span className="season__wide season__pct"><b>{pct(r.wins, r.games)} %</b><small>de victoires</small></span>
               <strong className="board__elo">{fmt(r.rating)}</strong>
             </Link>
           );

@@ -435,7 +435,11 @@ def year(data, who: Who, foe: Who | None = None) -> str:
     c += text(data.year, 200, 204, 212, anchor="middle", fit=384)
     c += fighter(who, 6, 62, 388)
     c.fade(0, 0, 400, 660, who.ground, 0.44, 0.64)
-    c += text(who.name, 18, 400, 72, fit=364)
+    style = data.style.title if data.style else ""
+    beside = min(150, width_of(style.upper(), 24)) + 14 if style else 0
+    c += text(who.name, 18, 400, 72, fit=364 - beside)
+    if style:
+        c += text("Son style", 382, 372, 14, kind="inter", anchor="end") + text(style, 382, 400, 24, anchor="end", fit=150)
 
     facts = [(number(data.games), "parties" if data.games > 1 else "partie"), (number(data.wins), "victoires" if data.wins > 1 else "victoire")]
     if data.streak and data.streak.wins > 1:

@@ -1,0 +1,100 @@
+/* Le tableau d'un tournoi. --row : la hauteur d'un joueur ; --gap : entre deux tours. */
+.side { --ground: color-mix(in srgb, var(--seat) 30%, var(--bg)); position: relative; overflow: hidden; isolation: isolate; border-radius: 16px; background: radial-gradient(120% 130% at 100% 0%, color-mix(in srgb, var(--seat) 86%, var(--bg)), transparent 78%), var(--ground); }
+.side > img { position: absolute; z-index: -1; max-width: none; }
+.side > strong { font-variant-numeric: tabular-nums; }
+.side--out { filter: grayscale(1) brightness(0.52); }
+.side--open { display: flex; align-items: center; justify-content: center; padding: 0 10px; border: 2px dashed color-mix(in srgb, var(--text) 26%, var(--bg)); background: color-mix(in srgb, var(--text) 3%, var(--bg)); color: var(--muted-2); font-size: 15px; line-height: 1.25; text-align: center; }
+.match { position: relative; }
+.match header { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 500; line-height: 1.25; color: var(--muted-2); }
+.match header i, .cupduel header i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--neon); animation: on-air 1.4s ease-in-out infinite alternate; }
+@keyframes on-air { to { opacity: 0.35; } }
+.match--live header { font-weight: 600; color: color-mix(in srgb, var(--neon) 66%, var(--text)); }
+.match--live .match__sides { margin: 6px 0; box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--neon); border-radius: 16px; }
+.match__go { border-radius: 16px; }
+.match--live .match__go { background: var(--neon); color: var(--bg); }
+
+.match--final { padding: 0 20px 20px; border-radius: 28px; background: radial-gradient(90% 60% at 50% 18%, color-mix(in srgb, var(--mx-orange) 62%, var(--mx-paper)), var(--mx-orange) 72%); }
+.match__crown { display: block; margin: 0 auto; }
+.match--final header { justify-content: center; color: var(--bg); font: 400 40px/1.1 var(--font-display); text-transform: uppercase; }
+.match--final .side--open { border: 0; background: color-mix(in srgb, var(--bg) 88%, transparent); color: var(--text); }
+.match--final .match__go { background: var(--bg); color: var(--text); }
+.match--final.match--live .match__sides { box-shadow: 0 0 0 5px var(--mx-orange), 0 0 0 8px var(--bg); }
+
+/* Téléphone : deux cartes côte à côte */
+.draw--tall { display: grid; gap: 22px; width: 100%; max-width: 860px; margin: 0 auto; }
+.draw__row { display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--rows), auto); grid-auto-columns: minmax(0, 1fr); gap: 20px 14px; }
+.draw--tall .match__go { padding: 0 4px; }
+.draw--tall .match__box { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; }
+.draw--tall .match__sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+.draw--tall .side { height: 112px; }
+.draw--tall .side > img { top: -4px; left: 50%; width: 132px; translate: -50% 0; }
+.draw--tall .side:not(.side--open)::after { content: ''; position: absolute; z-index: -1; inset: 46% 0 0; background: linear-gradient(to top, var(--ground) 30%, transparent); }
+.draw--tall .side > b { position: absolute; inset: auto 6px 7px; font-size: 20px; line-height: 1.1; text-align: center; }
+.draw--tall .side > strong { position: absolute; top: 5px; right: 7px; padding: 2px 7px; border-radius: 9px; background: color-mix(in srgb, var(--bg) 78%, transparent); font-size: 20px; line-height: 1.15; }
+.draw--tall .match--final { justify-self: center; width: min(100%, 330px); }
+.draw--tall .match--final .match__crown { width: 118px; margin-block: -2px -12px; }
+.draw--tall .match--final .side { height: 138px; }
+.draw--tall .match--final .side > img { width: 164px; }
+.draw--tall .match--final .side > b { font-size: 26px; }
+
+/* Le match en direct, en grand */
+.cupduel { display: grid; gap: 10px; }
+.cupduel header { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 600; color: color-mix(in srgb, var(--neon) 66%, var(--text)); }
+.cupduel > div { display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; border-radius: 24px; }
+.cupduel span:not(.fit) { position: relative; overflow: hidden; isolation: isolate; height: 226px; padding: 14px 16px; background: radial-gradient(110% 110% at 0% 0%, color-mix(in srgb, var(--seat) 94%, var(--bg)), color-mix(in srgb, var(--seat) 32%, var(--bg)) 82%); }
+.cupduel span:not(.fit) + span { text-align: right; background: radial-gradient(110% 110% at 100% 0%, color-mix(in srgb, var(--seat) 94%, var(--bg)), color-mix(in srgb, var(--seat) 32%, var(--bg)) 82%); }
+.cupduel img { position: absolute; z-index: -1; right: 0; bottom: -4px; width: 178px; max-width: none; }
+.cupduel span:not(.fit) + span img { right: auto; left: 0; transform: scaleX(-1); }
+.cupduel strong { display: block; font-size: 64px; line-height: 1; }
+.cupduel span:not(.fit) > b { position: absolute; inset: auto 16px 12px; font-size: 36px; line-height: 1.1; }
+.cupduel .go { background: var(--neon); color: var(--bg); font-style: normal; }
+
+@media (min-width: 1240px) {
+  .draw:not(.draw--tall) { --row: 84px; --gap: 34px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--gap); min-height: 560px; }
+  .draw--1:not(.draw--tall) { grid-template-columns: 1fr minmax(0, 360px) 1fr; }
+  .draw--2:not(.draw--tall) { grid-template-columns: 1.16fr 1fr minmax(0, 290px) 1fr 1.16fr; }
+  .draw--3:not(.draw--tall) { --row: 58px; --gap: 22px; grid-template-columns: 1fr 1fr 1fr minmax(0, 210px) 1fr 1fr 1fr; }
+  .draw:not(.draw--tall) .draw__round { display: grid; grid-auto-rows: 1fr; }
+  .draw:not(.draw--tall) :is(.draw__round, .draw__final) .match:not(.match--final) { display: grid; align-items: center; min-height: calc(var(--row) * 2 + 128px); }
+  .match__box { position: relative; }
+  .draw:not(.draw--tall) .match__sides { display: grid; gap: 4px; }
+  .draw:not(.draw--tall) .match:not(.match--final) header { position: absolute; inset: auto 0 calc(100% + 12px) 2px; min-height: 22px; }
+  .draw:not(.draw--tall) .match:not(.match--final) .match__go { position: absolute; right: 0; bottom: calc(100% + 6px); padding: 0 18px; }
+  .draw--3:not(.draw--tall) .match:not(.match--final) .match__go { padding: 0 12px; font-size: 17px; }
+  .draw:not(.draw--tall) .match__sides { margin: 0; }
+  .draw:not(.draw--tall) .match--live:not(.match--final) .match__go { inset: calc(100% + 16px) 0 auto; }
+  .draw:not(.draw--tall) .side { display: flex; align-items: center; gap: 10px; height: var(--row); padding: 0 calc(var(--row) * 0.19) 0 calc(var(--row) * 1.1); }
+  .draw:not(.draw--tall) .side--open { padding: 0 14px; }
+  .draw:not(.draw--tall) .side > img { top: -4%; left: calc(var(--row) * -0.26); width: calc(var(--row) * 1.5); }
+  .draw:not(.draw--tall) .side > b { flex: 1; min-width: 0; font-size: calc(var(--row) * 0.36); line-height: 1.15; }
+  .draw:not(.draw--tall) .side > strong { font-size: calc(var(--row) * 0.42); line-height: 1; }
+
+  /* Le chemin du vainqueur, à sa couleur */
+  .draw__round .match::before, .draw__round .match::after { --half: calc(var(--row) / 2 + 2px); content: ''; position: absolute; z-index: -1; box-sizing: border-box; width: calc(var(--gap) / 2 + 2px); border: 0 solid color-mix(in srgb, var(--text) 18%, var(--bg)); }
+  .draw__round .match--done::before, .draw__round .match--done::after { border-color: var(--seat); }
+  .draw__round--left .match::before { left: 100%; }
+  .draw__round--left .match::after { left: calc(100% + var(--gap) / 2); }
+  .draw__round--right .match::before { right: 100%; }
+  .draw__round--right .match::after { right: calc(100% + var(--gap) / 2); }
+  .draw__round .match:nth-child(odd)::before { top: calc(50% - 2px); height: calc(50% - var(--half) + 4px); border-top-width: 4px; }
+  .draw__round .match:nth-child(even)::before { bottom: calc(50% - 2px); height: calc(50% - var(--half) + 4px); border-bottom-width: 4px; }
+  .draw__round--left .match::before { border-right-width: 4px; }
+  .draw__round--right .match::before { border-left-width: 4px; }
+  .draw__round--left .match:nth-child(odd)::before { border-top-right-radius: 10px; }
+  .draw__round--left .match:nth-child(even)::before { border-bottom-right-radius: 10px; }
+  .draw__round--right .match:nth-child(odd)::before { border-top-left-radius: 10px; }
+  .draw__round--right .match:nth-child(even)::before { border-bottom-left-radius: 10px; }
+  .draw__round .match:nth-child(odd)::after { top: calc(100% - var(--half) - 2px); border-top-width: 4px; }
+  .draw__round .match:nth-child(even)::after { bottom: calc(100% - var(--half) - 2px); border-bottom-width: 4px; }
+  .draw:not(.draw--tall) .draw__round--last .match::before { top: calc(50% - 2px); width: var(--gap); height: 0; border-width: 4px 0 0; border-radius: 0; }
+  .draw:not(.draw--tall) .draw__round--last .match::after { display: none; }
+
+  .draw__final { display: grid; align-items: center; }
+  .match--final .match__crown { width: 88%; margin-block: 2px -6%; }
+  .match--final header { font-size: clamp(48px, 5.4vw, 78px); }
+  .draw--3 .match--final { padding: 0 12px 14px; }
+  .draw--3 .match--final header { font-size: 54px; }
+  .match--final .match__box { display: grid; gap: 14px; }
+
+  .cupduel > div { border-radius: 28px; }
+}

@@ -20,7 +20,7 @@ const Icon = ({ name }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={
 const Play = ({ className }) => <a className={className} href={COUNTER_URL}>Jouer</a>;
 
 /** Le haut : ma ligue (elle ouvre le menu), les pages, moi et mon Elo. */
-export function Top({ elo, news }) {
+export function Top({ elo, news, cup }) {
   const auth = useAuth();
   const { leagues, activeLeague } = useLeague();
   const { seat } = usePlayers();
@@ -37,6 +37,7 @@ export function Top({ elo, news }) {
       <nav className="top__nav" aria-label="Pages">
         <NavLink to="/" end>Ligue</NavLink><NavLink to="/profils">Joueurs</NavLink><NavLink to="/trophees">Trophées</NavLink>
         <NavLink to="/tournois"><span className={news ? 'tabs__dot' : undefined}>Challenges</span></NavLink>
+        <NavLink to="/tournoi"><span className={cup ? 'tabs__dot' : undefined}>Tournoi</span></NavLink>
       </nav>
       <Play className="go go--small" />
       {me

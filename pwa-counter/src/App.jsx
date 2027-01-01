@@ -15,11 +15,14 @@ import WatchGame from './screens/WatchGame.jsx';
 import RemoteLobby from './screens/RemoteLobby.jsx';
 import ChallengeGame from './screens/ChallengeGame.jsx';
 import TournamentAttempt from './screens/TournamentAttempt.jsx';
+import BracketMatch from './screens/BracketMatch.jsx';
+import BracketEnd from './components/BracketEnd.jsx';
 import { useLatestVersion } from './version.js';
 
 export default function App() {
   useLatestVersion(useLocation().pathname);
   return (
+    <>
     <Routes>
       <Route path="/" element={<PlayHome />} />
       <Route path="/setup" element={<PlaySetup />} />
@@ -40,7 +43,10 @@ export default function App() {
       <Route path="/lobby/:matchId" element={<RemoteLobby />} />
       <Route path="/challenge" element={<ChallengeGame />} />
       <Route path="/essai/:tournamentId" element={<TournamentAttempt />} />
+      <Route path="/match/:bracketId/:number" element={<BracketMatch />} />
       <Route path="*" element={<PlayHome />} />
     </Routes>
+    <BracketEnd />
+    </>
   );
 }

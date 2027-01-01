@@ -1,7 +1,9 @@
 import { useSyncExternalStore } from 'react';
 
-const query = matchMedia('(min-width: 1024px)');
-const subscribe = fn => { query.addEventListener('change', fn); return () => query.removeEventListener('change', fn); };
+export const useMedia = media => {
+  const query = matchMedia(media);
+  return useSyncExternalStore(fn => { query.addEventListener('change', fn); return () => query.removeEventListener('change', fn); }, () => query.matches);
+};
 
 /** Vrai sur grand écran : même seuil que les feuilles de style. */
-export const useWide = () => useSyncExternalStore(subscribe, () => query.matches);
+export const useWide = () => useMedia('(min-width: 1024px)');

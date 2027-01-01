@@ -2,12 +2,15 @@ import { Link } from 'react-router-dom';
 import ChallengeArt from '../../../shared/ui/ChallengeArt.jsx';
 import Fit from '../../../shared/ui/Fit.jsx';
 import ModeArt from '../../../shared/ui/ModeArt.jsx';
+import { matchName } from '../../../shared/ui/brackets.js';
 import { challengeOf } from '../../../shared/ui/challenges.js';
 import dart from '../assets/dart.webp';
 import { plural } from '../lib/format.js';
 import { artOf, modeLabel } from '../lib/modes.js';
 import { useAuth } from '../lib/useAuth.jsx';
 import { useChallenges } from '../lib/useChallenges.js';
+import { useCups } from '../lib/useCups.js';
+import { trophyImageLarge } from '../lib/trophyArt.js';
 import { useCountdown } from '../lib/useCountdown.js';
 import { useLeague } from '../lib/useLeague.jsx';
 import { useLive } from '../lib/useLive.js';
@@ -50,16 +53,34 @@ function Challenge({ challenge, me }) {
   );
 }
 
+/** Le tournoi en cours : ce qu'il y a à faire, d'abord pour moi. */
+function Cup({ cup, me }) {
+  const { of } = usePlayers();
+  const ready = cup.matches.filter(m => m.game_id);
+  const mine = ready.find(m => m.players.includes(me));
+  const live = ready.find(m => m.live);
+  const text = mine ? `À toi : ${matchName(cup, mine).toLowerCase()} contre ${of(mine.players.find(p => p !== me)).label}`
+    : live ? `${matchName(cup, live)} en direct` : ready.length ? `${plural(ready.length, 'match')} à jouer` : 'Le tableau';
+  return (
+    <Link className="tile-top tile-top--cup" to={`/tournoi/${cup.id}`}>
+      <div><b><Fit>{cup.title}</Fit></b><span>{text}</span></div>
+      <img alt="" src={trophyImageLarge('dominator')} />
+    </Link>
+  );
+}
+
 /** Ce qui se passe maintenant, en haut de la page Ligue. Rien ne se passe : rien ne s'affiche. */
 export default function TopBricks() {
   const { player } = useAuth();
   const { scope, ours } = useLeague();
   const matches = useLive().filter(m => ours(m.players));
   const { rows } = useChallenges(scope);
+  const cups = useCups(scope, 10_000).cups?.filter(c => !c.champion) ?? [];
   const open = rows?.filter(t => t.phase !== 'past').sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at)) ?? [];
-  if (!matches.length && !open.length) return null;
+  if (!matches.length && !open.length && !cups.length) return null;
   return (
     <section className="now">
+      {cups.map(c => <Cup key={c.id} cup={c} me={player?.name} />)}
       {matches.map(m => <Live key={m.id} match={m} />)}
       {open.map(t => <Challenge key={t.id} challenge={t} me={player?.name} />)}
     </section>

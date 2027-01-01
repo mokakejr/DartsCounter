@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.db import get_db
 from app.models.game import is_solo
 from app.schemas.game import CrowdReport, GameCreate, GameRead
+from app.services import brackets
 from app.services import games as games_service
 from app.services import live
 from app.services.notifications import dispatch_game_finished
@@ -20,6 +21,7 @@ async def create_game(
     session: AsyncSession = Depends(get_db),
 ) -> GameRead:
     game, created = await games_service.create_game(session, payload)
+    await brackets.record(session, game.id)  # même déjà connue : un renvoi rattrape une coupure
     if created and not is_solo(game.mode, game.players):
         # Own DB session, not the request's — by the time background tasks
         # run the request's session (Depends(get_db)) has already closed.

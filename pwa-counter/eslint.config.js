@@ -7,7 +7,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 const BROWSER = [
   'window', 'self', 'document', 'navigator', 'localStorage', 'indexedDB', 'caches', 'fetch',
   'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'getComputedStyle',
-  'AbortSignal', 'MessageChannel', 'WebSocket', 'URL', 'URLSearchParams', 'ResizeObserver', 'Image', 'Audio', 'SpeechSynthesisUtterance',
+  'AbortSignal', 'CustomEvent', 'MessageChannel', 'WebSocket', 'URL', 'URLSearchParams', 'ResizeObserver', 'Image', 'Audio', 'SpeechSynthesisUtterance',
 ];
 
 export default [

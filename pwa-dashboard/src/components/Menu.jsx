@@ -50,6 +50,7 @@ export default function Menu({ onClose }) {
       {player && <Call token={token} />}
       <nav className="menu__links">
         <Link to="/ligues">Ma ligue</Link>
+        <Link to="/tournoi">Tournoi</Link>
         <Link to="/tournois">Challenges</Link>
         <Link to="/parties">Parties</Link>
         <Link to="/palmares">Saisons</Link>

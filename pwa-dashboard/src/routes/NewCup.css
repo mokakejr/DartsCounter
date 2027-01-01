@@ -1,0 +1,38 @@
+.newcup { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+.newcup h1 { margin-top: 6px; font-size: 44px; line-height: 1.1; }
+.newcup__who, .newcup__side { display: grid; gap: 24px; align-content: start; }
+.newcup__choice { display: grid; gap: 10px; min-width: 0; }
+.newcup__choice header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.newcup__choice h2 { font-size: 22px; }
+.newcup__choice header span { font-weight: 600; color: var(--muted-2); }
+.newcup__hint { font-size: 16px; line-height: 1.4; color: var(--u-soft, var(--muted-2)); }
+.newcup__hint a { text-decoration: underline; text-underline-offset: 4px; }
+.newcup__players { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.newcup__players button { position: relative; overflow: hidden; isolation: isolate; height: 118px; padding: 0; border: 0; border-radius: 18px; background: var(--surface-2); color: var(--muted-2); cursor: pointer; }
+.newcup__players img { position: absolute; z-index: -2; top: 2px; left: 50%; width: 128px; max-width: none; translate: -50% 0; filter: grayscale(1) brightness(0.55); }
+.newcup__players button::before { --from: var(--surface-2); content: ''; position: absolute; z-index: -1; inset: 46% 0 0; background: linear-gradient(to top, var(--from) 38%, transparent); }
+.newcup__players b { position: absolute; inset: auto 6px 8px; font-size: 20px; line-height: 1.1; text-align: center; }
+.newcup__players [aria-pressed="true"] { background: radial-gradient(120% 120% at 100% 0%, color-mix(in srgb, var(--seat) 88%, var(--bg)), transparent 78%), color-mix(in srgb, var(--seat) 32%, var(--bg)); color: var(--text); }
+.newcup__players [aria-pressed="true"]::before { --from: color-mix(in srgb, var(--seat) 32%, var(--bg)); }
+.newcup__players [aria-pressed="true"] img { filter: none; }
+.newcup__players .cmark { --mark: 28px; --mark-on: var(--text); --mark-check: var(--bg); position: absolute; top: 6px; right: 6px; margin: 0; }
+.newcup__side { position: relative; overflow: hidden; isolation: isolate; margin: 0 -16px; padding: 22px 16px; border-radius: 28px; background: radial-gradient(110% 60% at 100% 0%, var(--u-glow), transparent 72%), var(--u-ground); color: var(--u-text); }
+.newcup__side > .art { display: none; }
+.newcup__side .picks button { min-height: 52px; background: color-mix(in srgb, var(--u-text) 12%, transparent); color: inherit; }
+.newcup__side .picks [aria-checked="true"] { background: var(--u-accent); color: var(--u-ink); }
+.newcup .picks:not(.picks--row) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.newcup__games .picks:first-of-type.picks:first-of-type { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.newcup .picks button { display: grid; place-items: center; padding: 0 8px; text-align: center; line-height: 1.15; }
+.newcup__side input { width: 100%; min-height: 52px; padding: 0 16px; border: 0; border-radius: 16px; background: color-mix(in srgb, var(--u-text) 12%, transparent); color: inherit; font: 500 18px var(--font-body); }
+.newcup__side input:focus-visible { outline: 3px solid var(--u-accent); }
+.newcup__side .go { min-height: 72px; background: var(--u-accent); color: var(--u-ink); }
+@media (min-width: 1024px) {
+  .newcup { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px 32px; align-items: start; }
+  .newcup h1 { grid-column: 1 / -1; font-size: 64px; }
+  .newcup__players { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 12px; }
+  .newcup__players button { height: 170px; }
+  .newcup__players img { width: 186px; }
+  .newcup__players b { font-size: 26px; }
+  .newcup__side { margin: 0; padding: 28px; }
+  .newcup__choice h2 { font-size: 26px; }
+}

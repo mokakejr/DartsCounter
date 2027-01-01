@@ -3,6 +3,7 @@ from fastapi import APIRouter
 from app.routers import (
     admin,
     auth,
+    brackets,
     elo,
     fighters,
     games,
@@ -18,6 +19,7 @@ from app.routers import (
 api_router = APIRouter()
 api_router.include_router(admin.router)
 api_router.include_router(auth.router)
+api_router.include_router(brackets.router)
 api_router.include_router(elo.router)
 api_router.include_router(fighters.router)
 api_router.include_router(games.router)

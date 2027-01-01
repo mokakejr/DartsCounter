@@ -14,6 +14,7 @@ import League from './routes/League.jsx';
 
 // Les autres pages se chargent quand on y va.
 const Player = page(() => import('./routes/Player.jsx'));
+const Year = page(() => import('./routes/Year.jsx'));
 const Players = page(() => import('./routes/Players.jsx'));
 const Trophies = page(() => import('./routes/Trophies.jsx'));
 const Games = page(() => import('./routes/Games.jsx'));
@@ -66,6 +67,7 @@ function Pages() {
           <Route path="/" element={home} />
           <Route path="/profils" element={<Players />} />
           <Route path="/joueur/:name" element={<Player />} />
+          <Route path="/annee/:year/:name" element={<Year />} />
           <Route path="/trophees" element={<Trophies />} />
           <Route path="/parties" element={<Games />} />
           <Route path="/ligues" element={<Leagues />} />

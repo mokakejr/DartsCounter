@@ -1,0 +1,177 @@
+import { useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import Fit from '../../../shared/ui/Fit.jsx';
+import ModeArt from '../../../shared/ui/ModeArt.jsx';
+import { parseFighter } from '../../../shared/ui/fighters.js';
+import { fetchYear, fetchYearCard } from '../api/players.js';
+import { fmt, monthName, pct, plural } from '../lib/format.js';
+import { artOf, modeLabel } from '../lib/modes.js';
+import { useApi } from '../lib/useApi.js';
+import { useAuth } from '../lib/useAuth.jsx';
+import { playerPath, usePlayers } from '../lib/usePlayers.jsx';
+import { useWide } from '../lib/useWide.js';
+import Dartboard from '../ui/Dartboard.jsx';
+import { Flames } from '../ui/Flames.jsx';
+import { RankRing, rankName } from '../ui/Rank.jsx';
+import { Note } from '../ui/bricks.jsx';
+import { path } from '../ui/curve.js';
+import { fighterImage } from '../ui/fighters.js';
+import './Year.css';
+
+const dayName = date => new Date(`${date}T12:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }).replace(/^1 /, '1er ');
+const time = seconds => (seconds < 5400 ? plural(Math.max(1, Math.round(seconds / 60)), 'minute') : plural(Math.round(seconds / 3600), 'heure'));
+/** « Du 3 au 7 novembre », « Du 28 juin au 2 juillet », « Le 3 juin ». */
+function span(start, end) {
+  if (start === end) return `Le ${dayName(start)}`;
+  const from = dayName(start), to = dayName(end);
+  return `Du ${start.slice(0, 7) === end.slice(0, 7) ? from.split(' ')[0] : from} au ${to}`;
+}
+
+/** Une partie, un bâton de craie ; le cinquième barre le paquet. Toute l'année tient dans le carré. */
+function Chalk({ n }) {
+  const packs = Math.ceil(n / 5), cols = Math.max(3, Math.ceil(Math.sqrt(packs * 1.16)));
+  return (
+    <svg className="chalk" viewBox={`0 0 ${cols * 55} ${cols * 55}`} aria-hidden="true">
+      {Array.from({ length: packs }, (_, k) => {
+        const here = Math.min(5, n - k * 5);
+        return (
+          <g key={k} transform={`translate(${8 + (k % cols) * 55} ${8 + Math.floor(k / cols) * 64}) rotate(${((k * 7) % 5) - 2} 18 22)`}>
+            {[0, 1, 2, 3].slice(0, here).map(i => <path key={i} d={`M${i * 10 + ((k + i) % 2)} ${(i * k) % 3}V${44 - ((i + k) % 4)}`} />)}
+            {here === 5 && <path d={`M-6 ${35 - (k % 4)}L37 ${9 + (k % 4)}`} />}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+function Climb({ points }) {
+  const lo = Math.min(...points), hi = Math.max(...points), top = points.indexOf(hi);
+  const at = points.map((v, i) => [(i / (points.length - 1)) * 360, 262 - ((v - lo) / (hi - lo || 1)) * 220]);
+  const line = path(at);
+  return (
+    <svg className="climb" viewBox="0 0 360 300" aria-hidden="true">
+      <linearGradient id="climb" x1="0" x2="0" y1="0" y2="1"><stop offset="0.2" /><stop offset="1" /></linearGradient>
+      <path fill="url(#climb)" d={`${line}V300H0Z`} /><path className="climb__line" d={line} /><circle cx={at[top][0]} cy={at[top][1]} r="11" />
+    </svg>
+  );
+}
+
+const Txt = ({ up, big, sub, children }) => <div className="story__txt"><p>{up}</p><strong><Fit>{big}</Fit></strong>{children}<span>{sub}</span></div>;
+
+/** Les cartes de l'année. Celles qui n'ont rien à raconter ne sont pas là. */
+function chapters(y, mine, { of, seat }) {
+  const { label, fighter } = of(y.player);
+  const { id, look } = parseFighter(fighter);
+  const my = (yours, theirs) => (mine ? yours : theirs);
+  const { favourite: game, nemesis: foe, streak, peak } = y;
+  const solo = game && modeLabel(game.mode);
+  return [
+    { key: 'cover', style: seat(y.player), body: <><em>{y.year}</em><img alt="" src={fighterImage(fighter)} /><Txt up={my('Ton année', 'L’année de')} big={label} sub="Ça s’est passé comme ça." /></> },
+    {
+      key: 'chalk', game: 'fiftyOne',
+      body: <><Chalk n={y.games} /><Txt up={my('Tu as joué', 'A joué')} big={plural(y.games, 'partie')}
+        sub={`${time(y.seconds)} debout devant la cible.${y.busiest.games > 1 ? ` ${my('Ton', 'Son')} plus gros jour : ${plural(y.busiest.games, 'partie')}, le ${dayName(y.busiest.date)}.` : ''}`} /></>,
+    },
+    y.wins > 0 && {
+      key: 'wins', game: 'cricket',
+      body: <><Dartboard part={y.wins / y.counted} /><Txt up={my('Tu as gagné', 'A gagné')} big={`${y.wins} fois`}
+        sub={`${pct(y.wins, y.counted)} % de ${my('tes', 'ses')} parties classées. ${my('Ton', 'Son')} meilleur mois : ${monthName(y.best_month, true)}.`} /></>,
+    },
+    game && {
+      key: 'game', game: artOf(game.mode),
+      body: <><ModeArt game={artOf(game.mode)} /><Txt up={my('Ton jeu', 'Son jeu')} big={solo} sub={`${plural(game.games, 'partie')}${game.wins ? `, dont ${game.wins} gagnée${game.wins > 1 ? 's' : ''}` : ''}.`} /></>,
+    },
+    foe && {
+      key: 'foe', style: seat(foe.name),
+      body: <><img alt="" src={fighterImage(of(foe.name).fighter)} /><Txt up={my('Ta bête noire', 'Sa bête noire')} big={of(foe.name).label}
+        sub={`${my('T’a battu', 'L’a battu')} ${foe.losses} fois. ${foe.revenge ? my(`Tu t’es vengé ${foe.revenge} fois.`, `Vengeance : ${foe.revenge} fois.`) : my('Tu attends toujours ta revanche.', 'La revanche se fait attendre.')}`} /></>,
+    },
+    streak?.wins > 1 && {
+      key: 'fire', style: seat(y.player),
+      body: <><Flames streak={Math.max(3, streak.wins)} /><img alt="" src={fighterImage(`${id}.${look}3`)} /><Txt up={my('Ta plus belle série', 'Sa plus belle série')} big={`${streak.wins} d’affilée`}
+        sub={`${span(streak.start, streak.end)}. ${streak.ended_by ? `${of(streak.ended_by).label} y a mis fin.` : 'Personne ne l’a arrêtée avant la fin de l’année.'}`} /></>,
+    },
+    peak && y.curve.length > 2 && {
+      key: 'peak', game: 'x501',
+      body: <><Climb points={y.curve} /><Txt up={my('Ton sommet', 'Son sommet')} big={fmt(peak.elo)}
+        sub={`Le ${dayName(peak.date)}. ${peak.last === peak.elo ? my('Tu finis l’année tout en haut.', 'L’année se finit tout en haut.') : `${my('Tu finis l’année', 'L’année se finit')} à ${fmt(peak.last)}.`}`}>
+        <h3><RankRing rank={peak.rank} size={38} />{rankName(peak.rank)}</h3></Txt></>,
+    },
+    { key: 'card' },
+  ].filter(Boolean);
+}
+
+/** L'année en une image, celle qui part quand on partage. */
+function ShareCard({ name, year, label }) {
+  const [card, setCard] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [turn, setTurn] = useState(0);
+  useEffect(() => {
+    let url, alive = true;
+    setFailed(false);
+    fetchYearCard(name, year)
+      .then(blob => { if (alive) { url = URL.createObjectURL(blob); setCard({ url, file: new File([blob], `${label}-${year}.jpg`, { type: 'image/jpeg' }) }); } })
+      .catch(() => alive && setFailed(true));
+    return () => { alive = false; if (url) URL.revokeObjectURL(url); };
+  }, [name, year, label, turn]);
+  const files = card && { files: [card.file] };
+  const shares = card && navigator.canShare?.(files);
+  return (
+    <div className="story__card">
+      {card ? <img alt={`L’année ${year} de ${label}, en une image`} src={card.url} /> : !failed && <span className="spinner" />}
+      {failed && <button type="button" className="go" onClick={() => setTurn(t => t + 1)}>Réessayer</button>}
+      {card && (shares
+        ? <button type="button" className="go" onClick={() => navigator.share(files).catch(() => {})}>Partager</button>
+        : <a className="go" href={card.url} download={card.file.name}>Enregistrer l’image</a>)}
+    </div>
+  );
+}
+
+const Close = ({ onClose }) => (
+  <button type="button" className="story__close" onClick={onClose} aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+);
+
+export default function Year() {
+  const { name, year } = useParams();
+  const { player } = useAuth();
+  const players = usePlayers();
+  const navigate = useNavigate();
+  const wide = useWide();
+  const [at, setAt] = useState(0);
+  const { data, error, reload } = useApi(`${name}:${year}`, () => fetchYear(name, year));
+  const label = players.of(name).label;
+  const cards = data?.games && players.ready ? chapters(data, player?.name === name, players) : [];
+  const last = cards.length - 1;
+  const close = () => navigate(playerPath(name));
+
+  useEffect(() => {
+    if (wide || last < 1) return undefined;
+    document.documentElement.classList.add('is-locked');
+    return () => document.documentElement.classList.remove('is-locked');
+  }, [wide, last]);
+
+  if (!cards.length) {
+    return error
+      ? <main className="page"><Note onRetry={error.status === 404 ? undefined : reload}>{error.status === 404 ? `Personne ne s’appelle ${name}.` : 'Impossible de charger cette année.'}</Note></main>
+      : data && !data.games
+        ? <main className="page"><Note>{label} n’a pas joué en {year}.</Note></main>
+        : <main className="page page--wait" aria-busy="true"><span className="spinner" /></main>;
+  }
+  const show = ({ key, game, style, body }, i) => (
+    <section key={key} className={`story s-${key}`} data-game={game} style={style}>
+      {!wide && <nav aria-hidden="true">{cards.map((c, k) => <i key={c.key} className={k <= i ? 'is-on' : ''} />)}</nav>}
+      {key === 'card' ? <ShareCard name={name} year={year} label={label} /> : body}
+    </section>
+  );
+  // Sur grand écran, toute l'année se lit d'un coup.
+  if (wide) return <main className="page year"><h1><Fit>{player?.name === name ? 'Ton année' : `L’année de ${label}`} {year}</Fit></h1><div>{cards.map(show)}</div></main>;
+  return (
+    <main className="year-full">
+      {show(cards[at], at)}
+      {at > 0 && <button type="button" className="year-full__back" aria-label="Carte précédente" onClick={() => setAt(at - 1)} />}
+      {at < last && <button type="button" className="year-full__next" aria-label="Carte suivante" onClick={() => setAt(at + 1)} />}
+      <Close onClose={close} />
+    </main>
+  );
+}

@@ -237,7 +237,10 @@ export async function createFighter(canvas, fighter) {
       if (light) tint[y * 8 + x].set(...rgb(colors[i]), light);
     }));
     const eyes = parts.findIndex(p => p.lueur);
-    if (eyes >= 0) glow.color.set(colors[eyes] ?? parts[eyes].looks[look - 1]);
+    if (eyes >= 0) { // à plat, leur couleur poussée à fond : même un ton sombre éclaire
+      const levels = rgb(colors[eyes] ?? parts[eyes].looks[look - 1]), low = Math.min(...levels) / 2, vivid = levels.map(c => (c - low) / Math.max(Math.max(...levels) - low, 1 / 255));
+      glow.color.setRGB(...vivid.map(c => c * 0.6 + 0.4), THREE.SRGBColorSpace);
+    }
     dart.paint(colors[parts.length - 1] ?? parts.at(-1).looks[look - 1]);
   }
 

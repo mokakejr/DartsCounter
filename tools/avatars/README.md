@@ -27,6 +27,7 @@ Les fichiers `.glb` viennent du paquet npm `@nice2dev/assets-3d-games` 1.1.0
   `shared/fighters/teinte/` : chaque pose en gris, et le numéro de la partie de chaque pixel ; le
   serveur s'en sert pour dessiner le perso aux couleurs du joueur (`backend/app/services/fighters.py`).
   Le mouvement lui-même est dans `pwa-dashboard/src/ui/fighter3d.js`.
+- `lueur.py` : allume les yeux des squelettes sur les images finies, après un nouveau rendu.
 - `render.py` : le rendu, avec Blender en module Python (`bpy`).
 
 ```bash

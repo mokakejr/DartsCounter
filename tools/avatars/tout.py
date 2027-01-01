@@ -28,7 +28,7 @@ for p in QUI:
     looks = [json.load(open(f'{TMP}/{p}.{l}.json')) for l in (1, 2, 3, 4)]
     carte[p] = {'parties': [{'nom': nom, 'looks': [k['parts'][i]['couleur'] for k in looks]} for i, (nom, _) in enumerate(PARTIES[p])] + [{'nom': 'Fléchette', 'looks': [k['flight'].upper() for k in looks]}]}
     if p.startswith('skeleton'):                                       # leurs yeux brillent : une lueur à plat, pareille dans tous les looks
-        next(z for z in carte[p]['parties'] if z['nom'] == 'Yeux').update(looks=['#B8F4F2'] * 4, lueur=True)
+        next(z for z in carte[p]['parties'] if z['nom'] == 'Yeux').update(looks=['#4FE6FF'] * 4, lueur=True)
     poses = [json.load(open(f'{TMP}/{p}.{n}.pose')) for n in (1, 2, 3, 4)]
     json.dump({'parent': looks[0]['parent'], 'cases': [x['cases'] for x in looks[0]['parts']], 'lum': [k['lum'] for k in looks], 'poses': poses}, open(DEST / f'3d/{p}.json', 'w'), separators=(',', ':'))
     for l in (1, 2, 3, 4): Image.open(f'{TMP}/{p}.{l}.palette.png').convert('RGB').save(DEST / f'3d/{p}.{l}.webp', lossless=True, method=6)

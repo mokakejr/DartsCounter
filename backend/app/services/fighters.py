@@ -42,6 +42,15 @@ def _lit(grey: int, channel: int) -> int:
     return round(255 * (value if value < 0.7 else 0.7 + 0.3 * (1 - exp((0.7 - value) / 0.3))))
 
 
+def glow(image: Image.Image, eyes: Image.Image, color: str) -> None:
+    """Allume les yeux d'un squelette : à plat, sans ombre, et leur couleur poussée à fond
+    pour que même une teinte sombre éclaire (même règle que fighter3d.js)."""
+    levels = bytes.fromhex(color)
+    low = min(levels) / 2
+    vivid = ((c - low) / max(max(levels) - low, 1) for c in levels)
+    image.paste(tuple(round(255 * (c * 0.6 + 0.4)) for c in vivid), mask=eyes)
+
+
 @lru_cache(maxsize=256)
 def tinted(fighter: str, duel: bool = False) -> bytes:
     """L'image du perso dans les couleurs choisies. Le rendu gris de chaque partie
@@ -62,12 +71,13 @@ def tinted(fighter: str, duel: bool = False) -> bytes:
     # Le reflet, plus clair que le gris, reste blanc quelle que soit la couleur.
     levels = grey.split()
     shine = grey.convert("L").point([max(0, round((v - 215) * 0.8)) for v in range(256)])
-    for i, color in enumerate(colors.split("-"), start=1):
-        if not color:
+    for i, (part, color) in enumerate(zip(parts()[base], colors.split("-")), start=1):
+        glows = part.get("lueur")
+        if not color and not glows:
             continue
         mask = zones.point([255 if v == i * 16 else 0 for v in range(256)]).reduce(2)
-        if parts()[base][i - 1].get("lueur"):  # des yeux qui brillent : pas d'ombre dessus
-            out.paste("#" + color, mask=mask)
+        if glows:
+            glow(out, mask, color or part["looks"][0][1:])
             continue
         bands = [
             band.point([_lit(v, channel) for v in range(256)])

@@ -45,8 +45,9 @@ function Chalk({ n }) {
   );
 }
 
-function Climb({ points }) {
-  const lo = Math.min(...points), hi = Math.max(...points), top = points.indexOf(hi);
+/** La courbe, et un point sur son sommet (`low` : sur son creux). */
+function Climb({ points, low }) {
+  const lo = Math.min(...points), hi = Math.max(...points), top = points.indexOf(low ? lo : hi);
   const at = points.map((v, i) => [(i / (points.length - 1)) * 360, 262 - ((v - lo) / (hi - lo || 1)) * 220]);
   const line = path(at);
   return (
@@ -61,9 +62,9 @@ const DAYS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dima
 const place = n => (n === 1 ? '1er' : `${n}e`);
 const decimal = n => n.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
 
-/** Des bâtons, le plus haut allumé : les heures de la journée, ou les places. */
-function Bars({ bars, every = 1 }) {
-  const top = Math.max(...bars.map(b => b.n)), best = bars.findIndex(b => b.n === top);
+/** Des bâtons, le plus haut allumé (ou `lit`) : les heures de la journée, ou les places. */
+function Bars({ bars, every = 1, lit }) {
+  const top = Math.max(...bars.map(b => b.n)), best = lit ?? bars.findIndex(b => b.n === top);
   const step = 320 / bars.length, w = Math.min(64, step * 0.74);
   return (
     <svg className="bars" viewBox="0 0 360 400" aria-hidden="true">
@@ -95,6 +96,7 @@ const RECORDS = {
   longest: { what: 'La plus longue', value: r => hours(r.value) },
   fastest: { what: 'La victoire éclair', value: r => hours(r.value) },
   tightest: { what: 'La plus serrée', value: r => plural(r.value, 'point') },
+  turn: { what: 'Le plus gros tour', value: r => plural(r.value, 'point') },
   average: { what: 'La meilleure moyenne', value: r => decimal(r.value) },
   checkout: { what: 'La plus grosse sortie', value: r => r.value },
 };
@@ -126,7 +128,7 @@ function chapters(y, mine, { of, seat }) {
   const { label, fighter } = of(y.player);
   const { id, look } = parseFighter(fighter);
   const my = (yours, theirs) => (mine ? yours : theirs);
-  const { favourite: game, best_game: best, nemesis: foe, victim, exploit, rhythm, streak, peak, style } = y;
+  const { favourite: game, best_game: best, nemesis: foe, victim, exploit, rhythm, streak, peak, style, comeback, clutch, fan, bets } = y;
   const ranks = [...y.standings].sort((a, b) => a.rank - b.rank);
   const favouritePlace = y.places.indexOf(Math.max(...y.places)) + 1;
   const luck = Math.round(y.expected);
@@ -172,6 +174,16 @@ function chapters(y, mine, { of, seat }) {
       body: <><img alt="" src={fighterImage(of(exploit.name).fighter)} /><Txt up={my('Ton exploit', 'Son exploit')} big={`+${fmt(exploit.gain)} Elo`}
         sub={`Le ${dayName(exploit.date)}, au ${modeLabel(exploit.mode)} : ${of(exploit.name).label} tombe, avec ${fmt(exploit.gap)} points d’avance au classement.`} /></>,
     },
+    comeback && {
+      key: 'comeback', game: 'survie',
+      body: <><Climb points={comeback.curve} low /><Txt up={my('Ta remontada', 'Sa remontada')} big={`−${plural(comeback.gap, 'point')}`}
+        sub={`Le ${dayName(comeback.date)}, au ${modeLabel(comeback.mode)} : ${of(comeback.rival).label} menait de ${fmt(comeback.gap)}. Et c’est ${my('toi qui gagnes', `${label} qui gagne`)}.`} /></>,
+    },
+    clutch && {
+      key: 'clutch', game: 'bull',
+      body: <><Bars lit={0} bars={[{ label: 'Fini', n: clutch.hits }, { label: 'Raté', n: clutch.chances - clutch.hits }]} /><Txt up={my('Ton sang-froid', 'Son sang-froid')} big={`${pct(clutch.hits, clutch.chances)} %`}
+        sub={`Au 301 / 501, ${clutch.chances} tours où ça pouvait finir, ${clutch.hits} où c’est fini.`} /></>,
+    },
     streak?.wins > 1 && {
       key: 'fire', style: seat(y.player),
       body: <><Flames streak={Math.max(3, streak.wins)} /><img alt="" src={fighterImage(`${id}.${look}3`)} /><Txt up={my('Ta plus belle série', 'Sa plus belle série')} big={`${streak.wins} d’affilée`}
@@ -182,6 +194,16 @@ function chapters(y, mine, { of, seat }) {
       body: <><Climb points={y.curve} /><Txt up={my('Ton sommet', 'Son sommet')} big={fmt(peak.elo)}
         sub={`Le ${dayName(peak.date)}. ${peak.last === peak.elo ? my('Tu finis l’année tout en haut.', 'L’année se finit tout en haut.') : `${my('Tu finis l’année', 'L’année se finit')} à ${fmt(peak.last)}.`}`}>
         <h3><RankRing rank={peak.rank} size={38} />{rankName(peak.rank)}</h3></Txt></>,
+    },
+    fan && {
+      key: 'foe', id: 'fan', style: seat(fan.name),
+      body: <><img alt="" src={fighterImage(of(fan.name).fighter)} /><Txt up={my('Ton plus grand fan', 'Son plus grand fan')} big={of(fan.name).label}
+        sub={`${fan.games} parties dans ${my('ton', 'son')} camp${fan.messages ? `, et ${plural(fan.messages, 'message')} depuis les gradins` : ''}.`} /></>,
+    },
+    bets && {
+      key: 'bets', game: 'mexicain',
+      body: <><Bars lit={0} bars={[{ label: 'Gagnés', n: bets.won }, { label: 'Perdus', n: bets.lost }]} /><Txt up={bets.rank === 1 && bets.among > 2 ? 'Roi des paris' : my('Tes paris', 'Ses paris')} big={plural(bets.won, 'gagné')}
+        sub={`Sur ${bets.won + bets.lost} paris dans les gradins, ${fmt(Math.abs(bets.jetons))} jetons ${bets.jetons < 0 ? 'perdus' : 'empochés'}.${bets.among > 2 ? ` ${place(bets.rank)} sur ${bets.among}.` : ''}`} /></>,
     },
     y.records.length > 1 && {
       key: 'records', game: 'tirage',

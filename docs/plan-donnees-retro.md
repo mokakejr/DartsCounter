@@ -1,64 +1,36 @@
-# Les données qu'il manque à la rétro
+# Les données de la rétro
 
-État au 1er janvier 2027. Une partie enregistrée garde : date, jeu, variante, durée, joueurs,
-scores finaux, vainqueur. Selon le jeu, `extra` ajoute les fléchettes lancées, les moyennes
-et la sortie (301/501), les numéros tirés (Shanghai) ou l'ordre d'élimination (Killer, Mexicain).
+État au 1er janvier 2027. **Ce qui n'est pas enregistré est perdu** : la rétro 2027 ne racontera
+que ce qui est noté depuis la mise en ligne de ce qui suit.
 
-**Ce qui n'est pas enregistré est perdu.** La rétro 2027 ne racontera que ce qu'on commence
-à noter maintenant : l'étape 1 est urgente, les cartes peuvent attendre décembre.
+Règle : on n'enregistre que ce que le compteur sait déjà. Aucun écran, aucun geste de plus en jeu.
 
-## Ce qu'on aimerait raconter
+## Ce qui est noté
 
-| Carte | Donnée manquante | Le compteur l'a déjà ? |
+| Donnée | Où | Cartes |
 |---|---|---|
-| Ta cible de l'année, en carte de chaleur ; ton numéro fétiche, ton numéro maudit | chaque fléchette : numéro et anneau | Oui en saisie sur cible. Au clavier (51, 301/501), seulement le total du tour |
-| Ton taux de triples, de bulls, de ratés | idem | Oui |
-| Ton plus gros tour, tes 180 | les points tour par tour | Oui |
-| La remontada : mené de 80 points, tu gagnes | le score après chaque tour | Oui, jamais envoyé avec la partie |
-| Sang-froid : ta réussite quand tu peux finir | le score avant chaque tour | Oui, 301/501 surtout |
-| Ton temps de réflexion par tour | l'heure de chaque tour | Oui, à noter |
-| Le premier à lancer gagne-t-il plus souvent ? | l'ordre de passage | Oui : `players` est dans l'ordre. Rien à ajouter |
-| Ton public, ton plus grand fan, le roi des paris | spectateurs, messages, paris | Oui côté serveur (`live.py`), effacé après la partie |
-| À distance ou sur place | le type de partie | Oui (`remote`), pas enregistré |
-| Où tu joues | le lieu | Non : il faudrait le demander |
-| La photo de la soirée | une photo en fin de partie | Non |
+| Date, jeu, variante, durée, joueurs, scores, vainqueur | `games` | presque toutes |
+| Fléchettes lancées, moyennes, sortie | `raw_data.extra` | records |
+| Le score après chaque tour | `raw_data.extra.turns` | remontada, plus gros tour, sang-froid |
+| Le public : camp, messages, lancers, paris gagnés et perdus | `raw_data.crowd` | plus grand fan, paris |
 
-## Étape 1 : noter les fléchettes (à faire en premier)
+**Tour par tour.** `turns` : une ligne par tour, `[rang du joueur, score de chacun après son tour…]`,
+dans l'ordre de `players` et dans le sens des scores enregistrés. `pwa-counter/src/turnLog.js` le
+déduit de l'historique d'« Annuler » à la fin de la partie : 301, 501, 51, Shanghai, Halve It, Cricket
+et Super Cricket.
 
-Un champ de plus dans `extra`, sans migration : `GameCreate.extra` accepte déjà tout et finit dans
-`raw_data`. La file hors ligne le transporte aussi.
+- Une partie reprise après un rechargement n'a plus son début : elle n'envoie pas de `turns`.
+- Au tableau de Cricket, un joueur qui rate tout ne touche aucune case : son tour blanc n'y est pas.
+- `GET /games` ne renvoie pas `turns`, pour ne pas alourdir les listes.
 
-```json
-"turns": [{"p": 0, "t": 12, "d": [[20, 3], [1, 1], [0, 0]], "s": 61}]
-```
+**Public.** Envoyé par le téléphone qui enregistre la partie, juste après elle (`crowdReport.js`).
+Il ne fournit que le résultat des paris ; les présents et leurs messages viennent du serveur.
+Jamais le texte des messages. Une partie enregistrée hors ligne n'a pas de public.
 
-`p` : rang du joueur dans `players` ; `t` : secondes depuis le début ; `d` : `[numéro, multiplicateur]`
-par fléchette, `[0, 0]` si raté, absent en saisie au clavier ; `s` : score après le tour.
+## Pas maintenant
 
-- Un petit module commun dans `pwa-counter/src/` tient le journal ; chaque écran l'appelle à la fin du tour.
-- « Annuler » doit aussi retirer du journal : le ranger avec l'état du jeu, pas à côté.
-- À distance, le journal doit voyager dans l'état partagé, sinon chaque téléphone n'a que ses tours.
-- Au Shanghai et au Mexicain, on sait si la cible du tour est touchée, pas où part un raté.
-- `GET /games` renvoie `extra` : en retirer `turns`, sinon la liste des parties gonfle.
-- Commencer par 301/501, 51 et Shanghai, puis Cricket et Super Cricket, puis les autres.
-- Tests : annuler, reprise après fermeture, partie à distance, file hors ligne.
-
-## Étape 2 : garder le public
-
-À l'enregistrement d'une partie suivie en direct, copier depuis `LiveMatch` : `remote`, les spectateurs,
-leur nombre de messages et de lancers. Jamais le texte des messages. Le résultat des paris est
-aujourd'hui calculé par chaque téléphone : il faut le calculer côté serveur avant de l'enregistrer.
-Une table `game_fans (game_id, name, messages, throws, bets_won)` suffit.
-
-## Étape 3 : les cartes de la rétro 2027
-
-À faire en novembre, quand il y a des données à regarder : cible de chaleur, plus gros tour,
-remontada, sang-froid, ton public. Chaque carte se tait si la donnée manque ou est trop mince,
-et dit sur combien de parties elle porte tant que l'historique est partiel.
-La cible de chaleur peut arriver plus tôt sur la page du joueur.
-
-## Étape 4 : à décider
-
-- **Photo de fin de partie** : la plus belle carte possible, mais il faut l'accord de chacun,
-  un droit de suppression et de la place disque.
-- **Lieu** : un nom choisi à la main (« Bureau », « Chez Léo »), jamais la position du téléphone.
+- **Le détail des fléchettes** (cible de chaleur, numéro fétiche, triples) : pas de reconnaissance
+  des fléchettes, et le demander changerait la saisie.
+- **Le temps de réflexion par tour**, **à distance ou sur place**.
+- **La photo de la soirée** : il faut l'accord de chacun et un droit de suppression.
+- **Le lieu** : il faudrait le demander.

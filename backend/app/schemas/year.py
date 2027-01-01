@@ -50,7 +50,7 @@ class Exploit(BaseModel):
 
 
 class RecordRead(BaseModel):
-    """`kind` : longest, fastest, tightest, average ou checkout. Durées en secondes."""
+    """`kind` : longest, fastest, tightest, turn, average ou checkout. Durées en secondes."""
 
     kind: str
     value: float
@@ -72,6 +72,41 @@ class StyleRead(BaseModel):
     title: str
     value: float
     rank: int
+
+
+class Comeback(BaseModel):
+    """La victoire arrachée du plus loin."""
+
+    gap: int
+    rival: str  # qui menait à ce moment-là
+    mode: str
+    date: dt.date
+    curve: list[int]  # son avance après chacun de ses tours, négative quand il est mené
+
+
+class Clutch(BaseModel):
+    """Au 301 / 501 : les tours où il pouvait finir, et ceux où il l'a fait."""
+
+    chances: int
+    hits: int
+
+
+class Fan(BaseModel):
+    """Celui qui l'a le plus soutenu dans les gradins."""
+
+    name: str
+    games: int
+    messages: int
+
+
+class Bets(BaseModel):
+    """Ses paris à lui, quand il regarde les autres jouer."""
+
+    won: int
+    lost: int
+    jetons: int
+    rank: int
+    among: int
 
 
 class Nemesis(BaseModel):
@@ -118,6 +153,10 @@ class YearRead(BaseModel):
     victim: Victim | None = None
     exploit: Exploit | None = None
     records: list[RecordRead] = []
+    comeback: Comeback | None = None
+    clutch: Clutch | None = None
+    fan: Fan | None = None
+    bets: Bets | None = None
     rivals: int = 0  # joueurs comparés, lui compris
     standings: list[Standing] = []
     style: StyleRead | None = None

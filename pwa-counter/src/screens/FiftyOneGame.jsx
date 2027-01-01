@@ -5,6 +5,7 @@ import {
 } from '../modes/fiftyOne.js';
 import { hitPoints, hitLabel } from '../../../shared/ui/board.js';
 import { postGame } from '../postGame.js';
+import { turnsOf } from '../turnLog.js';
 import ExitConfirmModal from './ExitConfirmModal.jsx';
 import Fit from '../../../shared/ui/Fit.jsx';
 import ElapsedTimer from '../components/ElapsedTimer.jsx';
@@ -138,7 +139,10 @@ export default function FiftyOneGame() {
         isCasual,
         liveId,
         id: state?.gameId,
-        extra: { darts: Object.fromEntries(players.map((n, i) => [n, scored.darts[i]])) }, // réellement lancées : elles nourrissent la Ferveur (XP)
+        extra: {
+          darts: Object.fromEntries(players.map((n, i) => [n, scored.darts[i]])), // réellement lancées : elles nourrissent la Ferveur (XP)
+          turns: turnsOf('fiftyOne', [...history, table], scored),
+        },
       });
       setGame(scored);
       setPhase('finished');

@@ -10,6 +10,7 @@ import {
   SC_IDX_DOUBLE, SC_IDX_TRIPLE, SC_IDX_BED,
 } from '../modes/superCricket.js';
 import { postGame } from '../postGame.js';
+import { turnsOf } from '../turnLog.js';
 import ExitConfirmModal from './ExitConfirmModal.jsx';
 import ElapsedTimer from '../components/ElapsedTimer.jsx';
 import EmoteSplash from '../components/EmoteSplash.jsx';
@@ -231,6 +232,7 @@ export default function CricketGame() {
       isCasual,
       liveId,
       id: state?.gameId,
+      extra: { turns: turnsOf('cricket', [...history, table], next) },
     });
     setPhase('finished');
   }

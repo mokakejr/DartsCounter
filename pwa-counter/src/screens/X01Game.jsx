@@ -6,6 +6,7 @@ import {
 } from '../modes/x01.js';
 import { BULL, hitLabel } from '../../../shared/ui/board.js';
 import { postGame } from '../postGame.js';
+import { turnsOf } from '../turnLog.js';
 import { vibrate } from '../juice.js';
 import ExitConfirmModal from './ExitConfirmModal.jsx';
 import Fit from '../../../shared/ui/Fit.jsx';
@@ -174,6 +175,7 @@ export default function X01Game() {
           darts: Object.fromEntries(players.map((n, i) => [n, scored.darts[i]])),
           averages: Object.fromEntries(players.map((n, i) => [n, threeDartAverage(scored, i)])),
           checkout: result.scored,
+          turns: turnsOf('x01', [...history, table], scored),
         },
       });
       setGame(scored);

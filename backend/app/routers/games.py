@@ -1,10 +1,13 @@
-from fastapi import APIRouter, BackgroundTasks, Depends, Query
+import uuid
+
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import get_db
 from app.models.game import is_solo
-from app.schemas.game import GameCreate, GameRead
+from app.schemas.game import CrowdReport, GameCreate, GameRead
 from app.services import games as games_service
+from app.services import live
 from app.services.notifications import dispatch_game_finished
 
 router = APIRouter(tags=["games"])
@@ -23,6 +26,18 @@ async def create_game(
         # Les entraînements solo ne déclenchent aucune notification.
         background_tasks.add_task(dispatch_game_finished, game)
     return game
+
+
+@router.post("/games/{game_id}/crowd")
+async def save_crowd(game_id: uuid.UUID, report: CrowdReport, session: AsyncSession = Depends(get_db)) -> dict:
+    """Le public d'une partie suivie en direct, envoyé juste après elle."""
+    game = await games_service.get_game(session, game_id)
+    match = live.get_match(report.live_match_id)
+    if game is None or match is None:
+        raise HTTPException(404, "Game or live match not found")
+    if sorted(match.players) != sorted(game.raw_data.get("players", [])):
+        raise HTTPException(409, "This live match is not that game")
+    return {"fans": await games_service.save_crowd(session, game, match, report)}
 
 
 @router.get("/games", response_model=list[GameRead])

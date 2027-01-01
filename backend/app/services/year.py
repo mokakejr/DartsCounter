@@ -9,8 +9,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import Game, GamePlayer, Player
 from app.models.elo import GLOBAL_SCOPE
 from app.schemas.year import (
-    BestGame, DayCount, Exploit, GameOfYear, Nemesis, Peak, RecordRead, Rhythm, Standing, StreakOfYear, StyleRead,
-    Victim, YearRead,
+    BestGame, Bets, Clutch, Comeback, DayCount, Exploit, Fan, GameOfYear, Nemesis, Peak, RecordRead, Rhythm, Standing,
+    StreakOfYear, StyleRead, Victim, YearRead,
 )  # fmt: skip
 from app.services.elo import lower_is_better_for
 from app.services.elo_config import get_engine_config, get_score_direction_map
@@ -80,6 +80,100 @@ TRAITS: list[Trait] = [
 ]
 
 
+# ── Le tour par tour (extra.turns) : [[rang du joueur, score de chacun après son tour…], …]
+
+
+def _reachable() -> dict[bool, set[int]]:
+    """Ce qui se finit en trois fléchettes, avec ou sans double pour sortir."""
+    doubles = {2 * n for n in range(1, 21)} | {50}
+    darts = {0, 25, *range(1, 21), *(3 * n for n in range(1, 21))} | doubles
+    setups = {a + b for a in darts for b in darts}
+    return {True: {s + d for s in setups for d in doubles}, False: {s + d for s in setups for d in darts if d}}
+
+
+FINISHES = _reachable()
+TURN_POINTS = {"301": 1, "501": 1, "Shanghai": 1, "ShanghaiBull": 1, "ShanghaiRandom": 1, "ShanghaiCrazy": 1, "HalveIt": 1, "FiftyOne": 5}
+
+
+def my_turns(turns: list[list[int]], seat: int) -> list[tuple[int, int]]:
+    """Ses tours : (score avant, score après)."""
+    out, before = [], 0
+    for who, *scores in turns:
+        if who == seat:
+            out.append((before, scores[seat]))
+        before = scores[seat]
+    return out
+
+
+def leads(turns: list[list[int]], seat: int, lower: bool) -> list[tuple[int, int]]:
+    """Son avance sur le meilleur des autres, après chacun de SES tours : mesurée
+    là, elle ne doit rien à celui qui a un tour d'avance. Avec le rang de ce rival."""
+    sign = -1 if lower else 1
+    out = []
+    for who, *scores in turns:
+        if who == seat:
+            best = max((i for i in range(len(scores)) if i != seat), key=lambda i: sign * scores[i])
+            out.append((sign * (scores[seat] - scores[best]), best))
+    return out
+
+
+def _comeback(told: list, me, lower: Callable[[_Played], bool]) -> Comeback | None:
+    """told : (partie, noms dans l'ordre de jeu, son rang, tours)."""
+    best = None
+    for g, order, seat, turns in told:
+        if g.winner != me or len(order) < 2:
+            continue
+        line = leads(turns, seat, lower(g))
+        gap, rival = min(line, default=(0, 0))
+        if gap < 0 and (best is None or -gap > best.gap):
+            best = Comeback(gap=-gap, rival=order[rival], mode=g.mode, date=paris_date(g.date), curve=outline([0, *(n for n, _ in line)]))
+    return best
+
+
+def _clutch(told: list) -> Clutch | None:
+    chances = hits = 0
+    for g, _, seat, turns in told:
+        if g.mode not in ("301", "501"):
+            continue
+        start = int(g.mode)
+        for before, after in my_turns(turns, seat):
+            chances += start - before in FINISHES[g.variant != "Straight Out"]
+            hits += after == start
+    return Clutch(chances=chances, hits=hits) if chances >= MIN_GAMES else None
+
+
+async def _who(session: AsyncSession) -> dict[str, str]:
+    """Dans les gradins on tape son nom à la main : « théo » ou son pseudo, c'est Théo."""
+    rows = (await session.execute(select(Player.name, Player.display_name))).all()
+    return {d.casefold(): n for n, d in rows if d} | {n.casefold(): n for n, _ in rows}
+
+
+def _fan(crowds: list[list[dict]], name: str) -> Fan | None:
+    """crowds : le public de ses parties."""
+    games, messages = Counter(), Counter()
+    for crowd in crowds:
+        for fan in crowd:
+            if fan["side"] == name:
+                games[fan["name"]] += 1
+                messages[fan["name"]] += fan["messages"]
+    best = max(games, key=lambda n: (games[n], messages[n]), default=None)
+    return Fan(name=best, games=games[best], messages=messages[best]) if best and games[best] > 1 else None
+
+
+def _bets(crowds: list[list[dict]], name: str) -> Bets | None:
+    """crowds : le public des parties qu'il a jouées ou regardées."""
+    total: dict[str, list[int]] = defaultdict(lambda: [0, 0, 0])
+    for crowd in crowds:
+        for fan in crowd:
+            if fan["won"] or fan["lost"]:
+                for i, key in enumerate(("won", "lost", "jetons")):
+                    total[fan["name"]][i] += fan[key]
+    won, lost, jetons = total.get(name, (0, 0, 0))
+    if won + lost < MIN_GAMES:
+        return None
+    return Bets(won=won, lost=lost, jetons=jetons, rank=1 + sum(t[0] > won for t in total.values()), among=len(total))
+
+
 def _standings(games: dict, peaks: dict, me) -> list[Standing]:
     """games : joueur → ses parties classées de l'année."""
     enough = {p: gs for p, gs in games.items() if len(gs) >= MIN_GAMES}
@@ -112,7 +206,7 @@ def _style(games: dict, places: Callable, me) -> StyleRead | None:
     return min(found, key=lambda s: s.rank, default=None)
 
 
-def _records(played: list[_Played], scores: dict, extras: dict, player: Player, names: dict) -> list[RecordRead]:
+def _records(played: list[_Played], scores: dict, extras: dict, told: list, player: Player, names: dict) -> list[RecordRead]:
     me = player.id
     out = []
 
@@ -133,6 +227,12 @@ def _records(played: list[_Played], scores: dict, extras: dict, player: Player, 
     if tight := [t for t in tight if t[0]]:
         gap, g, rival = min(tight, key=lambda t: t[0])
         add("tightest", gap, g, rival)
+    visits = [
+        ((after - before) * TURN_POINTS[g.mode], g)
+        for g, _, seat, turns in told if g.mode in TURN_POINTS for before, after in my_turns(turns, seat)
+    ]  # fmt: skip
+    if visits and (top := max(visits, key=lambda t: t[0]))[0] > 0:
+        add("turn", *top)
     averages = [(a, g) for g in played if (a := (extras[g.id].get("averages") or {}).get(player.name))]
     if averages:
         add("average", *max(averages, key=lambda t: t[0]))
@@ -165,15 +265,38 @@ async def player_year(session: AsyncSession, player: Player, year: int) -> YearR
         player=player.name, year=year, games=len(played), seconds=sum(g.duration for g in played),
         counted=len(counted), wins=len(won), expected=round(sum(1 / len(g.players) for g in counted), 1),
     )
+    watched = await session.execute(
+        select(Game.id, Game.raw_data["crowd"]).where(Game.raw_data.has_key("crowd"), Game.id.in_([g.id for g in everyone]))
+    )
+    who = await _who(session)
+    crowds = {
+        game_id: [{**f, "name": who.get(f["name"].strip().casefold(), f["name"])} for f in crowd]
+        for game_id, crowd in watched if crowd
+    }  # fmt: skip
+    at_mine = {g.id for g in played}
+    out.fan = _fan([c for i, c in crowds.items() if i in at_mine], player.name)
+    out.bets = _bets([c for i, c in crowds.items() if i in at_mine or any(f["name"] == player.name for f in c)], player.name)
     if not played:
         return out
 
     scores: dict = defaultdict(dict)
     for game_id, pid, score in await session.execute(select(GamePlayer.game_id, GamePlayer.player_id, GamePlayer.score)):
         scores[game_id][pid] = score
-    raw = await session.execute(select(Game.id, Game.raw_data["extra"]).where(Game.id.in_([g.id for g in played])))
-    extras = {game_id: extra or {} for game_id, extra in raw}
+    raw = await session.execute(
+        select(Game.id, Game.raw_data["extra"], Game.raw_data["players"]).where(Game.id.in_([g.id for g in played]))
+    )
+    extras, orders = {}, {}
+    for game_id, extra, order in raw:
+        extras[game_id], orders[game_id] = extra or {}, order or []
+    told = [
+        (g, orders[g.id], orders[g.id].index(player.name), turns)
+        for g in played if (turns := extras[g.id].get("turns")) and player.name in orders[g.id]
+    ]  # fmt: skip
     directions = await get_score_direction_map(session)
+    out.comeback = _comeback(
+        [t for t in told if t[0].counts], me, lambda g: lower_is_better_for(g.mode, g.variant, directions)
+    )
+    out.clutch = _clutch(told)
 
     def places(games: list[_Played], who) -> list[int]:
         return [finish(g, who, scores[g.id], lower_is_better_for(g.mode, g.variant, directions)) for g in games]
@@ -187,7 +310,7 @@ async def player_year(session: AsyncSession, player: Player, year: int) -> YearR
     mine = places(counted, me)
     out.places = [mine.count(k) for k in range(1, max(mine, default=0) + 1)]
     out.last = sum(at == len(g.players) for at, g in zip(mine, counted) if len(g.players) > 2)
-    out.records = _records(played, scores, extras, player, names)
+    out.records = _records(played, scores, extras, told, player, names)
 
     day, n = Counter(paris_date(g.date) for g in played).most_common(1)[0]
     out.busiest = DayCount(date=day, games=n)

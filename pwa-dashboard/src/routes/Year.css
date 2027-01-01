@@ -25,7 +25,7 @@
 .s-foe > img { top: calc(var(--k) * 34); left: calc(var(--k) * -84); width: calc(var(--k) * 530); }
 .s-fire .flames { z-index: -3; inset: auto 0 calc(var(--k) * 150); height: calc(var(--k) * 540); }
 .s-fire > img { top: calc(var(--k) * 80); left: calc(var(--k) * -30); width: calc(var(--k) * 430); }
-.s-peak::after { background: linear-gradient(to top, var(--ground) 38%, transparent 60%); }
+.s-peak::after, .s-comeback::after { background: linear-gradient(to top, var(--ground) 38%, transparent 60%); }
 .climb { position: absolute; z-index: -2; top: calc(var(--k) * 104); left: 0; width: 100%; overflow: visible; }
 .climb__line { fill: none; stroke: var(--ice); stroke-width: 8; stroke-linecap: round; }
 .climb stop { stop-color: var(--ice); stop-opacity: 0.44; }
@@ -33,7 +33,7 @@
 .climb circle { fill: var(--ice-snow); }
 
 .bars { position: absolute; z-index: -2; top: calc(var(--k) * 70); left: 0; width: 100%; }
-.s-hours::after, .s-places::after, .s-records::after, .s-ranks::after { display: none; }
+.s-hours::after, .s-places::after, .s-clutch::after, .s-bets::after, .s-records::after, .s-ranks::after { display: none; }
 .bars rect { fill: color-mix(in srgb, var(--text) 22%, transparent); }
 .bars .is-on rect { fill: var(--u-accent); }
 .bars text { font: 400 24px var(--font-display); text-anchor: middle; fill: var(--text); }

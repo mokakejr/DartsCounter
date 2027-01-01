@@ -8,7 +8,7 @@ import TopBricks from '../components/TopBricks.jsx';
 import YearBrick from '../components/YearBrick.jsx';
 import TrophyBrick from '../components/TrophyBrick.jsx';
 import { fmt, pct } from '../lib/format.js';
-import { storySeason, storyYear } from '../lib/year.js';
+import { storySeason, storyYear, yearSeen } from '../lib/year.js';
 import { artOf, modeLabel } from '../lib/modes.js';
 import { useApi } from '../lib/useApi.js';
 import { useAuth } from '../lib/useAuth.jsx';
@@ -91,7 +91,7 @@ export default function League() {
   const [mode, setMode] = useState(null);
   const key = scope.join();
   const year = storyYear();
-  const { data: myYear } = useApi(player && storySeason() ? `${player.name}:${year}` : null, () => fetchYear(player.name, year));
+  const { data: myYear } = useApi(player && storySeason() && !yearSeen(player.name, year) ? `${player.name}:${year}` : null, () => fetchYear(player.name, year));
   const { data, error, reload } = useApi(`${key}:${mode ?? ''}`, () => fetchOverview(scope, mode));
   const { data: trophies } = useApi(key, () => fetchLatestTrophies(scope));
 

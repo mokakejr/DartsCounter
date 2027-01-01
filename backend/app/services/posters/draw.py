@@ -365,6 +365,24 @@ def _w(value, size: float) -> float:
     return width_of(str(value), size)
 
 
+# ═══ La rétro ═══
+def years(year: int, people: list[Who]) -> str:
+    """Le millésime, et ceux qui ont joué cette année-là : six au plus."""
+    shown = people[:6]
+    c = Canvas(400)
+    base = mix(PINK, 0.24, NIGHT)
+    c += c.rect(0, 0, 400, 400, NIGHT)
+    c.ground(0, 0, 400, 400, base, mix(PINK, 0.72, NIGHT), 1.0, 0.8, 0.8)
+    c += text(year, 200, 176, 196, anchor="middle", fit=372)
+    w = 400 / len(shown)
+    size = min(250, w * 2.1)
+    for i, who in enumerate(shown):
+        c += fighter(who, (i + 0.5) * w - size / 2, 344 - size, size)
+    c.fade(0, 0, 400, 400, NIGHT, 0.14, 0.4)
+    c += text("Vos rétros sont là", 200, 378, 46, anchor="middle", fit=368)
+    return c.svg()
+
+
 # ═══ L'annonce du nouveau site ═══
 def new_site(people: list[Who]) -> str:
     """Toute la ligue sur une affiche, puis ce qui change."""

@@ -478,6 +478,25 @@ async def test_champion_of_the_month(client, team, play, fake_httpx, clock):
     assert _texts(fake_httpx) == ["Alice remporte le titre d’août."]
 
 
+async def test_year_in_review_is_announced_once(client, team, play, fake_httpx, clock):
+    # Décembre aussi : les parties sont d'après l'arrivée des membres, leur accueil est déjà parti.
+    clock.at(2026, 12, 14, 9, 0)
+    await play(at=datetime(2026, 6, 15, 12, 0, tzinfo=PARIS))
+    fake_httpx.calls.clear()
+    for when in ((2026, 12, 14, 9, 0), (2026, 12, 15, 8, 50), (2026, 12, 15, 9, 0), (2026, 12, 15, 9, 10), (2027, 1, 4, 9, 0), (2027, 2, 1, 9, 0)):
+        clock.at(*when)
+        await _run(notifications.send_morning_news)
+    about = [body for _, body in fake_httpx.calls if "rétros" in body["text"]]
+    assert [b["text"] for b in about] == ["Vos rétros 2026 sont là. Chacun la sienne, à regarder et à partager."]
+    assert "thread" not in about[0]
+
+
+async def test_year_in_review_needs_games(client, team, fake_httpx, clock):
+    clock.at(2027, 1, 4, 9, 0)
+    await _run(notifications.send_morning_news)
+    assert not any("rétros" in body["text"] for _, body in fake_httpx.calls)
+
+
 async def test_new_member_is_welcomed_once(client, team, fake_httpx, clock):
     clock.now = datetime.now(PARIS).replace(hour=12)
     async with async_session() as session:

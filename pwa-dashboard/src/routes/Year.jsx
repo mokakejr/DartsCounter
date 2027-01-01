@@ -8,6 +8,7 @@ import { fmt, hours, monthName, pct, plural } from '../lib/format.js';
 import { artOf, modeLabel } from '../lib/modes.js';
 import { useApi } from '../lib/useApi.js';
 import { useAuth } from '../lib/useAuth.jsx';
+import { markYearSeen } from '../lib/year.js';
 import { playerPath, usePlayers } from '../lib/usePlayers.jsx';
 import { useWide } from '../lib/useWide.js';
 import Dartboard from '../ui/Dartboard.jsx';
@@ -266,6 +267,10 @@ export default function Year() {
   const cards = data?.games && players.ready ? chapters(data, player?.name === name, players) : [];
   const last = cards.length - 1;
   const close = () => navigate(playerPath(name));
+
+  const mine = player?.name === name;
+  const ended = last >= 0 && (wide || at >= last); // sur grand écran, tout est là d'un coup
+  useEffect(() => { if (mine && ended) markYearSeen(name, year); }, [mine, ended, name, year]);
 
   useEffect(() => {
     if (wide || last < 1) return undefined;

@@ -17,13 +17,13 @@ import logging
 import time as clock
 from datetime import datetime, time, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.config import get_settings
 from app.core.db import async_session
-from app.models import League, LeagueMember, Player, Season, Tournament, TournamentEntry
+from app.models import Game, GamePlayer, League, LeagueMember, Player, Season, Tournament, TournamentEntry
 from app.models.game import SOLO_MODES
 from app.models.season import SeasonStanding
 from app.schemas.game import GameRead
@@ -373,6 +373,32 @@ async def send_morning_news(session: AsyncSession) -> None:
         await _champion_news(session, room, now)
         await _challenge_news(session, room, now)
         await _late_arrivals(session, room, now)
+        await _year_news(session, room, now)
+
+
+async def _year_news(session: AsyncSession, room: Room, now: datetime) -> None:
+    """Les rétros sont prêtes : une fois par an, tant que la page Ligue les met en avant
+    (mêmes dates que pwa-dashboard/src/lib/year.js)."""
+    if not (now.month == 1 or (now.month == 12 and now.day > 14)):
+        return
+    year = now.year - (now.month == 1)
+    start, end = datetime(year, 1, 1, tzinfo=PARIS), datetime(year + 1, 1, 1, tzinfo=PARIS)
+    rows = await session.execute(
+        select(Player.name)
+        .join(GamePlayer, GamePlayer.player_id == Player.id)
+        .join(Game, Game.id == GamePlayer.game_id)
+        .where(Game.date >= start, Game.date < end)
+        .group_by(Player.name)
+        .order_by(func.count().desc(), Player.name)
+    )
+    played = [name for name in rows.scalars() if name in room.members]
+    if not played or not await claim(room.key(f"year:{year}"), days=60):
+        return
+    await room.send(
+        f"Vos rétros {year} sont là. Chacun la sienne, à regarder et à partager.",
+        await publish(draw.years, year, [_who(room, n) for n in played]),
+        ("Voir ma rétro", _site()),
+    )
 
 
 async def _challenge_news(session: AsyncSession, room: Room, now: datetime) -> None:

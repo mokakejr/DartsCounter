@@ -9,7 +9,7 @@
 .clock--art .art { z-index: -2; --thing: 206px; --art: 74%; --art-em: 13px; }
 .clock--art .art__board { position: absolute; top: -74px; right: -120px; left: auto; width: 370px; margin: 0; transform: none; }
 .clock--art .art__halve { right: -9%; }
-.clock--art .art__table { top: -3%; right: -9%; left: auto; }
+.clock--art .art__table, .clock--art .art__card { top: -3%; right: -9%; left: auto; }
 .clock--art::after { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(to top, var(--u-ground) 30%, transparent 66%), linear-gradient(to right, var(--u-ground) 26%, transparent 78%); }
 .clock__text { position: absolute; inset: auto 16px 112px; max-width: 290px; }
 .clock h1 { font-size: 62px; line-height: 1.06; }
@@ -81,7 +81,7 @@
   .clock--art .art { --thing: 420px; --art: 74%; --art-em: 27px; }
   .clock--art .art__board { top: -120px; right: -150px; width: 680px; }
   .clock--art .art__halve { right: -16%; }
-  .clock--art .art__table { right: -26%; }
+  .clock--art .art__table, .clock--art .art__card { right: -26%; }
   .clock--art .art img { right: -2%; }
   .clock__text { inset: auto 30px 170px; max-width: 460px; }
   .clock h1 { font-size: 104px; }

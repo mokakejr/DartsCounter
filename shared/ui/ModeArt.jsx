@@ -1,7 +1,6 @@
 import { memo } from 'react';
+import { RADII, sectorPath } from './board.js';
 import CricketMark from './CricketMark.jsx';
-import golf from './jeux/golf.webp';
-import handicap from './jeux/handicap.webp';
 import { PapelPicado } from './MuertosDecor.jsx';
 import SvgBoard from './SvgBoard.jsx';
 import './ModeArt.css';
@@ -32,6 +31,16 @@ const Tally = ({ x, y, k }) => (
   </g>
 );
 
+// La carte de score du Golf : les coups de chacun, trou par trou.
+const CARD = [1, 3, 2, 2, 1, 5, 3, 2, 1];
+
+// Trois joueurs, trois couronnes de la cible : de… à…, sur tant de numéros.
+const PATHS = [
+  [RADII.tripleOuter, RADII.doubleOuter, 17, 'var(--neon)'],
+  [RADII.tripleInner - 16, RADII.tripleOuter, 11, 'var(--hot)'],
+  [RADII.outerBull, RADII.tripleInner - 16, 6, 'var(--ck-text)'],
+];
+
 const ART = {
   cricket: () => <Tableau rows={TABLE.cricket} />,
   superCricket: () => <Tableau rows={TABLE.superCricket} />,
@@ -43,8 +52,21 @@ const ART = {
       <path className="art__last" d="M 132 109 L 130 145" />
     </svg>
   ),
-  golf: () => <img className="art__obj" src={golf} alt="" />,
-  handicap: () => <img className="art__obj" src={handicap} alt="" />,
+  golf: () => (
+    <div className="art__card">
+      {CARD.map((n, i) => <b key={i} data-n={n}>{n}</b>)}
+    </div>
+  ),
+  // Tous partent du 20 ; le plus fort a le plus long chemin.
+  handicap: () => (
+    <Board>
+      {PATHS.map(([from, to, sectors, color]) => (
+        <g key={color} className="art__path" fill={color}>
+          {Array.from({ length: sectors }, (_, i) => <path key={i} d={sectorPath(i, from, to)} />)}
+        </g>
+      ))}
+    </Board>
+  ),
   shanghai: () => <Board highlightTarget={7} />,
   killer: () => <Board highlightTarget={[3, 7, 8, 14, 5, 10]} />,
   halveIt: () => (

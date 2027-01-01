@@ -27,8 +27,6 @@ Les fichiers `.glb` viennent du paquet npm `@nice2dev/assets-3d-games` 1.1.0
   `shared/fighters/teinte/` : chaque pose en gris, et le numéro de la partie de chaque pixel ; le
   serveur s'en sert pour dessiner le perso aux couleurs du joueur (`backend/app/services/fighters.py`).
   Le mouvement lui-même est dans `pwa-dashboard/src/ui/fighter3d.js`.
-- `jeux.py` : les objets des tuiles Golf et Handicap (`shared/ui/jeux/`), sculptés sur place. Le rendu
-  est recadré au plus près et réduit à 900 px avant d'être rangé en WebP.
 - `lueur.py` : allume les yeux des squelettes sur les images finies, après un nouveau rendu.
 - `render.py` : le rendu, avec Blender en module Python (`bpy`).
 

@@ -19,7 +19,7 @@
 .s-wins .dial { --lit: var(--ck-1); position: absolute; z-index: -2; top: calc(var(--k) * 50); left: calc(var(--k) * -24); width: calc(var(--k) * 408); }
 .s-game .art { --art-em: calc(var(--k) * 19); z-index: -2; }
 .s-game .art__board { margin-top: calc(var(--k) * 44); }
-.s-game .art__table { top: calc(var(--k) * 72); left: calc(var(--k) * 22); gap: 0.7em; }
+.s-game .art__table, .s-game .art__card { top: calc(var(--k) * 72); left: calc(var(--k) * 22); gap: 0.7em; }
 .s-game .art__halve { height: calc(var(--k) * 370); overflow: visible; }
 .s-game .art__tally { top: calc(var(--k) * 80); right: 4%; width: 92%; }
 .s-foe > img { top: calc(var(--k) * 34); left: calc(var(--k) * -84); width: calc(var(--k) * 530); }

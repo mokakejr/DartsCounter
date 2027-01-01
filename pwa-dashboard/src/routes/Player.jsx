@@ -7,6 +7,7 @@ import { fetchProfile } from '../api/players.js';
 import { fetchAchievements } from '../api/stats.js';
 import LevelBrick from '../components/LevelBrick.jsx';
 import TrophyBrick from '../components/TrophyBrick.jsx';
+import YearBrick from '../components/YearBrick.jsx';
 import { fmt, hours, monthName, pct, plural } from '../lib/format.js';
 import { modeLabel } from '../lib/modes.js';
 import { useApi } from '../lib/useApi.js';
@@ -14,6 +15,7 @@ import { useAuth } from '../lib/useAuth.jsx';
 import { useLeague } from '../lib/useLeague.jsx';
 import { usePlayers } from '../lib/usePlayers.jsx';
 import { useWide } from '../lib/useWide.js';
+import { storyYear } from '../lib/year.js';
 import Calendar from '../ui/Calendar.jsx';
 import Dartboard from '../ui/Dartboard.jsx';
 import { Flame, Flames, Streak, heat } from '../ui/Flames.jsx';
@@ -136,13 +138,14 @@ export default function Player() {
       : <main className="page page--wait" aria-busy="true"><span className="spinner" /></main>;
   }
   const { curve, duels, calendar, recent, weekday, month, months } = data;
-  const mine = me?.name === name;
+  const mine = me?.name === name, year = storyYear();
   const won = trophies?.filter(t => t.unlocked) ?? [];
   const best = [...won].sort((a, b) => RARITY.indexOf(a.rarity?.key ?? a.rarity) - RARITY.indexOf(b.rarity?.key ?? b.rarity)).slice(0, 4);
   const busiest = Math.max(0, ...Object.values(calendar));
   return (
     <main className="page player" style={seat(name)}>
       <Hero data={data} mine={mine} />
+      {months.some(m => m.startsWith(year)) && <YearBrick name={name} year={year} mine={mine} />}
       <Months months={months} value={month} onPick={m => setQuery(m ? { mois: m } : {}, { replace: true, preventScrollReset: true })} />
       {months.length > 0 && (
         <section className="wave-brick">

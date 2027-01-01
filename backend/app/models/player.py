@@ -15,7 +15,8 @@ if TYPE_CHECKING:
 
 
 # Les persos, dans l'ordre de shared/ui/fighters.js. Un joueur porte « knight »,
-# ou « knight.23 » : son 2e look (1 à 4) dans sa 3e pose (1 à 4).
+# ou « knight.23 » : son 2e look (1 à 4) dans sa 3e pose (1 à 4), ou encore
+# « knight.23~FF0000-… » avec ses couleurs à lui (services/fighters.py).
 FIGHTERS = (
     "engineer", "rogue", "skeleton-warrior", "rogue-hooded", "barbarian", "druid",
     "ranger", "knight", "skeleton-mage", "mage", "skeleton-rogue", "skeleton-minion",

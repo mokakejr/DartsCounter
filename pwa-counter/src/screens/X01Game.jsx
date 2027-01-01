@@ -4,8 +4,10 @@ import {
   initialX01State, resolveDarts, resolveTotal, applyTurn, nextPlayer,
   pointsScored, threeDartAverage, suggestCheckout,
 } from '../modes/x01.js';
+import { HANDICAP_START, knownRatings, startsFor } from '../modes/handicap.js';
 import { BULL, hitLabel } from '../../../shared/ui/board.js';
 import { postGame } from '../postGame.js';
+import { turnsOf } from '../turnLog.js';
 import { vibrate } from '../juice.js';
 import ExitConfirmModal from './ExitConfirmModal.jsx';
 import Fit from '../../../shared/ui/Fit.jsx';
@@ -23,13 +25,14 @@ import { useAutoPass, useTable } from '../useTable.js';
 import './FiftyOneGame.css';
 import './X01Game.css';
 
-// 301 / 501 — un seul écran, le départ vient de la route (/301 ou /501).
+// 301 / 501 / Handicap — un seul écran, le départ vient de la route.
 // Même squelette que FiftyOneGame : Dart-Wheel par défaut, clavier en
 // option, live/remote, reprise après reload.
 const INPUT_MODE_KEY = 'dartsInputMode';
 const RING_MULT = { S: 1, D: 2, T: 3, BULL: 1, DBULL: 2, MISS: 0 };
 // Libellés backend (Game.variant) de la règle de sortie.
 const VARIANT_LABEL = { double: 'Double Out', single: 'Straight Out' };
+const HANDICAP_LABEL = { light: 'Léger', normal: 'Normal', heavy: 'Costaud' };
 
 // 'T20' → 20, 'BULL' → 25 : le secteur à cercler sur la cible.
 const checkoutNumber = label => (label === 'BULL' ? BULL : Number(label.replace(/\D/g, '')));
@@ -37,18 +40,23 @@ const checkoutNumber = label => (label === 'BULL' ? BULL : Number(label.replace(
 export default function X01Game() {
   const { state, pathname } = useLocation();
   const navigate = useNavigate();
-  const route = pathname === '/301' ? '/301' : '/501';
-  const start = route === '/301' ? 301 : 501;
-  const modeId = start === 301 ? 'x301' : 'x501';
-  const outRule = state?.variant === 'single' ? 'single' : 'double';
+  const handicap = pathname === '/handicap';
+  const route = handicap || pathname === '/301' ? pathname : '/501';
+  const start = handicap ? HANDICAP_START : route === '/301' ? 301 : 501;
+  const title = handicap ? 'Handicap' : String(start);
+  const modeId = handicap ? 'handicap' : `x${start}`;
+  const outRule = handicap || state?.variant === 'single' ? 'single' : 'double';
   const players = state?.players ?? ['J1', 'J2'];
   const solo = players.length === 1;
-  const isCasual = solo || (state?.isCasual ?? false);
+  const isCasual = solo || handicap || (state?.isCasual ?? false);
   const liveId = state?.liveId ?? null;
   const remote = state?.remote ?? false;
 
   const resume = remote ? null : loadResume(route, players);
-  const [game, setGame] = useState(() => resume?.game ?? initialX01State(players, start, outRule));
+  const [game, setGame] = useState(() => resume?.game ?? initialX01State(
+    players, start, outRule,
+    handicap ? state?.starts ?? startsFor(players, knownRatings(), state?.variant) : undefined,
+  ));
   const [input, setInput] = useState('');
   const [boardDarts, setBoardDarts] = useState(resume?.boardDarts ?? []); // [{value, ring}] du tour
   const [ownInput, setOwnInput] = useState(() => localStorage.getItem(INPUT_MODE_KEY) || 'board');
@@ -154,6 +162,7 @@ export default function X01Game() {
       detail: {
         kind: 'x01',
         start,
+        starts: game.starts,
         darts: Object.fromEntries(players.map((n, i) => [n, scored.darts[i]])),
       },
     });
@@ -161,8 +170,8 @@ export default function X01Game() {
       const winnerName = players[scored.winner];
       emit({ event: 'MATCH_FINISHED', winner: winnerName });
       postGame({
-        mode: String(start),
-        variant: VARIANT_LABEL[outRule],
+        mode: title,
+        variant: handicap ? HANDICAP_LABEL[state?.variant] ?? 'Normal' : VARIANT_LABEL[outRule],
         players,
         scores: pointsScored(scored),
         winner: winnerName,
@@ -174,6 +183,8 @@ export default function X01Game() {
           darts: Object.fromEntries(players.map((n, i) => [n, scored.darts[i]])),
           averages: Object.fromEntries(players.map((n, i) => [n, threeDartAverage(scored, i)])),
           checkout: result.scored,
+          ...(handicap && { starts: game.starts }),
+          turns: turnsOf('x01', [...history, table], scored),
         },
       });
       setGame(scored);
@@ -208,6 +219,7 @@ export default function X01Game() {
       detail: {
         kind: 'x01',
         start,
+        starts: game.starts,
         darts: Object.fromEntries(players.map((n, i) => [n, prev.game.darts[i]])),
       },
     });
@@ -252,7 +264,7 @@ export default function X01Game() {
             dartsThrown={game.darts[game.winner] ?? 0}
           />
         )}
-        <p className="f51__eyebrow">FIN DE PARTIE · {start}</p>
+        <p className="f51__eyebrow">FIN DE PARTIE · {title}</p>
         <div className="f51__podium">
           {ranked.map((r, rank) => (
             <div key={r.name} className={`f51__podium-row${rank === 0 ? ' f51__podium-row--first' : ''}`}>
@@ -268,7 +280,7 @@ export default function X01Game() {
         <Tribunes liveId={liveId} />
         <div className="f51__fin-actions">
           <button className="f51__btn f51__btn--secondary"
-            onClick={() => navigate('/setup', { state: { mode: modeId, variant: outRule, isCasual, again } })}>
+            onClick={() => navigate('/setup', { state: { mode: modeId, variant: handicap ? state?.variant : outRule, isCasual, again } })}>
             REJOUER
           </button>
           <button className="f51__btn f51__btn--primary" onClick={() => navigate('/', { state: { again } })}>
@@ -295,7 +307,7 @@ export default function X01Game() {
       <div className="f51__header">
         <button className="f51__back" onClick={() => setShowExit(true)}>←</button>
         <span className="f51__title">
-          {start}
+          {title}
           <span className="x01__rule">{outRule === 'double' ? 'DOUBLE OUT' : 'SIMPLE OUT'}</span>
         </span>
         {liveId && <CrowdButton className="f51__back" crowd={crowd} current={players[player]} authors={voices} muted={focusMode} onToggle={toggleFocus} emit={emit} />}

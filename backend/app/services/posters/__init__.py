@@ -9,6 +9,7 @@ import io
 import logging
 import time
 import uuid
+from functools import lru_cache
 from pathlib import Path
 
 import resvg_py
@@ -34,6 +35,12 @@ def render(svg: str, scale: float = SCALE) -> bytes:
     out = io.BytesIO()
     Image.open(io.BytesIO(bytes(png))).convert("RGB").save(out, "JPEG", quality=88, optimize=True)
     return out.getvalue()
+
+
+@lru_cache(maxsize=32)
+def render_cached(svg: str) -> bytes:
+    """Pour une image redemandée telle quelle : on ne la dessine qu'une fois."""
+    return render(svg)
 
 
 def _write(svg: str) -> str:

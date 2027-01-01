@@ -1,0 +1,6 @@
+.year-brick { --ground: color-mix(in srgb, var(--seat) 30%, var(--bg)); position: relative; isolation: isolate; display: grid; align-items: end; overflow: hidden; height: 176px; padding: 0 18px 12px; border-radius: 20px; background: radial-gradient(90% 130% at 100% 0%, color-mix(in srgb, var(--seat) 88%, var(--bg)), transparent 82%), var(--ground); color: var(--text); text-decoration: none; }
+.year-brick::after { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(to top, var(--ground) 16%, transparent 56%); }
+.year-brick em { position: absolute; z-index: -3; top: 14px; left: 16px; font: 400 104px/1 var(--font-display); }
+.year-brick img { position: absolute; z-index: -2; top: -4px; right: -26px; width: 226px; }
+.year-brick b { min-width: 0; font: 400 38px/1.2 var(--font-display); text-transform: uppercase; }
+@media (min-width: 1024px) { .year-brick { height: 220px; } .year-brick em { font-size: 132px; } .year-brick img { right: 10px; width: 280px; } .year-brick b { font-size: 52px; } }

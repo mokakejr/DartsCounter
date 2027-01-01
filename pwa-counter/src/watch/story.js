@@ -3,11 +3,13 @@
 // par tour. Module pur : même journal = même histoire chez tout le monde, y
 // compris pour un spectateur qui arrive à la fin.
 
+import { toPar } from '../modes/golf.js';
 import { MEX_LIVES } from '../modes/mexicain.js';
 
 const KIND_BY_MODE = {
   Cricket: 'cricket', 'Super Cricket': 'cricket',
   301: 'x01', 501: 'x01', 51: 'fiftyOne',
+  Golf: 'golf', Handicap: 'x01',
   Shanghai: 'shanghai', Killer: 'killer', 'Halve It': 'halveIt', Mexicain: 'mexicain',
 };
 
@@ -21,6 +23,7 @@ export const RULES = {
   fiftyOne: POINTS,
   halveIt: { ...POINTS, options: ['Coupé en deux', 'Moins de 40', '40 et +'] },
   shanghai: TOUCHES,
+  golf: { ...TOUCHES, steps: [1, 2], options: ['À côté', 'Le par', 'Mieux que le par'] },
   mexicain: TOUCHES,
   killer: { ...TOUCHES, steps: [1, 2], options: ['Que dalle', '1 touche', '2 touches et +'] },
 };
@@ -31,7 +34,7 @@ export const BET_LOSS = 5;
 const SIDE_BONUS = 60; // soutenir le gagnant depuis le début
 
 const LIVES = new Set(['killer', 'mexicain']);
-const COUNTS_TOUCHES = new Set(['cricket', 'shanghai', 'mexicain', 'killer']);
+const COUNTS_TOUCHES = new Set(['golf', 'cricket', 'shanghai', 'mexicain', 'killer']);
 
 function kindOf(match) {
   return match.detail?.kind ?? KIND_BY_MODE[match.mode] ?? 'other';
@@ -60,13 +63,14 @@ function startingScore(match, kind) {
 export function createStory(match) {
   const kind = kindOf(match);
   const start = startingScore(match, kind);
+  const starts = match.detail?.starts ?? match.options?.starts; // Handicap : chacun le sien
   let story = {
     kind,
     salt: [...(match.id ?? '')].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 997, 0),
     mode: match.mode,
     variant: match.variant,
     players: match.players,
-    scores: Object.fromEntries(match.players.map(p => [p, start])),
+    scores: Object.fromEntries(match.players.map((p, i) => [p, starts?.[i] ?? start])),
     detail: null,
     round: null, // seuls certains jeux l'envoient, sinon il se déduit
     turns: [], // tours terminés
@@ -251,6 +255,8 @@ export function readTurn(story, turn) {
   if (!COUNTS_TOUCHES.has(story.kind)) {
     value = story.kind === 'x01' ? -delta : story.kind === 'fiftyOne' ? delta * 5 : Math.max(delta, 0);
   }
+  // Golf : la dernière fléchette fait le trou, 5 coups si elle est à côté.
+  if (story.kind === 'golf') value = turn.hits.at(-1)?.n ?? 0;
   const { steps } = rulesOf(story);
   const level = value < steps[0] ? 0 : value < steps[1] ? 1 : 2;
 
@@ -279,15 +285,18 @@ export function readTurn(story, turn) {
  *  (place 0). Les ex æquo partagent leur place. */
 export function ranking(story, at = story) {
   const marks = name => sum(at.detail?.marks?.[story.players.indexOf(name)] ?? []);
-  const lowWins = story.kind === 'x01' || (story.kind === 'cricket' && story.variant === 'cutthroat');
+  const lowWins = story.kind === 'x01' || story.kind === 'golf' || (story.kind === 'cricket' && story.variant === 'cutthroat');
+  // Golf : l'écart au par, sinon celui qui n'a pas encore joué le trou passe devant.
+  const card = story.kind === 'golf' && at.detail?.card;
+  const value = ({ name, score }) => (card ? toPar({ card }, story.players.indexOf(name)) : score ?? 0);
   const won = name => story.finished && at === story && name === story.winner;
   const order = story.players
     .map(name => ({ name, score: at.scores[name] }))
     .sort((a, b) =>
       won(b.name) - won(a.name)
-      || (lowWins ? 1 : -1) * ((a.score ?? 0) - (b.score ?? 0))
+      || (lowWins ? 1 : -1) * (value(a) - value(b))
       || marks(b.name) - marks(a.name));
-  const level = (a, b) => a.score === b.score && marks(a.name) === marks(b.name) && !won(a.name);
+  const level = (a, b) => value(a) === value(b) && marks(a.name) === marks(b.name) && !won(a.name);
   return order.map(row => ({ ...row, place: order.findIndex(other => other === row || level(other, row)) }));
 }
 

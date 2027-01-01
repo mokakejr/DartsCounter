@@ -129,7 +129,7 @@ export default function PlayHome() {
         </section>
       )}
 
-      <div className={`home__grid${games.length > 8 ? ' home__grid--ten' : ''}`}>
+      <div className={`home__grid${games.length > 10 ? ' home__grid--many' : ''}`}>
         {games.map(g => (
           <button
             key={g.id}

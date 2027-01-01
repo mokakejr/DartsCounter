@@ -88,6 +88,12 @@ async def merge_players(keep_name: str, absorb_name: str, dry_run: bool) -> dict
                 raw["winner"] = keep_name
             game.raw_data = raw
 
+        # Dans les gradins aussi, même des parties où il ne jouait pas.
+        watched = await session.execute(select(Game).where(Game.raw_data["crowd"].contains([{"name": absorb_name}])))
+        for game in watched.scalars():
+            crowd = [{**f, "name": keep_name} if f["name"] == absorb_name else f for f in game.raw_data["crowd"]]
+            game.raw_data = {**game.raw_data, "crowd": crowd}
+
         # Scoped to to_merge only — a conflicting game's winner_id must not
         # be touched, since "keep" may have been a separate, independent
         # participant in it with their own unrelated result.

@@ -1,3 +1,7 @@
+import io
+
+from PIL import Image
+
 from tests.test_leagues import _create_league, _signup
 
 
@@ -167,6 +171,26 @@ async def test_rank_progress():
     assert r.remaining == round(third * 0.75)
     top = rank_progress(10**6, config)
     assert (top.tier, top.part, top.remaining) == ("Grand Champion", 1, None)
+
+
+async def test_fighter_in_its_own_colors(client):
+    """Les couleurs voyagent dans le code du perso ; le serveur dessine l'image."""
+    headers = await _signup(client, "Zoé")
+    red = "knight.11~FF0000-----"  # l'armure en rouge, le reste comme avant
+    assert (await client.patch("/players/me", json={"fighter": red}, headers=headers)).json()["fighter"] == red
+    for wrong in ("knight.11~FF0000", "knight.11~red-----", "knight.11~ff0000-----", "knight.11~FF0000-----/../x"):
+        assert (await client.patch("/players/me", json={"fighter": wrong}, headers=headers)).status_code == 422
+
+    def pixel(data):
+        return Image.open(io.BytesIO(data)).convert("RGB").getpixel((400, 250))  # le casque
+
+    res = await client.get(f"/fighters/{red}.webp")
+    assert res.status_code == 200 and res.headers["content-type"] == "image/webp"
+    r, g, b = pixel(res.content)
+    assert r > 90 and g < 60 and b < 60
+    assert (await client.get(f"/fighters/{red}@duel.webp")).status_code == 200
+    for wrong in ("knight.11", "knight.11~FF0000", "nobody.11~FF0000-----", f"{red}@side"):
+        assert (await client.get(f"/fighters/{wrong}.webp")).status_code == 404
 
 
 async def test_fighters_are_distinct_then_chosen(client):

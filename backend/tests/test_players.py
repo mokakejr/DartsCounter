@@ -1,3 +1,7 @@
+from app.core.db import async_session
+from app.models.elo_config import ScoreDirection
+
+
 async def _signup(client, name="Alice", password="hunter22"):
     resp = await client.post("/auth/signup", json={"name": name, "password": password})
     return resp.json()["access_token"]
@@ -155,3 +159,21 @@ async def test_ping_dispatches_and_then_cooldowns(client, fake_httpx, fake_redis
     assert second.status_code == 429
     assert second.json()["detail"]["retry_after_seconds"] > 0
     assert len(fake_httpx.calls) == 1  # not re-sent
+
+
+async def test_players_carry_their_elo(client):
+    await client.post("/games", json={"date": "2026-04-01T10:00:00Z", "mode": "Cricket", "players": ["Alice", "Bob"], "scores": [20, 10], "winner": "Alice"})
+    await client.post("/games", json={"date": "2026-04-01T10:00:00Z", "mode": "Handicap", "is_casual": True, "players": ["Zoé", "Bob"], "scores": [301, 10], "winner": "Zoé"})
+    elo = {p["name"]: p["elo"] for p in (await client.get("/players")).json()}
+    assert elo["Alice"] > elo["Bob"]
+    assert elo["Zoé"] is None  # que de l'amical : pas encore d'Elo
+
+
+async def test_golf_lowest_total_ranks_first(client):
+    async with async_session() as session:
+        session.add(ScoreDirection(mode="Golf", mode_key="golf", variant_key="", lower_is_better=True))
+        await session.commit()
+    game = await client.post("/games", json={"date": "2026-04-01T10:00:00Z", "mode": "Golf", "variant": "9 trous", "players": ["Alice", "Bob", "Cléo"], "scores": [31, 20, 25], "winner": "Bob"})
+    assert game.status_code in (200, 201)
+    elo = {p["name"]: p["elo"] for p in (await client.get("/players")).json()}
+    assert elo["Bob"] > elo["Cléo"] > elo["Alice"]

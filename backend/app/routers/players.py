@@ -1,6 +1,7 @@
+import asyncio
 import uuid
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Path, Query, Response, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import get_db
@@ -10,13 +11,17 @@ from app.models.elo import GLOBAL_SCOPE
 from app.schemas.elo import EloHistoryRead, PlayerEloExtremesRead, PlayerRatingRead
 from app.schemas.overview import ProfileRead
 from app.schemas.player import PlayerRead, ProfileUpdate
+from app.schemas.year import YearRead
 from app.services import elo_query
 from app.services import ping as ping_service
 from app.services import players as players_service
 from app.services.notifications import send_who_plays
 from app.services.overview import player_profile
+from app.services.posters import draw, render_cached
+from app.services.posters.kit import Who
 from app.services.rooms import is_open, seconds_until_open
 from app.services.uploads import InvalidImageError, Slot, save_image
+from app.services.year import player_year
 
 router = APIRouter(tags=["players"])
 
@@ -148,6 +153,32 @@ async def get_profile(
     if player is None:
         raise HTTPException(404, "Player not found")
     return await player_profile(session, player, league_id, month)
+
+
+async def _year(name: str, year: int, session: AsyncSession) -> YearRead:
+    player = await players_service.get_by_name(session, name)
+    if player is None:
+        raise HTTPException(404, "Player not found")
+    return await player_year(session, player, year)
+
+
+# Avant /year/{year}, qui lirait « 2026.jpg » comme une année.
+@router.get("/players/{name}/year/{year}.jpg")
+async def get_year_card(name: str, year: int = Path(ge=2000, le=2100), session: AsyncSession = Depends(get_db)) -> Response:
+    """La rétro en une image, à partager."""
+    data = await _year(name, year, session)
+    if not data.games:
+        raise HTTPException(404, "No game that year")
+    names = [data.player, data.nemesis.name] if data.nemesis else [data.player]
+    people = [Who.of(await players_service.get_by_name(session, n)) for n in names]
+    jpg = await asyncio.to_thread(lambda: render_cached(draw.year(data, *people)))
+    return Response(jpg, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=600"})
+
+
+@router.get("/players/{name}/year/{year}", response_model=YearRead)
+async def get_year(name: str, year: int = Path(ge=2000, le=2100), session: AsyncSession = Depends(get_db)) -> YearRead:
+    """La rétro d'un joueur."""
+    return await _year(name, year, session)
 
 
 @router.post("/players/ping", status_code=202)

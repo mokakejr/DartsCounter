@@ -66,13 +66,13 @@ function Lobby({ matchId }) {
     const { match: m, fighter: look } = latest.current;
     // Le créateur a posé le mode et ses réglages (variante, vies, tirages au
     // sort) dans les options du match : tous les téléphones lancent la même partie.
-    const { mode, variant, isCasual = false, lives, targets, numbers } = m.options;
+    const { mode, variant, isCasual = false, lives, targets, numbers, starts } = m.options;
     const game = { mode, players: m.players, variant: variant ?? undefined, isCasual, lives };
     rememberGame(game);
     navigate(MODE_ROUTE[mode], {
       replace: true,
       state: {
-        ...game, targets, numbers, liveId: matchId, remote: true, mine: seats, gameId: m.game_id,
+        ...game, targets, numbers, starts, liveId: matchId, remote: true, mine: seats, gameId: m.game_id,
         startedAt: startedAt * 1000, fighters: Object.fromEntries(m.players.map(p => [p, look(p)])),
       },
     });

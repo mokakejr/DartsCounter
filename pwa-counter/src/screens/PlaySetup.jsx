@@ -7,6 +7,7 @@ import Pick from '../components/Pick.jsx';
 import PlayerPicker from '../components/PlayerPicker.jsx';
 import { createLiveMatch } from '../live.js';
 import { gameOf } from '../modes/catalog.js';
+import { startsFor } from '../modes/handicap.js';
 import { MODE_LABEL, MODE_ROUTE } from '../modes/registry.js';
 import { shuffle } from '../modes/shanghaiVariants.js';
 import morph from '../morph.js';
@@ -29,7 +30,7 @@ export default function PlaySetup() {
   const navigate = useNavigate();
   const { state } = useLocation();
   const game = gameOf(state?.mode);
-  const { setup, update, names, add, label, fighter } = useSetup();
+  const { setup, update, names, add, label, fighter, ratings } = useSetup();
   const [picking, setPicking] = useState(false);
   const again = state?.again; // à distance, la suite : les autres téléphones suivent
   useFollow(again);
@@ -42,6 +43,7 @@ export default function PlaySetup() {
   const alone = !!game.alone && !again && players.length === 1; // un 501 en solo
   const solo = game.solo || alone;
   const isCasual = !!game.casual || alone || setup.isCasual;
+  const starts = game.id === 'handicap' && players.length > 1 ? startsFor(players, ratings, settings.variant) : undefined;
   const set = patch => update({ games: { ...setup.games, [game.id]: { ...settings, ...patch } } });
   const seat = list => update({ players: list });
 
@@ -65,8 +67,8 @@ export default function PlaySetup() {
     }
     // Diffusion en direct, au mieux : hors-ligne, la partie démarre sans elle.
     // Une partie amicale ne déclenche pas d'annonce de début côté webhook.
-    const live = solo ? null : await createLiveMatch({ mode: MODE_LABEL[mode], players, variant, options: { isCasual, lives } });
-    navigate(MODE_ROUTE[mode], { state: { players, variant, mode, isCasual, lives, liveId: live?.id ?? null } });
+    const live = solo ? null : await createLiveMatch({ mode: MODE_LABEL[mode], players, variant, options: { isCasual, lives, starts } });
+    navigate(MODE_ROUTE[mode], { state: { players, variant, mode, isCasual, lives, starts, liveId: live?.id ?? null } });
   }
 
   return (
@@ -101,7 +103,7 @@ export default function PlaySetup() {
             {players.map((p, i) => (
               <li key={p}>
                 <Face fighter={fighter(p)} seat={i} />
-                <Fit className="prep__name">{label(p)}</Fit>
+                {starts ? <span className="prep__from"><Fit className="prep__name">{label(p)}</Fit><b>part de {starts[i]}</b></span> : <Fit className="prep__name">{label(p)}</Fit>}
                 {!game.solo && <button aria-label={`Retirer ${label(p)}`} onClick={() => seat(players.filter(n => n !== p))}>✕</button>}
               </li>
             ))}

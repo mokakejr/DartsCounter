@@ -1,4 +1,5 @@
 import { postGameToServer } from './api/games.js';
+import { reportCrowd } from './crowdReport.js';
 import { enqueueGame } from './offlineQueue.js';
 import { registerBackgroundSync } from './sync.js';
 import { clearResume } from './resume.js';
@@ -50,7 +51,8 @@ export async function postGame({ mode, variant, players, scores, winner, started
   };
 
   try {
-    await postGameToServer(payload);
+    const game = await postGameToServer(payload);
+    if (liveId) reportCrowd(game.id, liveId); // en arrière-plan
   } catch {
     await enqueueGame(payload);
     await registerBackgroundSync();

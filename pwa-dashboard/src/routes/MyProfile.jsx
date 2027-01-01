@@ -5,10 +5,13 @@ import { FIGHTERS, LOOKS, POSES, fighterOf, parseFighter } from '../../../shared
 import CricketMark from '../../../shared/ui/CricketMark.jsx';
 import Fit from '../../../shared/ui/Fit.jsx';
 import { updateProfile, uploadImage } from '../api/players.js';
+import FighterColors from '../components/FighterColors.jsx';
 import { censorName } from '../lib/censor.js';
 import { isReducedAnimations, setReducedAnimations } from '../lib/performanceMode.js';
 import { useAuth } from '../lib/useAuth.jsx';
 import { chosen, fighterColor, playerPath, usePlayers } from '../lib/usePlayers.jsx';
+import LiveFighter from '../ui/LiveFighter.jsx';
+import { STYLES, styleColors } from '../ui/fighterColors.js';
 import { fighterImage } from '../ui/fighters.js';
 import './MyProfile.css';
 
@@ -18,15 +21,15 @@ const FlightEditor = page(() => import('../components/FlightEditor.jsx'));
 const MAX_NAME = 12; // même limite que le serveur
 // Les couleurs des jeux, en clair : le serveur garde un code hexadécimal.
 const COLORS = ['#32D4BD', '#FF9F1C', '#B14BFF', '#FF2E88', '#5CC3F0', '#D6F95A', '#FF2D3F', '#80E992', '#5CA5F7', '#EDE4CF'];
-const TABS = ['Perso', 'Look', 'Pose', 'Fond', 'Nom'];
+const TABS = ['Perso', 'Look', 'Couleurs', 'Pose', 'Fond', 'Nom'];
 const hexOf = token => getComputedStyle(document.documentElement).getPropertyValue(token.slice(4, -1)).trim().toUpperCase();
 
 /** Des persos à toucher : le choisi s'allume et porte la coche. */
-const Cast = ({ name, options, worn, onPick, big }) => (
+const Cast = ({ name, options, worn, onPick, big, names }) => (
   <div className={`me__cast${big ? ' me__cast--big' : ''}`} role="radiogroup" aria-label={name}>
     {options.map((fighter, i) => (
-      <button key={i} type="button" role="radio" aria-checked={fighter === worn} aria-label={`${name} ${i + 1}`} onClick={() => onPick(fighter)}>
-        <img alt="" src={fighterImage(fighter)} />{fighter === worn && <CricketMark marks={3} />}
+      <button key={i} type="button" role="radio" aria-checked={fighter === worn} aria-label={names?.[i] ?? `${name} ${i + 1}`} onClick={() => onPick(fighter)}>
+        <img alt="" src={fighterImage(fighter)} />{names?.[i] && <b><Fit>{names[i]}</Fit></b>}{fighter === worn && <CricketMark marks={3} />}
       </button>
     ))}
   </div>
@@ -74,14 +77,16 @@ function Form({ player }) {
   return (
     <main className="page me" style={{ '--seat': picked ?? fighterColor(fighter) }}>
       <form onSubmit={save}>
-        <section className="me__hero"><img alt="" src={fighterImage(fighter)} /><h1><Fit>{censorName(shown.trim() || name || player.name)}</Fit></h1></section>
+        <section className="me__hero"><LiveFighter fighter={fighter} /><h1><Fit>{censorName(shown.trim() || name || player.name)}</Fit></h1></section>
         <div className="me__edit">
           <div className="me__tabs" role="tablist" aria-label="Ce que je change">
             {TABS.map(t => <button key={t} type="button" role="tab" aria-selected={t === tab} onClick={() => setTab(t)}>{t}</button>)}
           </div>
           <div className="me__panel" role="tabpanel" aria-label={tab}>
             {tab === 'Perso' && <Cast name="Perso" options={FIGHTERS.map(id => (id === worn.id ? fighter : id))} worn={fighter} onPick={change(setFighter)} />}
-            {tab === 'Look' && <Cast big name="Look" options={LOOKS.map(look => fighterOf({ ...worn, look }))} worn={fighter} onPick={change(setFighter)} />}
+            {tab === 'Look' && <Cast name="Look" names={[...LOOKS.map(look => `Look ${look}`), ...STYLES.map(s => s.name)]} worn={fighter} onPick={change(setFighter)}
+              options={[...LOOKS.map(look => fighterOf({ ...worn, look, colors: [] })), ...STYLES.map(s => fighterOf({ ...worn, look: 1, colors: styleColors(s, worn.id) }))]} />}
+            {tab === 'Couleurs' && <FighterColors key={worn.id} fighter={fighter} onPick={change(setFighter)} />}
             {tab === 'Pose' && <Cast big name="Pose" options={POSES.map(pose => fighterOf({ ...worn, pose }))} worn={fighter} onPick={change(setFighter)} />}
             {tab === 'Fond' && (
               <div className="me__colors" role="radiogroup" aria-label="Fond">

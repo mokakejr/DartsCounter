@@ -18,6 +18,16 @@ Les fichiers `.glb` viennent du paquet npm `@nice2dev/assets-3d-games` 1.1.0
 - `sculptures.py` : le Bull et le chat ne sont pas dans le pack. Ils ont le corps et le squelette
   du barbare (`base`), avec une tête sculptée ici et attachée à l'os de la tête : ils suivent les
   poses et les animations comme les autres. Leurs looks repeignent la palette (`looks`).
+- `parties.json` : les parties à colorier de chaque perso et leurs cases dans la palette. L'ordre
+  compte : les joueurs ont une couleur par partie dans leur code (`knight.23~FF0000--…`), la
+  fléchette en dernier. Ne jamais retirer ni déplacer une partie, sinon leurs couleurs glissent.
+- `modele.py` : ce que `render.py` sort en plus, pour la 3D du site et les couleurs au choix.
+- `tout.py` : lance tout ça et range le résultat (`python tout.py <…/files> <dossier de travail> [perso…]`).
+  `shared/fighters/3d/` : un modèle par perso, ses quatre poses, une palette par look.
+  `shared/fighters/teinte/` : chaque pose en gris, et le numéro de la partie de chaque pixel ; le
+  serveur s'en sert pour dessiner le perso aux couleurs du joueur (`backend/app/services/fighters.py`).
+  Le mouvement lui-même est dans `pwa-dashboard/src/ui/fighter3d.js`.
+- `lueur.py` : allume les yeux des squelettes sur les images finies, après un nouveau rendu.
 - `render.py` : le rendu, avec Blender en module Python (`bpy`).
 
 ```bash

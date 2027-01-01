@@ -6,8 +6,10 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.models.player import FIGHTERS
+from app.services.fighters import parts
 
-_WORN = re.compile(r"[1-4]{2}")  # look, pose
+# Le look, la pose, puis les couleurs choisies (services/fighters.py).
+_WORN = re.compile(r"[1-4]{2}(~([0-9A-F]{6})?(-([0-9A-F]{6})?)*)?")
 _HEX_COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 FlightMode = Literal["symmetric", "paired"]
@@ -43,6 +45,8 @@ class PlayerRead(BaseModel):
     games_played: int | None = None
     # Only populated on GET /players: every game ever played, casual included.
     games_total: int | None = None
+    # Only populated on GET /players: l'Elo général, pour les départs du Handicap.
+    elo: int | None = None
     # Ferveur progression + daily play streak (already read-time corrected:
     # 0 once the chain is broken, weekends never break it).
     ferveur_xp: int = 0
@@ -67,6 +71,8 @@ class ProfileUpdate(BaseModel):
         fighter, dot, worn = (value or "").partition(".")
         if fighter not in FIGHTERS or (dot and not _WORN.fullmatch(worn)):
             raise ValueError("unknown fighter")
+        if "~" in worn and worn.count("-") + 1 != len(parts()[fighter]):
+            raise ValueError("one color per part")
         return value
 
     @field_validator("accent_color")

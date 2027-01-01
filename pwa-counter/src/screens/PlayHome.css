@@ -78,9 +78,8 @@
   .home__challenges, .home__waiting { grid-column: 1 / -1; }
   .home__waiting { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--sp-3); }
   .home__team { margin-left: var(--sp-4); }
-  .home__grid { grid-column: 1 / -1; align-self: stretch; grid-template-columns: repeat(4, 1fr); gap: var(--sp-3); grid-auto-rows: minmax(0, 1fr); }
+  .home__grid { grid-column: 1 / -1; align-self: stretch; grid-template-columns: repeat(5, 1fr); gap: var(--sp-3); grid-auto-rows: minmax(0, 1fr); }
   .brick::after { background: linear-gradient(to top, var(--u-ground) 28%, transparent 60%); }
-  .home__grid--ten { grid-template-columns: repeat(5, 1fr); }
-  .brick .art { --art: 108%; --art-em: 19px; }
-  .home__grid--ten .art { --art: 124%; --art-em: 17px; }
+  .home__grid--many { grid-template-columns: repeat(6, 1fr); }
+  .brick .art { --art: 124%; --art-em: 17px; }
 }

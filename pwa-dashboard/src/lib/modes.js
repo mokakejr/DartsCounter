@@ -10,6 +10,8 @@ const MODES = {
   FiftyOne: ['fiftyOne', '51'],
   301: ['x501', '301'],
   501: ['x501', '501'],
+  Golf: ['golf', 'Golf'],
+  Handicap: ['handicap', 'Handicap'],
   Killer: ['killer', 'Killer'],
   HalveIt: ['halveIt', 'Halve It'],
   Bob27: ['bob27', 'Bob’s 27'],

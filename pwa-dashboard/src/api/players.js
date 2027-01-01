@@ -1,4 +1,4 @@
-import { apiGet, apiPatch, apiPost, apiUpload } from './client.js';
+import { apiFile, apiGet, apiPatch, apiPost, apiUpload } from './client.js';
 
 export function fetchPlayers() {
   return apiGet('/players');
@@ -46,3 +46,8 @@ export function fetchPlayerEloExtremes(name, scope) {
 /** Toute la page d'un joueur. leagueId : la ligue où compter sa place ; month : ses
  *  chiffres d'un seul mois (« 2026-12 »). */
 export const fetchProfile = (name, leagueId, month) => apiGet(`/players/${encodeURIComponent(name)}/profile`, { league_id: leagueId, month });
+
+const yearOf = (name, year) => `/players/${encodeURIComponent(name)}/year/${year}`;
+/** La rétro d'un joueur : son année en chiffres, et la même en une image. */
+export const fetchYear = (name, year) => apiGet(yearOf(name, year));
+export const fetchYearCard = (name, year) => apiFile(`${yearOf(name, year)}.jpg`);

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { fetchPlayers } from './api/players.js';
 import { FIGHTERS, fighterImage } from '../../shared/ui/fighters.js';
+import { knownRatings, rememberRatings } from './modes/handicap.js';
 import { pseudo, rememberPseudos } from './names.js';
 import { loadSetup, saveSetup } from './setup.js';
 
@@ -31,12 +32,15 @@ export default function useSetup() {
   const [games, setGames] = useState(() => read(GAMES_KEY, {}));
   const [fighters, setFighters] = useState(() => read(FIGHTERS_KEY, {}));
 
+  const [ratings, setRatings] = useState(knownRatings);
+
   const update = useCallback(patch => setSetup(s => saveSetup({ ...s, ...patch })), []);
 
   useEffect(() => {
     fetchPlayers().then(players => {
       const names = [...players].sort(byAge).map(p => p.name);
       rememberPseudos(players);
+      setRatings(rememberRatings(players));
       setServer(names);
       const played = Object.fromEntries(players.map(p => [p.name, p.games_total ?? 0]));
       setGames(played);
@@ -65,7 +69,7 @@ export default function useSetup() {
     .sort((a, b) => (games[b] ?? 0) - (games[a] ?? 0) || a.localeCompare(b, 'fr'));
 
   return {
-    setup, update, names, add,
+    setup, update, names, add, ratings,
     label: pseudo,
     fighter: name => wornBy(name, fighters, known),
   };

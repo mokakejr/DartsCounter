@@ -5,7 +5,7 @@ Tout est placé en points sur 400 de large ; les tailles viennent des maquettes 
 
 from app.services.posters.kit import (
     ACCENT, BG, CK, CK_GLOW, CK_INK, CK_SOFT, CK_TEXT, MUTED, NEON, NIGHT, PAPER, PINK, TEXT, Canvas, Who,
-    art, duel, duration, fighter, flame, mix, number, of, signed, text, trophy, wrap,
+    art, duel, duration, fighter, flame, mix, number, of, signed, text, trophy, width_of, wrap,
 )  # fmt: skip
 
 STAND = mix(CK[0], 0.34, CK_GLOW)
@@ -16,6 +16,7 @@ MODES = {
     "ShanghaiBull": ("shanghai", "Shanghai Bull"), "ShanghaiRandom": ("shanghai", "Shanghai Random"),
     "ShanghaiCrazy": ("shanghai", "Shanghai Crazy"), "FiftyOne": ("fiftyOne", "51"),
     "301": ("x501", "301"), "501": ("x501", "501"), "Killer": ("killer", "Killer"),
+    "Golf": ("golf", "Golf"), "Handicap": ("handicap", "Handicap"),
     "HalveIt": ("halveIt", "Halve It"), "Bob27": ("bob27", "Bob’s 27"),
     "RoundTheClock": ("roundTheClock", "Le tour"),
 }  # fmt: skip
@@ -362,9 +363,25 @@ def week(data: dict) -> str:
 
 
 def _w(value, size: float) -> float:
-    from app.services.posters.kit import width_of
-
     return width_of(str(value), size)
+
+
+# ═══ La rétro ═══
+def years(year: int, people: list[Who]) -> str:
+    """Le millésime, et ceux qui ont joué cette année-là : six au plus."""
+    shown = people[:6]
+    c = Canvas(400)
+    base = mix(PINK, 0.24, NIGHT)
+    c += c.rect(0, 0, 400, 400, NIGHT)
+    c.ground(0, 0, 400, 400, base, mix(PINK, 0.72, NIGHT), 1.0, 0.8, 0.8)
+    c += text(year, 200, 176, 196, anchor="middle", fit=372)
+    w = 400 / len(shown)
+    size = min(250, w * 2.1)
+    for i, who in enumerate(shown):
+        c += fighter(who, (i + 0.5) * w - size / 2, 344 - size, size)
+    c.fade(0, 0, 400, 400, NIGHT, 0.14, 0.4)
+    c += text("Vos rétros sont là", 200, 378, 46, anchor="middle", fit=368)
+    return c.svg()
 
 
 # ═══ L'annonce du nouveau site ═══
@@ -426,4 +443,51 @@ def new_site(people: list[Who]) -> str:
         half = c.clip(204, y, 98, 150) + c.rect(204, y, 98, 150, a.ground) + duel(a, 190, y - 4, 124) + "</g>"
         half += c.clip(302, y, 98, 150) + c.rect(302, y, 98, 150, b.ground) + duel(b, 290, y - 4, 124, flip=True) + "</g>"
         brick(204, y, BG, BG, "Duels", "Qui mène, joueur par joueur", half)
+    return c.svg()
+
+
+# ═══ La rétro ═══
+def year(data, who: Who, foe: Who | None = None) -> str:
+    """L'année d'un joueur : son perso devant le millésime, quatre chiffres, son jeu et sa bête noire."""
+    c = Canvas(660)
+    c.ground(0, 0, 400, 660, who.ground, mix(who.color, 0.92, BG), 1.1, 0.8, 0.82)
+    c += text(data.year, 200, 204, 212, anchor="middle", fit=384)
+    c += fighter(who, 6, 62, 388)
+    c.fade(0, 0, 400, 660, who.ground, 0.44, 0.64)
+    style = data.style.title if data.style else ""
+    beside = min(150, width_of(style.upper(), 24)) + 14 if style else 0
+    c += text(who.name, 18, 400, 72, fit=364 - beside)
+    if style:
+        c += text("Son style", 382, 372, 14, kind="inter", anchor="end") + text(style, 382, 400, 24, anchor="end", fit=150)
+
+    facts = [(number(data.games), "parties" if data.games > 1 else "partie"), (number(data.wins), "victoires" if data.wins > 1 else "victoire")]
+    if data.streak and data.streak.wins > 1:
+        facts.append((number(data.streak.wins), "d’affilée"))
+    if data.peak:
+        facts.append((number(data.peak.elo), "au sommet"))
+    x = 18.0
+    for value, label in facts:
+        c += text(value, x, 458, 46) + text(label, x + 1, 480, 15, kind="inter")
+        x += max(width_of(value, 46), width_of(label, 15, "inter")) + 20
+
+    bricks = []
+    if data.favourite:
+        bricks.append("game")
+    if foe:
+        bricks.append("foe")
+    w = (364 - 12 * (len(bricks) - 1)) / max(1, len(bricks))
+    for i, kind in enumerate(bricks):
+        left = 18 + i * (w + 12)
+        c += c.clip(left, 502, w, 140, 18)
+        if kind == "game":
+            look = MODES.get(data.favourite.mode, ("halveIt", ""))[0]
+            c += c.rect(left, 502, w, 140, BG) + art(f"jeu-{look}", left, 502, w, 140, 'preserveAspectRatio="xMidYMid slice"')
+            c.fade(left, 502, w, 140, BG, 0.3, 0.72)
+            label, value = "Son jeu", mode_name(data.favourite.mode)
+        else:
+            c.ground(left, 502, w, 140, foe.ground, mix(foe.color, 0.9, BG), 1.1, 0.9)
+            c += fighter(foe, left + w / 2 - 80, 490, 160)
+            c.fade(left, 502, w, 140, foe.ground, 0.34, 0.7)
+            label, value = "Sa bête noire", foe.name
+        c += text(label, left + 13, 600, 14, kind="inter") + text(value, left + 13, 632, 26, fit=w - 26) + "</g>"
     return c.svg()

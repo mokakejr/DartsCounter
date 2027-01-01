@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import Fit from '../../../shared/ui/Fit.jsx';
+import { fetchYear } from '../api/players.js';
 import { fetchLatestTrophies, fetchOverview } from '../api/stats.js';
 import LeagueLog, { Records } from '../components/LeagueLog.jsx';
 import TopBricks from '../components/TopBricks.jsx';
+import YearBrick from '../components/YearBrick.jsx';
 import TrophyBrick from '../components/TrophyBrick.jsx';
 import { fmt, pct } from '../lib/format.js';
+import { storySeason, storyYear, yearSeen } from '../lib/year.js';
 import { artOf, modeLabel } from '../lib/modes.js';
 import { useApi } from '../lib/useApi.js';
 import { useAuth } from '../lib/useAuth.jsx';
@@ -87,6 +90,8 @@ export default function League() {
   const wide = useWide();
   const [mode, setMode] = useState(null);
   const key = scope.join();
+  const year = storyYear();
+  const { data: myYear } = useApi(player && storySeason() && !yearSeen(player.name, year) ? `${player.name}:${year}` : null, () => fetchYear(player.name, year));
   const { data, error, reload } = useApi(`${key}:${mode ?? ''}`, () => fetchOverview(scope, mode));
   const { data: trophies } = useApi(key, () => fetchLatestTrophies(scope));
 
@@ -101,8 +106,9 @@ export default function League() {
   return (
     <main className="page league">
       <TopBricks />
+      {myYear?.games > 0 && <YearBrick name={me} year={year} mine />}
       {podium.length > 0
-        ? <section className={`podium podium--${podium.length}`}>{podium.map((p, i) => <FighterBrick key={p.id} player={p} position={i + 1} big={i === 0} />)}</section>
+        ? <section className={`podium podium--${podium.length}`}>{podium.map((p, i) => <FighterBrick key={p.id} player={p} position={i + 1} big={i === 0} live />)}</section>
         : <Note>Personne n’est encore classé{mode ? ` au ${modeLabel(mode)}` : ''} cette saison : il faut {data.min_games} parties.</Note>}
       <Modes modes={data.modes} value={mode} onPick={setMode} />
       <Ladder players={mode ? players.filter(p => p.games > 0) : players} season={data.season} minGames={data.min_games} me={me} />

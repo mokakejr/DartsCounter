@@ -33,6 +33,20 @@ class GameCreate(BaseModel):
         return self
 
 
+class FanBets(BaseModel):
+    name: str
+    won: int = Field(ge=0)
+    lost: int = Field(ge=0)
+    jetons: int
+
+
+class CrowdReport(BaseModel):
+    """Les paris d'une partie suivie en direct, comptés par le téléphone qui l'a enregistrée."""
+
+    live_match_id: str
+    bets: list[FanBets] = Field(max_length=200)
+
+
 class GamePlayerRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

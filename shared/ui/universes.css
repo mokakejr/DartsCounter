@@ -16,6 +16,8 @@
 [data-game="x501"] { --u-ground: var(--ice-night); --u-glow: var(--ice-deep); --u-accent: var(--ice); --u-ink: var(--ice-night); --u-text: var(--ice-snow); }
 [data-game="fiftyOne"] { --u-ground: color-mix(in srgb, var(--accent) 13%, var(--bg)); --u-glow: color-mix(in srgb, var(--accent) 30%, var(--bg)); --u-accent: var(--accent); }
 [data-game="shanghai"] { --u-ground: color-mix(in srgb, var(--neon) 12%, var(--bg)); --u-glow: color-mix(in srgb, var(--ice-deep) 62%, var(--bg)); --u-accent: var(--neon); }
+[data-game="golf"] { --u-ground: color-mix(in srgb, var(--ck-3) 15%, var(--bg)); --u-glow: color-mix(in srgb, var(--ck-3) 56%, var(--ck-ink)); --u-accent: var(--ck-2); --u-ink: var(--ck-ink); --u-text: var(--ck-text); }
+[data-game="handicap"] { --u-ground: color-mix(in srgb, var(--mx-orange) 15%, var(--bg)); --u-glow: color-mix(in srgb, var(--mx-orange) 64%, var(--bg)); --u-accent: var(--hot); }
 [data-game="killer"] { --u-ground: color-mix(in srgb, var(--neon) 30%, var(--bg)); --u-glow: color-mix(in srgb, var(--neon) 78%, var(--bg)); --u-accent: var(--text); }
 [data-game="halveIt"] { --u-accent: var(--accent); }
 [data-game="bob27"] { --u-ground: color-mix(in srgb, var(--win) 14%, var(--bg)); --u-glow: color-mix(in srgb, var(--win) 46%, var(--bg)); --u-accent: var(--win); }

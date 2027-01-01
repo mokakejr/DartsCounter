@@ -61,11 +61,12 @@ precacheAndRoute(self.__WB_MANIFEST);
 // du fichier change avec son contenu, une copie est donc toujours la bonne.
 const FIGHTERS = 'fighters';
 self.addEventListener('fetch', event => {
-  if (!/\/assets\/[\w-]+\.[1-4]{2}-[\w-]+\.webp$/.test(event.request.url)) return;
+  const tinted = /\/fighters\/[\w.~-]+\.webp$/.test(event.request.url); // aux couleurs du joueur, dessiné par le serveur
+  if (!tinted && !/\/assets\/[\w-]+\.[1-4]{2}-[\w-]+\.webp$/.test(event.request.url)) return;
   event.respondWith(caches.open(FIGHTERS).then(async cache => {
     const kept = await cache.match(event.request);
     if (kept) return kept;
-    const fresh = await fetch(event.request);
+    const fresh = await (tinted ? fetch(event.request.url, { mode: 'cors' }) : fetch(event.request));
     if (fresh.ok) event.waitUntil(cache.put(event.request, fresh.clone()));
     return fresh;
   }));

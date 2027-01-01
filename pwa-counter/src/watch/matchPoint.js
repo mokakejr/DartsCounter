@@ -9,6 +9,7 @@
 //  - globale : { player: null, zone, label } — dernière manche (Shanghai,
 //    Halve It), tout le monde retient son souffle.
 import { HALVEIT_SEQUENCES } from '../modes/halveIt.js';
+import { HOLES } from '../modes/golf.js';
 import { FIFTY_ONE_TARGET } from '../modes/fiftyOne.js';
 
 // Au-delà de 10 cinqs restants, « peut finir ce tour » est théorique
@@ -22,6 +23,7 @@ export function computeMatchPoint(match, formatName = n => n) {
   if (kind === 'killer') return killerMatchPoint(match, formatName);
   if (kind === 'shanghai' || match.mode === 'Shanghai') return shanghaiLastRound(match);
   if (match.mode === '51') return fiftyOneMatchPoint(match, formatName);
+  if (match.mode === 'Golf') return golfLastHole(match);
   if (match.mode === 'Halve It') return halveItLastRound(match);
   return null;
 }
@@ -91,6 +93,11 @@ function killerMatchPoint(match, formatName) {
     zone: victim.number ?? null,
     label: `Balle de match : ${formatName(me.name)} peut éliminer ${formatName(victim.name)} !`,
   };
+}
+
+function golfLastHole(match) {
+  const holes = HOLES[match.variant] ?? HOLES.nine;
+  return (match.round ?? 1) < holes ? null : { player: null, zone: holes, label: 'Dernier trou : tout se joue ici !' };
 }
 
 // Halve It : dernière manche = BULL dans les deux séquences.

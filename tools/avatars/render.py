@@ -1,5 +1,6 @@
 """Rendu des avatars : modèles KayKit (Kay Lousberg, CC0) + pose + expression + fléchette.
-   python render.py <dossier KayKit> <perso[.<look><pose>][@duel]|_essai:Anim:fraction> <sortie.png> [largeur] [échantillons]"""
+   python render.py <dossier KayKit> <perso[.<look><pose>][@duel]|_essai:Anim:fraction> <sortie.png> [largeur] [échantillons] [modele|pose|gris|zones]
+   Le dernier mot : ce que modele.py sort en plus, pour la 3D et les couleurs au choix."""
 import bpy, bmesh, json, math, os, sys
 import numpy as np
 from mathutils import Matrix, Vector
@@ -169,6 +170,12 @@ def area(loc, *a): _area((loc[0] * sx, *loc[1:]), *a)
 area((-1.8, -2.6, h + 1.7), 1.3, 120, (1, .95, .88)); area((2.2, -1.8, h + .2), 1.6, 34, (.75, .85, 1)); area((1.7, 1.7, h + 1.2), .8, 190, (1, .92, .82)); area((-1.9, 1.5, h + .9), .8, 130, (.6, .8, 1))
 cam = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', cam); sc.collection.objects.link(co); sc.camera = co; cam.lens = 80
 T = Vector((hd.x * P.get('follow', 1) + P.get('dx', 0), 0, hd.z + P.get('up', .12))); co.location = T + Vector((0, -4.1 * P.get('zoom', 1), -.12)); co.rotation_euler = (T - co.location).to_track_quat('-Z', 'Y').to_euler()
+MODE = sys.argv[6] if len(sys.argv) > 6 else None                      # voir modele.py
+if MODE:
+    import modele
+    if MODE == 'modele': modele.modele(OUT, WHO, [o for o in bpy.data.objects if o.type == 'MESH' and o not in parts], rig, root, COL, islands); sys.exit()
+    if MODE == 'pose': modele.pose(OUT, P, rig, parts, T, co.location); sys.exit()
+    modele.teindre(MODE, WHO, [o for o in bpy.data.objects if o.type == 'MESH' and o not in parts], sc, col, pale)
 sc.render.filepath = os.path.abspath(OUT); bpy.ops.render.render(write_still=True)
 if sx < 0:
     im = bpy.data.images.load(sc.render.filepath); a = np.empty(W * W * 4, np.float32); im.pixels.foreach_get(a); im.pixels.foreach_set(a.reshape(W, W, 4)[:, ::-1].ravel()); im.file_format = 'PNG'; im.save()

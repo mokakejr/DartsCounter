@@ -12,6 +12,7 @@ import {
 } from '../modes/shanghai.js';
 import { TARGET_GENERATOR } from '../modes/shanghaiVariants.js';
 import { postGame } from '../postGame.js';
+import { turnsOf } from '../turnLog.js';
 import ExitConfirmModal from './ExitConfirmModal.jsx';
 import Fit from '../../../shared/ui/Fit.jsx';
 import ElapsedTimer from '../components/ElapsedTimer.jsx';
@@ -200,7 +201,11 @@ export default function ShanghaiGame() {
       isCasual,
       liveId,
       id: state?.gameId,
-      extra: { targets, darts: Object.fromEntries(players.map((n, i) => [n, dartsThrown(ng)[i]])) },
+      extra: {
+        targets,
+        darts: Object.fromEntries(players.map((n, i) => [n, dartsThrown(ng)[i]])),
+        turns: turnsOf('shanghai', [...history, table], ng),
+      },
     });
     setGame(ng);
   }

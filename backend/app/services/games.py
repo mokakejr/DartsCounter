@@ -8,7 +8,7 @@ from sqlalchemy.orm import selectinload
 from app.models import EloHistory, Game, GamePlayer, Player, PlayerRating
 from app.models.elo import GLOBAL_SCOPE, elo_scope_for
 from app.models.game import is_solo
-from app.schemas.game import GameCreate, GamePlayerRead, GameRead
+from app.schemas.game import CrowdReport, GameCreate, GamePlayerRead, GameRead
 from app.services.elo import recompute_elo
 from app.services.elo_config import get_engine_config, get_score_direction_map
 from app.services.leagues import in_one_league
@@ -20,6 +20,11 @@ from app.services.titles import evaluate_titles
 _EAGER = (selectinload(Game.players).selectinload(GamePlayer.player), selectinload(Game.winner))
 
 
+def _shown(extra: dict | None) -> dict | None:
+    """Le tour par tour ne sert qu'à la rétro : il alourdirait chaque liste de parties."""
+    return {k: v for k, v in extra.items() if k != "turns"} if extra else extra
+
+
 def _to_game_read(game: Game) -> GameRead:
     return GameRead(
         id=game.id,
@@ -29,7 +34,7 @@ def _to_game_read(game: Game) -> GameRead:
         duration=game.duration,
         winner=game.winner.name if game.winner else None,
         is_casual=game.is_casual,
-        extra=game.raw_data.get("extra"),
+        extra=_shown(game.raw_data.get("extra")),
         players=[
             GamePlayerRead(name=gp.player.name, score=gp.score, position=gp.position)
             for gp in game.players
@@ -182,9 +187,29 @@ async def create_game(session: AsyncSession, payload: GameCreate) -> tuple[GameR
         duration=payload.duration,
         winner=None if solo else payload.winner,
         is_casual=casual,
-        extra=payload.extra,
+        extra=_shown(payload.extra),
         players=game_players_read,
     ), True
+
+
+async def save_crowd(session: AsyncSession, game: Game, match, report: CrowdReport) -> int:
+    """Range le public avec la partie, une seule fois. Du téléphone, on ne prend
+    que les paris ; qui était là et combien il a parlé, le serveur le sait."""
+    if "crowd" in game.raw_data:
+        return len(game.raw_data["crowd"])
+    bets = {b.name: b for b in report.bets}
+    crowd = [
+        {
+            "name": name, "side": fan["side"], "messages": fan["messages"], "throws": fan["throws"],
+            "won": bets[name].won if name in bets else 0,
+            "lost": bets[name].lost if name in bets else 0,
+            "jetons": bets[name].jetons if name in bets else 0,
+        }
+        for name, fan in match.fans.items() if name not in match.players
+    ]  # fmt: skip
+    game.raw_data = {**game.raw_data, "crowd": crowd}
+    await session.commit()
+    return len(crowd)
 
 
 async def list_games(session: AsyncSession, limit: int = 50, offset: int = 0) -> list[GameRead]:

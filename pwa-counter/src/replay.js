@@ -57,5 +57,12 @@ export function replayTarget(g) {
       state: { ...base, mode: `x${g.mode}`, variant: g.variant === 'Straight Out' ? 'single' : 'double' },
     };
   }
+  if (g.mode === 'Golf') {
+    return { route: '/golf', label: 'Golf', state: { ...base, mode: 'golf', variant: g.variant === '18 trous' ? 'eighteen' : 'nine' } };
+  }
+  if (g.mode === 'Handicap') {
+    // Sans `starts` : l'écran les recalcule, l'Elo a pu bouger.
+    return { route: '/handicap', label: 'Handicap', state: { ...base, mode: 'handicap', variant: { Léger: 'light', Costaud: 'heavy' }[g.variant] ?? 'normal' } };
+  }
   return null; // solo / party modes: pas de revanche express
 }

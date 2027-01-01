@@ -5,6 +5,7 @@ import {
 } from '../modes/halveIt.js';
 import { BULL } from '../../../shared/ui/board.js';
 import { postGame } from '../postGame.js';
+import { turnsOf } from '../turnLog.js';
 import ExitConfirmModal from './ExitConfirmModal.jsx';
 import Fit from '../../../shared/ui/Fit.jsx';
 import ElapsedTimer from '../components/ElapsedTimer.jsx';
@@ -104,6 +105,7 @@ export default function HalveItGame() {
         isCasual: true,
         liveId,
         id: state?.gameId,
+        extra: { turns: turnsOf('halveIt', [...history, table], scored) },
       });
     } else {
       emit({ event: 'TURN_CHANGED', player: players[scored.currentPlayer], round: scored.currentRound + 1 });

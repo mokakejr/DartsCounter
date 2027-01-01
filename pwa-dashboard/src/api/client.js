@@ -37,6 +37,13 @@ export async function apiGet(path, params = {}, token = null) {
   return res.json();
 }
 
+/** Un fichier du serveur, tel quel. */
+export async function apiFile(path) {
+  const res = await patient(new URL(path, API_URL), {});
+  if (!res.ok) throw await parseError(res, path);
+  return res.blob();
+}
+
 export async function apiPost(path, body, token = null) {
   const url = new URL(path, API_URL);
   const res = await fetch(url, {

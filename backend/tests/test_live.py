@@ -9,15 +9,24 @@ import time
 import pytest
 from starlette.testclient import TestClient
 
+from app.core.db import engine
 from app.main import app
 from app.services import live
 
 
 @pytest.fixture(autouse=True)
-def _clean_registry():
+def _clean_registry(monkeypatch):
+    async def no_call(players):
+        return None
+
+    monkeypatch.setattr("app.routers.live.call_of", no_call)
+    # TestClient a sa propre boucle asyncio : ses annonces ne doivent ni prendre les
+    # connexions des autres tests, ni leur en laisser d'interrompues (verrou, blocage).
+    engine.sync_engine.dispose(close=False)
     live.MATCHES.clear()
     yield
     live.MATCHES.clear()
+    engine.sync_engine.dispose(close=False)
 
 
 def _create(client, remote=False, players=("Leo", "Theo"), mode="FiftyOne", options=None):

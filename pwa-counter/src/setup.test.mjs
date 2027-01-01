@@ -25,9 +25,9 @@ assert.deepEqual(settingsOf(loadSetup(), gameOf('x501')), { start: 'x301', varia
 rememberGame({ mode: 'mexicain', players: four, variant: 'normal' });
 assert.deepEqual(settingsOf(loadSetup(), gameOf('mexicain')), { lives: 3 }, 'pas de variante inventée');
 
-assert.ok(gamesFor(4).every(g => !g.solo) && gamesFor(4).length === 8, 'à plusieurs, pas de solo');
-assert.deepEqual([gamesFor(1).slice(0, 3).map(g => g.id), gamesFor(1).length], [['x501', 'bob27', 'roundTheClock'], 10], 'seul, ce qui se joue seul d’abord');
-assert.deepEqual([gamesFor(0)[0].id, gamesFor(0).length], ['cricket', 10]);
+assert.ok(gamesFor(4).every(g => !g.solo) && gamesFor(4).length === 10, 'à plusieurs, pas de solo');
+assert.deepEqual([gamesFor(1).slice(0, 3).map(g => g.id), gamesFor(1).length], [['x501', 'bob27', 'roundTheClock'], 12], 'seul, ce qui se joue seul d’abord');
+assert.deepEqual([gamesFor(0)[0].id, gamesFor(0).length], ['cricket', 12]);
 rememberGame({ mode: 'x501', players: ['Ana'], variant: 'double', isCasual: true });
 assert.equal(loadSetup().isCasual, false, 'un 501 seul ne fait pas passer la suite en amical');
 saveSetup({ ...loadSetup(), players: four });

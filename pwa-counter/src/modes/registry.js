@@ -14,6 +14,8 @@ export const MODE_ROUTE = {
   x301: '/301',
   x501: '/501',
   mexicain: '/mexicain',
+  golf: '/golf',
+  handicap: '/handicap',
 };
 
 export const MODE_LABEL = {
@@ -28,4 +30,6 @@ export const MODE_LABEL = {
   x301: '301',
   x501: '501',
   mexicain: 'Mexicain',
+  golf: 'Golf',
+  handicap: 'Handicap',
 };

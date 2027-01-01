@@ -49,6 +49,22 @@ export const GAMES = [
     },
   },
   {
+    id: 'golf', label: 'Golf', pitch: 'Un trou, trois fléchettes',
+    rule: 'Un numéro par trou. Ta dernière fléchette compte, arrête-toi quand tu veux. Le moins de coups gagne.',
+    options: { variant: [{ id: 'nine', label: '9 trous' }, { id: 'eighteen', label: '18 trous' }] },
+  },
+  {
+    id: 'handicap', label: 'Handicap', pitch: 'Plus fort, plus loin', casual: true,
+    rule: 'Un 301 équilibré par l’Elo : plus tu es fort, plus tu pars de loin. Finis pile à zéro, comme tu veux.',
+    options: {
+      variant: [
+        { id: 'normal', label: 'Normal' },
+        { id: 'light', label: 'Léger', hint: 'Deux fois moins d’avance.' },
+        { id: 'heavy', label: 'Costaud', hint: 'Moitié plus d’avance.' },
+      ],
+    },
+  },
+  {
     id: 'killer', label: 'Killer', pitch: 'Le dernier debout gagne', casual: true, lives: true,
     rule: 'Touche ton numéro pour devenir killer, puis prends les vies des autres.',
     options: { variant: [{ id: 'any', label: 'Toutes les zones' }, { id: 'double', label: 'Doubles seulement' }] },

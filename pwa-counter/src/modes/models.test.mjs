@@ -7,6 +7,8 @@ import * as shanghaiVariants from './shanghaiVariants.js';
 import * as f51 from './fiftyOne.js';
 import * as killer from './killer.js';
 import * as halveIt from './halveIt.js';
+import * as golf from './golf.js';
+import * as handicap from './handicap.js';
 import * as x01 from './x01.js';
 import * as mex from './mexicain.js';
 
@@ -404,6 +406,42 @@ test('roulette : finit sur la cible, ralentit, ~1,5 à 3 s', () => {
     assert.ok(total > 1200 && total < 3200, `durée ${total} ms pour ${target}`);
     assert.ok(delays[delays.length - 1] > delays[0]);
   }
+});
+
+console.log('Golf');
+test('la dernière fléchette fait le trou, le moins de coups gagne', () => {
+  let s = golf.initialGolfState(['A', 'B'], 9);
+  s = golf.playHole(s, [3, 0]); // un triple, puis à côté : 5 coups
+  assert.deepEqual([s.card[0][0], s.darts[0], s.currentPlayer, s.currentHole], [5, 2, 1, 0]);
+  s = golf.playHole(s, [2]);
+  assert.deepEqual([s.card[1][0], s.currentPlayer, s.currentHole], [2, 0, 1]);
+  assert.deepEqual([golf.toPar(s, 0), golf.toPar(s, 1), golf.parLabel(golf.toPar(s, 1))], [2, -1, '−1']);
+  while (!s.finished) s = golf.playHole(s, [1]);
+  assert.deepEqual([golf.strokes(s, 0), golf.strokes(s, 1), golf.leader(s), s.currentHole], [29, 26, 1, 8]);
+});
+test('égalité : pas de vainqueur', () => {
+  let s = golf.initialGolfState(['A', 'B'], 9);
+  while (!s.finished) { assert.equal(golf.leader(s), null); s = golf.playHole(s, [1]); }
+  assert.equal(golf.leader(s), null);
+});
+
+console.log('Handicap');
+test('le plus fort part de 301, les autres de moins', () => {
+  const elo = { Léo: 12641, Théo: 12008, Thomas: 9645 };
+  assert.deepEqual(handicap.startsFor(['Thomas', 'Léo', 'Théo'], elo), [181, 301, 271]);
+});
+test('jamais sous 101, un inconnu compte comme un débutant', () => {
+  assert.deepEqual(handicap.startsFor(['A', 'B'], { A: 20000 }), [301, 101]);
+  assert.deepEqual(handicap.startsFor(['A', 'B'], {}), [301, 301]);
+  const [, light] = handicap.startsFor(['A', 'B'], { A: 12000 }, 'light');
+  const [, heavy] = handicap.startsFor(['A', 'B'], { A: 12000 }, 'heavy');
+  assert.deepEqual([light, heavy], [261, 181]);
+});
+test('chacun descend de son départ, et l’avance compte dans le score', () => {
+  let s = x01.initialX01State(['A', 'B'], 301, 'single', [301, 201]);
+  s = x01.applyTurn(s, 1, x01.resolveTotal(201, 60, 'single'));
+  assert.deepEqual([s.remaining, x01.pointsScored(s), x01.threeDartAverage(s, 1)], [[301, 141], [0, 160], 60]);
+  assert.equal(x01.threeDartAverage({ ...s, starts: undefined, remaining: [241, 141], darts: [3, 3] }, 0), 60, 'partie gardée avant le Handicap');
 });
 
 console.log(`\n${passed} tests OK ✅`);

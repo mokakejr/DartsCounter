@@ -4,7 +4,8 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
-from app.models import Game, GamePlayer, Player
+from app.models import Game, GamePlayer, Player, PlayerRating
+from app.models.elo import GLOBAL_SCOPE
 from app.models.title import TITLES
 from app.schemas.player import PlayerRead
 from app.services.fighters import next_fighter
@@ -74,7 +75,10 @@ async def list_players(session: AsyncSession) -> list[PlayerRead]:
     totals = dict(
         (await session.execute(select(GamePlayer.player_id, func.count()).group_by(GamePlayer.player_id))).all()
     )
-    return [player_to_read(p).model_copy(update={"games_total": totals.get(p.id, 0)}) for p in rows]
+    elo = dict(
+        (await session.execute(select(PlayerRating.player_id, PlayerRating.rating).where(PlayerRating.scope == GLOBAL_SCOPE))).all()
+    )
+    return [player_to_read(p).model_copy(update={"games_total": totals.get(p.id, 0), "elo": elo.get(p.id)}) for p in rows]
 
 
 async def count_games_played(session: AsyncSession, player_id: uuid.UUID) -> int:

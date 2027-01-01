@@ -18,12 +18,13 @@ export const OUT_RULES = ['double', 'single'];
 
 const count = s => s.playerNames.length;
 
-export function initialX01State(playerNames, start = 501, outRule = 'double') {
+export function initialX01State(playerNames, start = 501, outRule = 'double', starts = playerNames.map(() => start)) {
   return {
     playerNames,
     start,
     outRule,
-    remaining: playerNames.map(() => start),
+    starts, // Handicap : chacun le sien ; `start` est alors le plus haut
+    remaining: starts.slice(),
     darts: playerNames.map(() => 0),
     // Dernier tour de chaque joueur : points marqués, 'BUST' ou null.
     lastTurn: playerNames.map(() => null),
@@ -101,13 +102,14 @@ export const nextPlayer = s => ({ ...s, currentPlayer: (s.currentPlayer + 1) % c
 
 // Points marqués par joueur (départ - reste) — c'est le score envoyé au
 // backend : le vainqueur a 301/501, plus c'est haut mieux c'est, comme le 51.
+// Au Handicap aussi : l'avance reçue au départ y est comptée.
 export const pointsScored = s => s.remaining.map(r => s.start - r);
 
 // Moyenne aux 3 fléchettes (convention fléchettes), 1 décimale.
 export function threeDartAverage(s, player) {
   const d = s.darts[player];
   if (!d) return 0;
-  return Math.round(((s.start - s.remaining[player]) / d) * 3 * 10) / 10;
+  return Math.round((((s.starts?.[player] ?? s.start) - s.remaining[player]) / d) * 3 * 10) / 10;
 }
 
 // ── Suggestion de checkout ─────────────────────────────────────────────

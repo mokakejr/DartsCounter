@@ -16,6 +16,7 @@ MODES = {
     "ShanghaiBull": ("shanghai", "Shanghai Bull"), "ShanghaiRandom": ("shanghai", "Shanghai Random"),
     "ShanghaiCrazy": ("shanghai", "Shanghai Crazy"), "FiftyOne": ("fiftyOne", "51"),
     "301": ("x501", "301"), "501": ("x501", "501"), "Killer": ("killer", "Killer"),
+    "Golf": ("golf", "Golf"), "Handicap": ("handicap", "Handicap"),
     "HalveIt": ("halveIt", "Halve It"), "Bob27": ("bob27", "Bob’s 27"),
     "RoundTheClock": ("roundTheClock", "Le tour"),
 }  # fmt: skip

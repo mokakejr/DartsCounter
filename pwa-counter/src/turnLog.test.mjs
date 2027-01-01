@@ -5,6 +5,7 @@ import * as x01 from './modes/x01.js';
 import * as f51 from './modes/fiftyOne.js';
 import * as halve from './modes/halveIt.js';
 import * as shanghai from './modes/shanghai.js';
+import * as golf from './modes/golf.js';
 import * as cricket from './modes/cricket.js';
 
 let passed = 0;
@@ -68,5 +69,11 @@ test('Cricket, vue tableau : la case touchée dit qui joue', () => {
   const b = { ...cricket.addHit(a, 1, 0, 1), currentPlayer: 1 }; // B touche sans que A ait joué
   const c = { ...cricket.addHit(b, 0, 1, 1), currentPlayer: 0 };
   assert.deepEqual(turnsOf('cricket', [{ game: a, dartsUsed: 0 }, { game: b, dartsUsed: 1 }], c).map(t => t[0]), [1, 0]);
+});
+test('Golf : l’écart au par après chaque trou', () => {
+  const a = golf.initialGolfState(['A', 'B'], 9);
+  const b = golf.playHole(a, [0, 2]), c = golf.playHole(b, [0]);
+  const tables = [a, a, a, b, b].map(game => ({ game }));
+  assert.deepEqual(turnsOf('golf', tables, c), [[0, -1, 0], [1, -1, 2]]);
 });
 console.log(`${passed} tests OK`);

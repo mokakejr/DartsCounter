@@ -114,6 +114,24 @@ test('Mexicain : vie perdue, puis élimination', () => {
   assert.deepEqual(readTurn(s, s.turns[0]).facts[0], { type: 'life', name: 'Bob', left: 1 });
   assert.deepEqual(readTurn(s, s.turns[1]).facts, [{ type: 'out', name: 'Bob' }]);
 });
+test('Golf : la dernière fléchette compte, le moins de coups mène', () => {
+  const s = createStory({
+    mode: 'Golf', players: ['Ana', 'Bob'], scores: { Ana: 0, Bob: 0 }, turn_player: 'Ana',
+    log: [dart('Ana', 3, 1), dart('Ana', 0, 1), { event: 'SCORE_UPDATED', scores: { Ana: 5, Bob: 0 }, detail: { kind: 'golf' } }, turnTo('Bob'),
+      dart('Bob', 2, 1), { event: 'SCORE_UPDATED', scores: { Ana: 5, Bob: 2 }, detail: { kind: 'golf' } }, turnTo('Ana')],
+  });
+  assert.deepEqual(s.turns.map(t => readTurn(s, t).level), [0, 2]);
+  assert.equal(leaderOf(s), 'Bob');
+  // Ana a un trou d’avance : autant de coups que Bob, mais trois sous le par.
+  const ahead = { ...s, scores: { Ana: 3, Bob: 3 }, detail: { kind: 'golf', card: [[1, 2], [3, null]] } };
+  assert.equal(leaderOf(ahead), 'Ana');
+});
+test('Handicap : chacun part de son score', () => {
+  const match = { mode: 'Handicap', players: ['Ana', 'Bob'], scores: { Ana: 0, Bob: 0 }, turn_player: 'Bob', options: { starts: [301, 221] } };
+  const s = createStory({ ...match, log: [dart('Bob', 3, 20), { event: 'SCORE_UPDATED', scores: { Ana: 301, Bob: 161 }, detail: { kind: 'x01', start: 301, starts: [301, 221] } }, turnTo('Ana')] });
+  assert.deepEqual([s.kind, createStory(match).scores], ['x01', { Ana: 301, Bob: 221 }]);
+  assert.equal(readTurn(s, s.turns[0]).value, 60);
+});
 
 console.log('Gradins');
 test('un pari par tour ; après la première fléchette, on parie sur le suivant', () => {

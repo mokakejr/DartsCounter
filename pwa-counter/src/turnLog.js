@@ -2,6 +2,8 @@
 // la partie : à la fin, on relit l'historique que l'écran garde déjà pour
 // « Annuler ». Module pur, aucun effet sur le jeu.
 
+import { toPar } from './modes/golf.js';
+
 const sum = list => list.reduce((a, b) => a + b, 0);
 const byTurn = (before, after, i) => [before.game.currentPlayer, i]; // une table par tour
 
@@ -23,6 +25,12 @@ const KINDS = {
     scores: g => g.scores.map(sum),
     turn: ({ game: g }) => [g.currentPlayer, `${g.currentRound}:${g.currentPlayer}`],
     fresh: g => g.currentRound === 0 && g.currentPlayer === 0,
+  },
+  // L'écart au par, pas les coups : il compare même quand l'un a un trou d'avance.
+  golf: {
+    scores: g => g.playerNames.map((_, i) => toPar(g, i)),
+    turn: ({ game: g }) => [g.currentPlayer, `${g.currentHole}:${g.currentPlayer}`],
+    fresh: g => !sum(g.darts),
   },
   cricket: { scores: g => g.points, turn: cricketThrower, fresh: g => !sum(g.marks.flat()) },
 };

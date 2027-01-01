@@ -11,6 +11,7 @@ export function scoreLabel(story, score) {
   if (story.kind === 'killer' || story.kind === 'mexicain') return score > 0 ? plural(score, 'vie') : 'éliminé';
   if (story.kind === 'x01') return `reste ${score}`;
   if (story.kind === 'fiftyOne') return `${score} / 51`;
+  if (story.kind === 'golf') return plural(score, 'coup');
   return plural(score, 'point');
 }
 /** La couleur d'un camp : celle du joueur supporté, dans l'ordre du match. */

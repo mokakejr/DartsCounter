@@ -43,6 +43,8 @@ class PlayerRead(BaseModel):
     games_played: int | None = None
     # Only populated on GET /players: every game ever played, casual included.
     games_total: int | None = None
+    # Only populated on GET /players: l'Elo général, pour les départs du Handicap.
+    elo: int | None = None
     # Ferveur progression + daily play streak (already read-time corrected:
     # 0 once the chain is broken, weekends never break it).
     ferveur_xp: int = 0

@@ -1,4 +1,5 @@
 import { createLiveMatch } from './live.js';
+import { knownRatings, startsFor } from './modes/handicap.js';
 import { assignNumbers } from './modes/killer.js';
 import { drawTargets } from './modes/mexicain.js';
 import { MODE_LABEL } from './modes/registry.js';
@@ -20,6 +21,7 @@ export function openRemote({ mode, variant, lives, isCasual, players, follows })
   const options = { mode, variant, isCasual, lives };
   if (mode === 'shanghai') options.targets = TARGET_GENERATOR[variant]();
   if (mode === 'killer') options.numbers = assignNumbers(players.length);
+  if (mode === 'handicap') options.starts = startsFor(players, knownRatings(), variant);
   if (mode === 'mexicain') options.targets = drawTargets();
   return createLiveMatch({ mode: MODE_LABEL[mode], variant, players, remote: true, options, follows, timeoutMs: 8000 });
 }

@@ -18,6 +18,9 @@ Les fichiers `.glb` viennent du paquet npm `@nice2dev/assets-3d-games` 1.1.0
 - `sculptures.py` : le Bull et le chat ne sont pas dans le pack. Ils ont le corps et le squelette
   du barbare (`base`), avec une tête sculptée ici et attachée à l'os de la tête : ils suivent les
   poses et les animations comme les autres. Leurs looks repeignent la palette (`looks`).
+- `anime.py` : une boucle sur place (`calme` ou `vivant`), qui part de l'image fixe du perso.
+  `python render.py <…/files> skeleton-mage boucle.png 640 12 calme 48` sort 48 images. Réglé sur le
+  squelette mage ; les yeux des persos en chair, arrondis après coup, ne clignent pas encore.
 - `render.py` : le rendu, avec Blender en module Python (`bpy`).
 
 ```bash

@@ -1,5 +1,6 @@
 """Rendu des avatars : modèles KayKit (Kay Lousberg, CC0) + pose + expression + fléchette.
-   python render.py <dossier KayKit> <perso[.<look><pose>][@duel]|_essai:Anim:fraction> <sortie.png> [largeur] [échantillons]"""
+   python render.py <dossier KayKit> <perso[.<look><pose>][@duel]|_essai:Anim:fraction> <sortie.png> [largeur] [échantillons] [calme|vivant] [images]
+   Avec un geste (anime.py) : une boucle, sortie.000.png, sortie.001.png…"""
 import bpy, bmesh, json, math, os, sys
 import numpy as np
 from mathutils import Matrix, Vector
@@ -84,14 +85,15 @@ def tr(vs, c, rot=0, sx=1, sz=1, dx=0, dz=0, dy=0, sy=1):
     for v in vs:
         x, y, z = (v.co.x - c.x) * sx, (v.co.y - c.y) * sy, (v.co.z - c.z) * sz; v.co = (c.x + x * k - z * s + dx, c.y + y + dy, c.z + x * s + z * k + dz)
 side = lambda v, i: v[i] if isinstance(v, list) else v
+YEUX, MACHOIRE = [], []                                               # ce qui bouge dans une boucle
 for o in [o for o in ch if o.type == 'MESH']:
     if o.name.endswith(('Hat', 'BearHat')) : continue
     for vs, c, d in islands(o.data):
         i = 0 if c.x < 0 else 1; s = -1 if c.x < 0 else 1            # 0 = sa droite (à gauche de l'image)
         if .15 < abs(c.x) < .24 and 1.68 < c.z < 1.8 and c.y < -.3 and d.x < .4 and d.z < .25: tr(vs, c, rot=s * side(E.get('brow', 0), i), dz=side(E.get('lift', 0), i), dy=-.012)
         elif .15 < abs(c.x) < .23 and 1.58 < c.z < 1.66 and d.z < .16 and d.x < .14:
-            q = side(E.get('eye', 1), i); w = side(E.get('eyew', 1), i); tr(vs, c, sz=q, sx=w, dy=-.01 if q < .5 else 0, rot=s * side(E.get('eyerot', 0), i))
-        elif 'skeleton' in WHO and abs(c.x) < .03 and 1.28 < c.z < 1.42 and .25 < d.z < .4 and d.x > .4 and E.get('jaw'): tr(vs, Vector((0, .05, 1.46)), dz=-E['jaw'], rot=E.get('jawrot', 0), dy=-.03)
+            q = side(E.get('eye', 1), i); w = side(E.get('eyew', 1), i); tr(vs, c, sz=q, sx=w, dy=-.01 if q < .5 else 0, rot=s * side(E.get('eyerot', 0), i)); YEUX.append((o.data, [v.index for v in vs], c))
+        elif 'skeleton' in WHO and abs(c.x) < .03 and 1.28 < c.z < 1.42 and .25 < d.z < .4 and d.x > .4 and E.get('jaw'): tr(vs, Vector((0, .05, 1.46)), dz=-E['jaw'], rot=E.get('jawrot', 0), dy=-.03); MACHOIRE.append((o.data, [v.index for v in vs], c))
     o.data.update()
 
 # ── la bouche : celle du modèle, un pli dans la peau. On en relève (ou baisse) les coins.
@@ -169,6 +171,11 @@ def area(loc, *a): _area((loc[0] * sx, *loc[1:]), *a)
 area((-1.8, -2.6, h + 1.7), 1.3, 120, (1, .95, .88)); area((2.2, -1.8, h + .2), 1.6, 34, (.75, .85, 1)); area((1.7, 1.7, h + 1.2), .8, 190, (1, .92, .82)); area((-1.9, 1.5, h + .9), .8, 130, (.6, .8, 1))
 cam = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', cam); sc.collection.objects.link(co); sc.camera = co; cam.lens = 80
 T = Vector((hd.x * P.get('follow', 1) + P.get('dx', 0), 0, hd.z + P.get('up', .12))); co.location = T + Vector((0, -4.1 * P.get('zoom', 1), -.12)); co.rotation_euler = (T - co.location).to_track_quat('-Z', 'Y').to_euler()
-sc.render.filepath = os.path.abspath(OUT); bpy.ops.render.render(write_still=True)
-if sx < 0:
-    im = bpy.data.images.load(sc.render.filepath); a = np.empty(W * W * 4, np.float32); im.pixels.foreach_get(a); im.pixels.foreach_set(a.reshape(W, W, 4)[:, ::-1].ravel()); im.file_format = 'PNG'; im.save()
+def rendre(out):
+    sc.render.filepath = os.path.abspath(out); bpy.ops.render.render(write_still=True)
+    if sx < 0:
+        im = bpy.data.images.load(sc.render.filepath); a = np.empty(W * W * 4, np.float32); im.pixels.foreach_get(a); im.pixels.foreach_set(a.reshape(W, W, 4)[:, ::-1].ravel()); im.file_format = 'PNG'; im.save()
+if len(sys.argv) > 6:
+    from anime import boucle
+    boucle(sys.argv[6], int(sys.argv[7]), rig, parts, 'handslot.' + P.get('hand', 'r'), YEUX, MACHOIRE, bpy.context.view_layer.update, lambda f: rendre('%s.%03d.png' % (OUT.removesuffix('.png'), f)))
+else: rendre(OUT)

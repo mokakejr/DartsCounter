@@ -5,6 +5,9 @@ import { registerBackgroundSync } from './sync.js';
 import { clearResume } from './resume.js';
 import { LAST_GAME_KEY } from './replay.js';
 
+/** La partie est partie au serveur (`sent`), ou attend le réseau : { id, winner, sent }. */
+export const GAME_SAVED = 'darts-game-saved';
+
 /**
  * Send a finished game to the backend. If the network is down, queue it in
  * IndexedDB instead of losing the result — see offlineQueue.js/sync.js for
@@ -24,7 +27,7 @@ import { LAST_GAME_KEY } from './replay.js';
  * @param {object}   [opts.extra]    – generic per-mode metadata (e.g. Bob's 27 bust info)
  * @param {string}   [opts.liveId]   – id du match live, pour que le backend poste le
  *                                     résultat en réponse à la carte « ça commence »
- * @param {string}   [opts.id]       – à distance, l'id commun à tous les téléphones : la partie
+ * @param {string}   [opts.id]       – à distance ou en tournoi, l'id connu d'avance : la partie
  *                                     n'est enregistrée qu'une fois
  */
 export async function postGame({ mode, variant, players, scores, winner, startedAt, isCasual = false, extra, liveId, id }) {
@@ -50,11 +53,14 @@ export async function postGame({ mode, variant, players, scores, winner, started
     ...(liveId ? { live_match_id: liveId } : {}),
   };
 
+  let sent = true;
   try {
     const game = await postGameToServer(payload);
     if (liveId) reportCrowd(game.id, liveId); // en arrière-plan
   } catch {
+    sent = false;
     await enqueueGame(payload);
     await registerBackgroundSync();
   }
+  window.dispatchEvent(new CustomEvent(GAME_SAVED, { detail: { id, winner: winner || null, sent } }));
 }

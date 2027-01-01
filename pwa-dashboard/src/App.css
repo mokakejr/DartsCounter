@@ -32,6 +32,7 @@
   .top__nav a { padding: 12px 0; font-size: 17px; font-weight: 600; color: var(--muted-2); }
   .top__nav a:hover { color: var(--text); }
   .top__nav a.active { color: var(--text); background: linear-gradient(var(--accent), var(--accent)) 0 calc(100% - 6px) / 100% 3px no-repeat; }
+  .top__nav .tabs__dot::after { right: -14px; }
   .top > .go { display: grid; padding: 0 28px; }
   .top__me b { font-size: 30px; }
   .tabs { display: none; }

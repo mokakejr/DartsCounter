@@ -1,4 +1,5 @@
 from app.models.admin_log import AdminLog
+from app.models.bracket import Bracket
 from app.models.elo import EloHistory, PlayerRating
 from app.models.elo_config import EloSettings, ScoreDirection
 from app.models.game import Game, GamePlayer
@@ -12,6 +13,7 @@ from app.models.webhook import WebhookTarget
 
 __all__ = [
     "AdminLog",
+    "Bracket",
     "EloHistory",
     "EloSettings",
     "Game",

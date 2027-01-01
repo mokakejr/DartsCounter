@@ -5,6 +5,7 @@ import { page, useLatestSite } from './lib/fresh.js';
 import { useApi } from './lib/useApi.js';
 import { usePrepared } from './ui/live.js';
 import { useChallenges } from './lib/useChallenges.js';
+import { useCups } from './lib/useCups.js';
 import { LeagueProvider, useLeague } from './lib/useLeague.jsx';
 import { PlayersProvider } from './lib/usePlayers.jsx';
 import { fetchProfile } from './api/players.js';
@@ -22,6 +23,9 @@ const Games = page(() => import('./routes/Games.jsx'));
 const Leagues = page(() => import('./routes/Leagues.jsx'));
 const Challenges = page(() => import('./routes/Challenges.jsx'));
 const NewChallenge = page(() => import('./routes/NewChallenge.jsx'));
+const Cup = page(() => import('./routes/Cup.jsx').then(m => ({ default: m.Cup })));
+const CupHome = page(() => import('./routes/Cup.jsx'));
+const NewCup = page(() => import('./routes/NewCup.jsx'));
 const Seasons = page(() => import('./routes/Seasons.jsx'));
 const RankGuide = page(() => import('./routes/RankGuide.jsx'));
 const XpGuide = page(() => import('./routes/XpGuide.jsx'));
@@ -51,6 +55,7 @@ function Pages() {
   const { pathname } = useLocation();
   const elo = useMyElo(player?.name, pathname);
   const { rows } = useChallenges(scope);
+  const { cups } = useCups(scope, 60_000);
   useLatestSite(pathname);
   usePrepared(player?.fighter);
 
@@ -63,7 +68,7 @@ function Pages() {
   return (
     <>
       <ScrollTop />
-      <Top elo={elo} news={rows?.some(t => t.phase !== 'past')} />
+      <Top elo={elo} news={rows?.some(t => t.phase !== 'past')} cup={cups?.some(c => !c.champion)} />
       <Oops key={pathname}><Suspense fallback={<Wait />}>
         <Routes>
           <Route path="/" element={home} />
@@ -75,6 +80,9 @@ function Pages() {
           <Route path="/ligues" element={<Leagues />} />
           <Route path="/tournois" element={<Challenges />} />
           <Route path="/tournois/nouveau" element={<NewChallenge />} />
+          <Route path="/tournoi" element={<CupHome />} />
+          <Route path="/tournoi/nouveau" element={<NewCup />} />
+          <Route path="/tournoi/:id" element={<Cup />} />
           <Route path="/palmares" element={<Seasons />} />
           <Route path="/rangs" element={<RankGuide />} />
           <Route path="/xp" element={<XpGuide />} />

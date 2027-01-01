@@ -1,0 +1,16 @@
+/* Un match de tournoi : avant, si on ne peut pas l'ouvrir ; après, pour revenir au tableau. */
+.bmatch { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: 12px; min-height: 100dvh; padding: 24px 16px calc(24px + env(safe-area-inset-bottom)); }
+.bmatch > .art { z-index: -1; opacity: 0.6; }
+.bmatch h1 { font: 400 56px/1.1 var(--font-display); text-transform: uppercase; }
+.bmatch p { font-size: 17px; line-height: 1.4; color: var(--u-soft); }
+.bmatch__calm { min-height: 56px; border: 0; border-radius: 18px; background: color-mix(in srgb, var(--u-text) 14%, transparent); color: inherit; font: 400 21px/1.1 var(--font-display); text-transform: uppercase; cursor: pointer; }
+.bmatch__back { display: grid; place-items: center; min-height: 48px; color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+
+.bend { position: fixed; z-index: var(--z-nav); inset: auto 0 0; display: grid; gap: 14px; padding: 22px 16px calc(20px + env(safe-area-inset-bottom)); border-radius: 28px 28px 0 0; background: var(--mx-orange); color: var(--bg); text-align: center; animation: bend 0.35s var(--ease-out); }
+.bend b { display: block; font: 400 40px/1.1 var(--font-display); text-transform: uppercase; }
+.bend p { margin-top: 4px; font-size: 17px; font-weight: 500; }
+.bend__go { display: grid; place-items: center; width: 100%; max-width: 520px; min-height: 64px; margin: 0 auto; border: 0; border-radius: 20px; background: var(--bg); color: var(--text); font: 400 26px/1.1 var(--font-display); text-transform: uppercase; text-decoration: none; cursor: pointer; }
+.bend__other { display: grid; place-items: center; min-height: 48px; margin: -8px 0 -6px; color: inherit; font-weight: 600; text-underline-offset: 4px; }
+/* La barre d'XP monte au-dessus du panneau. */
+body:has(.bend) .victory__ferveur { bottom: 300px; }
+@keyframes bend { from { transform: translateY(100%); } }

@@ -58,6 +58,10 @@
 .year h1 { margin-bottom: 18px; font: 400 64px/1.2 var(--font-display); text-transform: uppercase; }
 .year > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
 .year .story { aspect-ratio: 360/700; border-radius: 20px; }
+/* Pas de barre de progression ici : les graphiques remontent pour laisser la place au titre. */
+.year .bars { top: calc(var(--k) * 30); }
+.year .story__rows { top: calc(var(--k) * 20); }
+.year .story__rows div { min-height: calc(var(--k) * 70); }
 .year .story__card .go { min-height: 56px; }
 
 /* Téléphone : une carte à la fois, plein écran. On tape à droite pour la suite, à gauche pour revenir. */
@@ -67,6 +71,9 @@
 .year-full .story nav i { flex: 1; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--text) 30%, transparent); }
 .year-full .story nav .is-on { background: var(--text); }
 .year-full .story__txt { bottom: calc(env(safe-area-inset-bottom) + var(--k) * 26); }
+/* Petit téléphone : ce qui est en haut se tasse plutôt que de passer sous le titre. */
+.year-full .bars { max-height: calc(100dvh - var(--k) * 320); }
+.year-full .story__rows div { min-height: min(var(--k) * 74, (100dvh - var(--k) * 350) / 6); }
 .year-full .s-card { padding: calc(env(safe-area-inset-top) + 76px) 16px calc(env(safe-area-inset-bottom) + 16px); }
 .year-full__back, .year-full__next { position: absolute; inset: 0 66% 0 0; border: 0; background: none; cursor: pointer; }
 .year-full__next { inset: 0 0 0 34%; }

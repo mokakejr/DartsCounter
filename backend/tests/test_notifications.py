@@ -712,3 +712,62 @@ def test_announce_script_requires_title_and_text():
 
     with pytest.raises(ValueError):
         build_event({"title": "Titre", "text": "  "})
+
+
+def test_announce_script_never_logs_webhook_urls(monkeypatch):
+    """L'URL d'un webhook est un secret, et les logs du workflow Annonce sont
+    publics : le logger de httpx (qui logue l'URL complète en INFO) est coupé."""
+    import logging
+
+    from app.scripts import announce
+
+    async def fake_amain(payload, dry_run):
+        return 0
+
+    monkeypatch.setattr(announce, "_amain", fake_amain)
+    with pytest.raises(SystemExit):
+        announce.main(["--title", "T", "--text", "x", "--dry-run"])
+    assert not logging.getLogger("httpx").isEnabledFor(logging.INFO)
+
+
+SECRET_CHAT_URL = "https://chat.googleapis.com/v1/spaces/AAA/messages?key=KEY123&token=TOKEN456"
+
+
+def test_announce_script_masks_webhook_urls_in_crash_traces(monkeypatch, capsys):
+    import httpx
+
+    from app.scripts import announce
+
+    async def failing_amain(payload, dry_run):
+        request = httpx.Request("POST", SECRET_CHAT_URL)
+        response = httpx.Response(404, request=request)
+        response.raise_for_status()
+
+    monkeypatch.setattr(announce, "_amain", failing_amain)
+    with pytest.raises(SystemExit) as exit_info:
+        announce.main(["--title", "T", "--text", "x"])
+
+    assert exit_info.value.code == 1
+    err = capsys.readouterr().err
+    assert "HTTPStatusError" in err and "<webhook masqué>" in err
+    assert "TOKEN456" not in err and "KEY123" not in err
+
+
+def test_announce_log_filter_masks_urls_in_messages_and_tracebacks():
+    import logging
+    import sys
+
+    from app.scripts.announce import RedactWebhooks
+
+    try:
+        raise RuntimeError(f"Client error for url '{SECRET_CHAT_URL}'")
+    except RuntimeError:
+        exc_info = sys.exc_info()
+    record = logging.LogRecord(
+        "x", logging.ERROR, __file__, 1, "POST %s failed", ("https://discord.com/api/webhooks/1/DISCORDTOK",), exc_info
+    )
+    RedactWebhooks().filter(record)
+    line = logging.Formatter().format(record)
+
+    assert "DISCORDTOK" not in line and "TOKEN456" not in line
+    assert line.count("<webhook masqué>") == 2

@@ -22,7 +22,9 @@ import asyncio
 import base64
 import json
 import logging
+import re
 import sys
+import traceback
 
 from app.core.config import get_settings
 from app.core.db import async_session, engine
@@ -30,6 +32,27 @@ from app.services import notifications
 from app.services.targets.base import GameEvent
 
 logger = logging.getLogger("announce")
+
+# L'URL d'un webhook est un secret (Google Chat : key + token dans l'URL ;
+# Discord : le token est dans le chemin). Ce script tourne depuis GitHub
+# Actions, dont les logs sont publics sur ce dépôt : rien de ce qu'il écrit
+# ne doit la contenir, pas même une trace d'erreur.
+_WEBHOOK_URL = re.compile(r"https?://[^\s'\"<>]*(?:chat\.googleapis\.com|discord(?:app)?\.com/api/webhooks)[^\s'\"<>]*")
+
+
+def redact(text: str) -> str:
+    return _WEBHOOK_URL.sub("<webhook masqué>", text)
+
+
+class RedactWebhooks(logging.Filter):
+    """Masque les URLs de webhook dans chaque ligne de log, trace comprise."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        record.msg, record.args = redact(record.getMessage()), None
+        if record.exc_info:
+            record.exc_text = redact("".join(traceback.format_exception(*record.exc_info)).rstrip())
+            record.exc_info = None
+        return True
 
 
 def build_event(payload: dict) -> GameEvent:
@@ -120,8 +143,19 @@ async def _amain(payload: dict, dry_run: bool) -> int:
 
 def main(argv: list[str] | None = None) -> None:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    for handler in logging.getLogger().handlers:
+        handler.addFilter(RedactWebhooks())
+    # httpx logue chaque requête en INFO avec l'URL complète : on ne garde
+    # que ses erreurs (masquées par le filtre ci-dessus).
+    logging.getLogger("httpx").setLevel(logging.WARNING)
     payload, dry_run = _parse(sys.argv[1:] if argv is None else argv)
-    sys.exit(asyncio.run(_amain(payload, dry_run)))
+    try:
+        code = asyncio.run(_amain(payload, dry_run))
+    except Exception:
+        # Une erreur httpx cite l'URL appelée : la trace passe par redact.
+        print(redact(traceback.format_exc()), file=sys.stderr)
+        code = 1
+    sys.exit(code)
 
 
 if __name__ == "__main__":

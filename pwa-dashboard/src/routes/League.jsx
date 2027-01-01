@@ -108,7 +108,7 @@ export default function League() {
       <TopBricks />
       {myYear?.games > 0 && <YearBrick name={me} year={year} mine />}
       {podium.length > 0
-        ? <section className={`podium podium--${podium.length}`}>{podium.map((p, i) => <FighterBrick key={p.id} player={p} position={i + 1} big={i === 0} />)}</section>
+        ? <section className={`podium podium--${podium.length}`}>{podium.map((p, i) => <FighterBrick key={p.id} player={p} position={i + 1} big={i === 0} live />)}</section>
         : <Note>Personne n’est encore classé{mode ? ` au ${modeLabel(mode)}` : ''} cette saison : il faut {data.min_games} parties.</Note>}
       <Modes modes={data.modes} value={mode} onPick={setMode} />
       <Ladder players={mode ? players.filter(p => p.games > 0) : players} season={data.season} minGames={data.min_games} me={me} />

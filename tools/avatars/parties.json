@@ -1,0 +1,16 @@
+{
+  "engineer": [["Barbe", "1,0"], ["Peau", "0,0"], ["Tenue", "7,1 7,2 1,2"], ["Cuir", "7,0 3,2 4,0 0,1"], ["Lunettes", "3,0 3,1 4,2"], ["Sac", "6,0 1,1 5,1"]],
+  "rogue": [["Cheveux", "1,0"], ["Peau", "0,0"], ["Tunique", "0,1"], ["Cape", "1,1"], ["Cuir", "3,2 5,0 7,2 6,0"], ["Pantalon", "7,1"]],
+  "skeleton-warrior": [["Casque", "3,0 4,0"], ["Calotte", "6,2"], ["Os", "1,1"], ["Yeux", "7,3"], ["Cape", "2,2"], ["Cuir", "7,0 6,0"]],
+  "rogue-hooded": [["Capuche", "1,1"], ["Masque et tunique", "0,1"], ["Peau", "0,0"], ["Cheveux", "1,0"], ["Cuir", "3,2 5,0 7,2 6,0"], ["Pantalon", "7,1"]],
+  "barbarian": [["Ours", "7,0"], ["Barbe", "1,0"], ["Peau", "0,0"], ["Cuir", "6,0 3,2 6,1 5,1"], ["Fourrure", "2,1 7,1 7,2"]],
+  "druid": [["Capuche et tunique", "0,1"], ["Bois", "2,1"], ["Masque", "1,1"], ["Écharpe", "1,2"], ["Cheveux", "1,0"], ["Peau", "0,0"], ["Cuir", "5,0 7,1 6,0"]],
+  "ranger": [["Cheveux", "1,0"], ["Peau", "0,0"], ["Foulard et cape", "0,1"], ["Chemise", "5,0 6,0"], ["Cuir", "7,0 3,2 6,1 7,2 5,1"], ["Pantalon", "7,1"]],
+  "knight": [["Armure", "3,0 7,0 2,1"], ["Cape", "0,1"], ["Peau", "0,0"], ["Ceinture", "6,0"], ["Jambes", "7,1 4,0"]],
+  "skeleton-mage": [["Robe et chapeau", "2,2"], ["Ruban", "3,2 6,0"], ["Os", "1,1"], ["Yeux", "7,3"], ["Marques et livre", "1,2 7,1"], ["Ourlet", "5,2 7,0"]],
+  "mage": [["Chapeau", "1,1"], ["Cheveux", "1,0"], ["Peau", "0,0"], ["Robe", "0,1"], ["Cape", "2,1"], ["Cuir", "5,0 3,2"]],
+  "skeleton-rogue": [["Capuche et cape", "2,2"], ["Os", "1,1"], ["Yeux", "7,3"], ["Tenue", "7,0"], ["Métal", "3,0"]],
+  "skeleton-minion": [["Os", "1,1"], ["Yeux", "7,3"], ["Cape", "5,0"], ["Pantalon", "7,0"], ["Ceinture", "6,0"]],
+  "bull": [["Pelage", "0,0"], ["Crinière", "1,0 7,0"], ["Mufle", "4,0"], ["Cornes", "0,2"], ["Anneaux", "1,2"], ["Cuir", "6,0 3,2 6,1 5,1"], ["Tissu", "2,1 7,1"]],
+  "chat": [["Poils", "0,0 7,0 7,2"], ["Taches", "5,0"], ["Rayures", "1,0"], ["Yeux", "5,2"], ["Collier", "4,1"], ["Cuir", "6,0 3,2 6,1 5,1"], ["Tissu", "2,1 7,1"]]
+}

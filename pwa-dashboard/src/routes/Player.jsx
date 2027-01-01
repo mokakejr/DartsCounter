@@ -23,7 +23,7 @@ import { RankRing, nextName, rankName } from '../ui/Rank.jsx';
 import Tally from '../ui/Tally.jsx';
 import Wave from '../ui/Wave.jsx';
 import { Duel, GameBrick, Note, Title } from '../ui/bricks.jsx';
-import { fighterImage } from '../ui/fighters.js';
+import LiveFighter from '../ui/LiveFighter.jsx';
 import { rowColor } from './League.jsx';
 import './Player.css';
 
@@ -39,7 +39,7 @@ function Hero({ data, mine }) {
   const hot = heat(streak);
   return (
     <section className={`hero${hot ? ` hero--fire heat--${hot}` : ''}`}>
-      <Dartboard part={rank.part} numbers /><Flames streak={streak} /><img alt="" src={fighterImage(player.fighter)} />
+      <Dartboard part={rank.part} numbers /><Flames streak={streak} /><LiveFighter fighter={player.fighter} />
       {hot > 0 && <span className="hero__streak"><Flame />{streak} d’affilée</span>}
       <div className="hero__text">
         {player.title && <span className="hero__title">{player.title}</span>}

@@ -10,7 +10,7 @@ import react from '@vitejs/plugin-react';
 // changement côté serveur. Sans cette variable, aucun proxy : le build de prod
 // et les autres environnements ne sont pas affectés.
 const API_ROOTS = [
-  'admin', 'auth', 'elo', 'games', 'leagues',
+  'admin', 'auth', 'elo', 'fighters', 'games', 'leagues',
   'players', 'seasons', 'stats', 'tournaments', 'uploads', 'live', 'health',
 ];
 

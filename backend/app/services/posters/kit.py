@@ -16,6 +16,7 @@ from xml.sax.saxutils import escape
 from PIL import ImageFont
 
 from app.core.config import get_settings
+from app.services.fighters import tinted
 
 ART = Path(__file__).parent / "art"
 FONTS = {"anton": ART / "Anton.ttf", "inter": ART / "Inter-Regular.ttf", "semi": ART / "Inter-SemiBold.ttf"}
@@ -88,11 +89,11 @@ class Who:
 
 # ── les images
 @lru_cache(maxsize=160)
-def _data(path: Path) -> str:
-    return "data:image/webp;base64," + base64.b64encode(path.read_bytes()).decode()
+def _data(source: Path | bytes) -> str:
+    return "data:image/webp;base64," + base64.b64encode(source if isinstance(source, bytes) else source.read_bytes()).decode()
 
 
-def image(path: Path, x: float, y: float, w: float, h: float | None = None, extra: str = "") -> str:
+def image(path: Path | bytes, x: float, y: float, w: float, h: float | None = None, extra: str = "") -> str:
     return f'<image href="{_data(path)}" x="{x}" y="{y}" width="{w}" height="{h or w}" {extra}/>'
 
 
@@ -106,7 +107,9 @@ def trophy(trophy_id: str, x: float, y: float, size: float, extra: str = "") -> 
     return image(path if path.exists() else folder / "first_blood.webp", x, y, size, extra=extra)
 
 
-def _fighter(who: Who, duel: bool = False) -> Path:
+def _fighter(who: Who, duel: bool = False) -> Path | bytes:
+    if "~" in who.fighter:
+        return tinted(who.fighter, duel)
     folder = Path(get_settings().fighters_dir)
     base, _, worn = who.fighter.partition(".")
     if duel:
@@ -261,7 +264,7 @@ class Canvas:
     def head(self, who: Who, x: float, y: float, size: float) -> None:
         """La tête du perso dans un carré à sa couleur."""
         base, _, worn = who.fighter.partition(".")
-        fx, fy = HEAD.get(base, (0.5, 0.41)) if worn[1:] in ("", "1") else (0.5, 0.41)
+        fx, fy = HEAD.get(base, (0.5, 0.41)) if worn[1:2] in ("", "1") else (0.5, 0.41)
         w = size * 1.75
         self += self.clip(x, y, size, size, size * 0.3)
         self.ground(x, y, size, size, who.ground, who.light, 1.1, 0.9, 0.78)

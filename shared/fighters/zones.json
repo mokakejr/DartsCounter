@@ -1,0 +1,935 @@
+{
+ "engineer": {
+  "parties": [
+   {
+    "nom": "Barbe",
+    "looks": [
+     "#C04606",
+     "#BEC5C7",
+     "#808A8F",
+     "#CF9645"
+    ]
+   },
+   {
+    "nom": "Peau",
+    "looks": [
+     "#F5BA95",
+     "#F9CE9D",
+     "#94543F",
+     "#F5BA95"
+    ]
+   },
+   {
+    "nom": "Tenue",
+    "looks": [
+     "#C4863C",
+     "#466377",
+     "#466377",
+     "#A24B24"
+    ]
+   },
+   {
+    "nom": "Cuir",
+    "looks": [
+     "#6E5F56",
+     "#9E5D46",
+     "#4D5357",
+     "#858380"
+    ]
+   },
+   {
+    "nom": "Lunettes",
+    "looks": [
+     "#859095",
+     "#859095",
+     "#859095",
+     "#A47942"
+    ]
+   },
+   {
+    "nom": "Sac",
+    "looks": [
+     "#93523E",
+     "#AC6B4F",
+     "#65584F",
+     "#AC6B4F"
+    ]
+   },
+   {
+    "nom": "Fléchette",
+    "looks": [
+     "#22B8F0",
+     "#22B8F0",
+     "#22B8F0",
+     "#22B8F0"
+    ]
+   }
+  ]
+ },
+ "rogue": {
+  "parties": [
+   {
+    "nom": "Cheveux",
+    "looks": [
+     "#9A5944",
+     "#DDA674",
+     "#1B191B",
+     "#1B191B"
+    ]
+   },
+   {
+    "nom": "Peau",
+    "looks": [
+     "#F5BB96",
+     "#F5BB96",
+     "#F9CF9E",
+     "#AE6C50"
+    ]
+   },
+   {
+    "nom": "Tunique",
+    "looks": [
+     "#086455",
+     "#4E6D84",
+     "#2E6E75",
+     "#A61A5B"
+    ]
+   },
+   {
+    "nom": "Cape",
+    "looks": [
+     "#008C55",
+     "#2689C6",
+     "#EB3225",
+     "#DDE2E5"
+    ]
+   },
+   {
+    "nom": "Cuir",
+    "looks": [
+     "#985741",
+     "#7D5A49",
+     "#985741",
+     "#818B90"
+    ]
+   },
+   {
+    "nom": "Pantalon",
+    "looks": [
+     "#64574E",
+     "#236BAD",
+     "#64574E",
+     "#64574E"
+    ]
+   },
+   {
+    "nom": "Fléchette",
+    "looks": [
+     "#FFC61A",
+     "#FFC61A",
+     "#FFC61A",
+     "#FFC61A"
+    ]
+   }
+  ]
+ },
+ "skeleton-warrior": {
+  "parties": [
+   {
+    "nom": "Casque",
+    "looks": [
+     "#72828A",
+     "#7B7F80",
+     "#72828A",
+     "#72828A"
+    ]
+   },
+   {
+    "nom": "Calotte",
+    "looks": [
+     "#6E5F55",
+     "#6E5F55",
+     "#6E5F55",
+     "#6E5F55"
+    ]
+   },
+   {
+    "nom": "Os",
+    "looks": [
+     "#ABC5D1",
+     "#DDBC9C",
+     "#ABC5D1",
+     "#636A89"
+    ]
+   },
+   {
+    "nom": "Yeux",
+    "looks": [
+     "#B8F4F2",
+     "#B8F4F2",
+     "#B8F4F2",
+     "#B8F4F2"
+    ],
+    "lueur": true
+   },
+   {
+    "nom": "Cape",
+    "looks": [
+     "#565683",
+     "#6A233C",
+     "#179E76",
+     "#DE8922"
+    ]
+   },
+   {
+    "nom": "Cuir",
+    "looks": [
+     "#5F524A",
+     "#5F524A",
+     "#5F524A",
+     "#5F524A"
+    ]
+   },
+   {
+    "nom": "Fléchette",
+    "looks": [
+     "#9B6BFF",
+     "#9B6BFF",
+     "#9B6BFF",
+     "#9B6BFF"
+    ]
+   }
+  ]
+ },
+ "rogue-hooded": {
+  "parties": [
+   {
+    "nom": "Capuche",
+    "looks": [
+     "#008C55",
+     "#2688C5",
+     "#EA3325",
+     "#DDE2E5"
+    ]
+   },
+   {
+    "nom": "Masque et tunique",
+    "looks": [
+     "#096153",
+     "#4C6B81",
+     "#2F6B73",
+     "#A21A59"
+    ]
+   },
+   {
+    "nom": "Peau",
+    "looks": [
+     "#F5BB96",
+     "#F5BB96",
+     "#F9CE9E",
+     "#AE6C50"
+    ]
+   },
+   {
+    "nom": "Cheveux",
+    "looks": [
+     "#9C5B45",
+     "#DEA876",
+     "#1D1A1C",
+     "#1D1A1C"
+    ]
+   },
+   {
+    "nom": "Cuir",
+    "looks": [
+     "#985741",
+     "#7D5A49",
+     "#985741",
+     "#818B90"
+    ]
+   },
+   {
+    "nom": "Pantalon",
+    "looks": [
+     "#64574E",
+     "#236BAD",
+     "#64574E",
+     "#64574E"
+    ]
+   },
+   {
+    "nom": "Fléchette",
+    "looks": [
+     "#1FE08F",
+     "#1FE08F",
+     "#1FE08F",
+     "#1FE08F"
+    ]
+   }
+  ]
+ },
+ "barbarian": {
+  "parties": [
+   {
+    "nom": "Ours",
+    "looks": [
+     "#695B51",
+     "#7B5848",
+     "#D7CEC5",
+     "#9A7E61"
+    ]
+   },
+   {
+    "nom": "Barbe",
+    "looks": [
+     "#938A83",
+     "#C16130",
+     "#6B5D53",
+     "#6B5D53"
+    ]
+   },
+   {
+    "nom": "Peau",
+    "looks": [
+     "#F6BF9B",
+     "#F6BF9B",
+     "#9C5B45",
+     "#D3956E"
+    ]
+   },
+   {
+    "nom": "Cuir",
+    "looks": [
+     "#90503C",
+     "#735243",
+     "#63554D",
+     "#63554D"
+    ]
+   },
+   {
+    "nom": "Fourrure",
+    "looks": [
+     "#C4CDD2",
+     "#CD9463",
+     "#CBBFB3",
+     "#DEBA96"
+    ]
+   },
+   {
+    "nom": "Fléchette",
+    "looks": [
+     "#FF4FA3",
+     "#FF4FA3",
+     "#FF4FA3",
+     "#FF4FA3"
+    ]
+   }
+  ]
+ },
+ "druid": {
+  "parties": [
+   {
+    "nom": "Capuche et tunique",
+    "looks": [
+     "#686D0C",
+     "#928A83",
+     "#E9D0B8",
+     "#D39B47"
+    ]
+   },
+   {
+    "nom": "Bois",
+    "looks": [
+     "#E7CCB1",
+     "#985842",
+     "#A89381",
+     "#4C3F37"
+    ]
+   },
+   {
+    "nom": "Masque",
+    "looks": [
+     "#008754",
+     "#858C12",
+     "#C74B05",
+     "#007678"
+    ]
+   },
+   {
+    "nom": "Écharpe",
+    "looks": [
+     "#008353",
+     "#838911",
+     "#C04706",
+     "#007177"
+    ]
+   },
+   {
+    "nom": "Cheveux",
+    "looks": [
+     "#BC5F30",
+     "#CD9343",
+     "#191719",
+     "#191719"
+    ]
+   },
+   {
+    "nom": "Peau",
+    "looks": [
+     "#F5B993",
+     "#F5B993",
+     "#AB6A4E",
+     "#92523E"
+    ]
+   },
+   {
+    "nom": "Cuir",
+    "looks": [
+     "#AE6C50",
+     "#AE6C50",
+     "#675950",
+     "#675950"
+    ]
+   },
+   {
+    "nom": "Fléchette",
+    "looks": [
+     "#5B9BFF",
+     "#5B9BFF",
+     "#5B9BFF",
+     "#5B9BFF"
+    ]
+   }
+  ]
+ },
+ "ranger": {
+  "parties": [
+   {
+    "nom": "Cheveux",
+    "looks": [
+     "#9D5C46",
+     "#1F1C1E",
+     "#C74B05",
+     "#6E5F55"
+    ]
+   },
+   {
+    "nom": "Peau",
+    "looks": [
+     "#F5B892",
+     "#AA694E",
+     "#F5B892",
+     "#D49563"
+    ]
+   },
+   {
+    "nom": "Foulard et cape",
+    "looks": [
+     "#268DC9",
+     "#DAA54D",
+     "#6C720C",
+     "#C2622D"
+    ]
+   },
+   {
+    "nom": "Chemise",
+    "looks": [
+     "#E6CAAF",
+     "#E6CAAF",
+     "#695B51",
+     "#7B5848"
+    ]
+   },
+   {
+    "nom": "Cuir",
+    "looks": [
+     "#775546",
+     "#775546",
+     "#AD6B4F",
+     "#AD6B4F"
+    ]
+   },
+   {
+    "nom": "Pantalon",
+    "looks": [
+     "#675950",
+     "#675950",
+     "#785646",
+     "#675950"
+    ]
+   },
+   {
+    "nom": "Fléchette",
+    "looks": [
+     "#FF9A3D",
+     "#FF9A3D",
+     "#FF9A3D",
+     "#FF9A3D"
+    ]
+   }
+  ]
+ },
+ "knight": {
+  "parties": [
+   {
+    "nom": "Armure",
+    "looks": [
+     "#788287",
+     "#A4ACB0",
+     "#8C827B",
+     "#6D0D1D"
+    ]
+   },
+   {
+    "nom": "Cape",
+    "looks": [
+     "#D83D43",
+     "#008B55",
+     "#D9A34B",
+     "#DCE2E4"
+    ]
+   },
+   {
+    "nom": "Peau",
+    "looks": [
+     "#F5B993",
+     "#F5B993",
+     "#AB694E",
+     "#FCC79C"
+    ]
+   },
+   {
+    "nom": "Ceinture",
+    "looks": [
+     "#995842",
+     "#B06F51",
+     "#6A5B52",
+     "#12181A"
+    ]
+   },
+   {
+    "nom": "Jambes",
+    "looks": [
+     "#43494D",
+     "#43494D",
+     "#43494D",
+     "#43494D"
+    ]
+   },
+   {
+    "nom": "Fléchette",
+    "looks": [
+     "#FF4B4B",
+     "#FF4B4B",
+     "#FF4B4B",
+     "#FF4B4B"
+    ]
+   }
+  ]
+ },
+ "skeleton-mage": {
+  "parties": [
+   {
+    "nom": "Robe et chapeau",
+    "looks": [
+     "#565582",
+     "#68233B",
+     "#179D75",
+     "#DC8821"
+    ]
+   },
+   {
+    "nom": "Ruban",
+    "looks": [
+     "#A5644B",
+     "#A5644B",
+     "#A5644B",
+     "#A5644B"
+    ]
+   },
+   {
+    "nom": "Os",
+    "looks": [
+     "#A9C3D0",
+     "#DCBA99",
+     "#A9C3D0",
+     "#626988"
+    ]
+   },
+   {
+    "nom": "Yeux",
+    "looks": [
+     "#B8F4F2",
+     "#B8F4F2",
+     "#B8F4F2",
+     "#B8F4F2"
+    ],
+    "lueur": true
+   },
+   {
+    "nom": "Marques et livre",
+    "looks": [
+     "#6D233C",
+     "#575884",
+     "#17A177",
+     "#DF8A22"
+    ]
+   },
+   {
+    "nom": "Ourlet",
+    "looks": [
+     "#675950",
+     "#675950",
+     "#675950",
+     "#675950"
+    ]
+   },
+   {
+    "nom": "Fléchette",
+    "looks": [
+     "#22B8F0",
+     "#22B8F0",
+     "#22B8F0",
+     "#22B8F0"
+    ]
+   }
+  ]
+ },
+ "mage": {
+  "parties": [
+   {
+    "nom": "Chapeau",
+    "looks": [
+     "#44406B",
+     "#B05528",
+     "#666A0B",
+     "#CE9343"
+    ]
+   },
+   {
+    "nom": "Cheveux",
+    "looks": [
+     "#1F1C1E",
+     "#6E5F55",
+     "#1F1C1E",
+     "#6E5F55"
+    ]
+   },
+   {
+    "nom": "Peau",
+    "looks": [
+     "#F5BC97",
+     "#F9CF9E",
+     "#AE6C50",
+     "#D89867"
+    ]
+   },
+   {
+    "nom": "Robe",
+    "looks": [
+     "#494571",
+     "#B65929",
+     "#958D85",
+     "#4E6D84"
+    ]
+   },
+   {
+    "nom": "Cape",
+    "looks": [
+     "#AA1A5C",
+     "#506F87",
+     "#868D12",
+     "#BB5D2B"
+    ]
+   },
+   {
+    "nom": "Cuir",
+    "looks": [
+     "#BC5E2B",
+     "#6F6056",
+     "#6F6056",
+     "#BC5E2B"
+    ]
+   },
+   {
+    "nom": "Fléchette",
+    "looks": [
+     "#FFC61A",
+     "#FFC61A",
+     "#FFC61A",
+     "#FFC61A"
+    ]
+   }
+  ]
+ },
+ "skeleton-rogue": {
+  "parties": [
+   {
+    "nom": "Capuche et cape",
+    "looks": [
+     "#565683",
+     "#6A233C",
+     "#179E76",
+     "#DE8922"
+    ]
+   },
+   {
+    "nom": "Os",
+    "looks": [
+     "#AEC6D3",
+     "#DDBD9F",
+     "#AEC6D3",
+     "#636B8A"
+    ]
+   },
+   {
+    "nom": "Yeux",
+    "looks": [
+     "#B8F4F2",
+     "#B8F4F2",
+     "#B8F4F2",
+     "#B8F4F2"
+    ],
+    "lueur": true
+   },
+   {
+    "nom": "Tenue",
+    "looks": [
+     "#675950",
+     "#675950",
+     "#675950",
+     "#675950"
+    ]
+   },
+   {
+    "nom": "Métal",
+    "looks": [
+     "#64737B",
+     "#6D7071",
+     "#64737B",
+     "#64737B"
+    ]
+   },
+   {
+    "nom": "Fléchette",
+    "looks": [
+     "#9B6BFF",
+     "#9B6BFF",
+     "#9B6BFF",
+     "#9B6BFF"
+    ]
+   }
+  ]
+ },
+ "skeleton-minion": {
+  "parties": [
+   {
+    "nom": "Os",
+    "looks": [
+     "#A7C2CF",
+     "#DCB997",
+     "#A7C2CF",
+     "#626988"
+    ]
+   },
+   {
+    "nom": "Yeux",
+    "looks": [
+     "#B8F4F2",
+     "#B8F4F2",
+     "#B8F4F2",
+     "#B8F4F2"
+    ],
+    "lueur": true
+   },
+   {
+    "nom": "Cape",
+    "looks": [
+     "#B06E51",
+     "#A22544",
+     "#179F76",
+     "#DE8922"
+    ]
+   },
+   {
+    "nom": "Pantalon",
+    "looks": [
+     "#60524B",
+     "#60524B",
+     "#60524B",
+     "#60524B"
+    ]
+   },
+   {
+    "nom": "Ceinture",
+    "looks": [
+     "#975641",
+     "#A02444",
+     "#179D75",
+     "#DC8822"
+    ]
+   },
+   {
+    "nom": "Fléchette",
+    "looks": [
+     "#1FE08F",
+     "#1FE08F",
+     "#1FE08F",
+     "#1FE08F"
+    ]
+   }
+  ]
+ },
+ "bull": {
+  "parties": [
+   {
+    "nom": "Pelage",
+    "looks": [
+     "#8F5138",
+     "#38353E",
+     "#E7DBC9",
+     "#A42F35"
+    ]
+   },
+   {
+    "nom": "Crinière",
+    "looks": [
+     "#4F2E24",
+     "#222026",
+     "#D0A166",
+     "#431B1F"
+    ]
+   },
+   {
+    "nom": "Mufle",
+    "looks": [
+     "#DEB094",
+     "#B5A5A0",
+     "#ECB3A6",
+     "#E3B39B"
+    ]
+   },
+   {
+    "nom": "Cornes",
+    "looks": [
+     "#E8DBC2",
+     "#E8DBC2",
+     "#E8DBC2",
+     "#E8DBC2"
+    ]
+   },
+   {
+    "nom": "Anneaux",
+    "looks": [
+     "#DEA43B",
+     "#E0A53B",
+     "#E0A53B",
+     "#DEA43B"
+    ]
+   },
+   {
+    "nom": "Cuir",
+    "looks": [
+     "#90503C",
+     "#735243",
+     "#63554D",
+     "#63554D"
+    ]
+   },
+   {
+    "nom": "Tissu",
+    "looks": [
+     "#877D76",
+     "#5C6848",
+     "#877D76",
+     "#CEC4B8"
+    ]
+   },
+   {
+    "nom": "Fléchette",
+    "looks": [
+     "#FF2D3F",
+     "#FF2D3F",
+     "#FF2D3F",
+     "#FF2D3F"
+    ]
+   }
+  ]
+ },
+ "chat": {
+  "parties": [
+   {
+    "nom": "Poils",
+    "looks": [
+     "#F3ECE0",
+     "#F2E1C9",
+     "#3B3840",
+     "#939CAB"
+    ]
+   },
+   {
+    "nom": "Taches",
+    "looks": [
+     "#9C8772",
+     "#DB8940",
+     "#2D2A31",
+     "#7C8797"
+    ]
+   },
+   {
+    "nom": "Rayures",
+    "looks": [
+     "#5D4B40",
+     "#A95320",
+     "#17151B",
+     "#505968"
+    ]
+   },
+   {
+    "nom": "Yeux",
+    "looks": [
+     "#909C6E",
+     "#909C6E",
+     "#EABF3F",
+     "#E69C36"
+    ]
+   },
+   {
+    "nom": "Collier",
+    "looks": [
+     "#34415C",
+     "#34415C",
+     "#C8293C",
+     "#34415C"
+    ]
+   },
+   {
+    "nom": "Cuir",
+    "looks": [
+     "#724D35",
+     "#714C34",
+     "#724D34",
+     "#724D34"
+    ]
+   },
+   {
+    "nom": "Tissu",
+    "looks": [
+     "#877D76",
+     "#5C6848",
+     "#877D76",
+     "#CEC4B8"
+    ]
+   },
+   {
+    "nom": "Fléchette",
+    "looks": [
+     "#5CA5F7",
+     "#5CA5F7",
+     "#5CA5F7",
+     "#5CA5F7"
+    ]
+   }
+  ]
+ }
+}

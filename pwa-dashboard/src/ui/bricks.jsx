@@ -8,6 +8,7 @@ import { dayOf, fmt } from '../lib/format.js';
 import { playerPath, usePlayers } from '../lib/usePlayers.jsx';
 import Dartboard from './Dartboard.jsx';
 import { Flames } from './Flames.jsx';
+import LiveFighter from './LiveFighter.jsx';
 import { RankRing, rankName } from './Rank.jsx';
 import { duelImage, fighterImage } from './fighters.js';
 
@@ -16,13 +17,13 @@ export function Title({ children, more, to }) {
 }
 
 /** Un joueur du podium : son Elo en grand, son nom, son rang. */
-export function FighterBrick({ player, position, big }) {
+export function FighterBrick({ player, position, big, live }) {
   const { of, seat } = usePlayers();
   const { label, fighter } = of(player.name);
   return (
     <Link to={playerPath(player.name)} className={`fbrick${big ? ' fbrick--big' : ''}`} style={seat(player.name)}>
       <Dartboard part={player.rank.part} /><Flames streak={player.win_streak} />
-      <img alt="" src={fighterImage(fighter)} />
+      {live ? <LiveFighter fighter={fighter} turn={position - 1} /> : <img alt="" src={fighterImage(fighter)} />}
       <div className="fbrick__text">
         <b><Fit>{label}</Fit></b><strong><Fit>{fmt(player.elo)}</Fit></strong>
         <span><RankRing rank={player.rank} />{rankName(player.rank)}</span>

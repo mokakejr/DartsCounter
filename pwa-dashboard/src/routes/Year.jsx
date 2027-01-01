@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import Fit from '../../../shared/ui/Fit.jsx';
 import ModeArt from '../../../shared/ui/ModeArt.jsx';
-import { parseFighter } from '../../../shared/ui/fighters.js';
+import { fighterOf, parseFighter } from '../../../shared/ui/fighters.js';
 import { fetchYear, fetchYearCard } from '../api/players.js';
 import { fmt, hours, monthName, pct, plural } from '../lib/format.js';
 import { artOf, modeLabel } from '../lib/modes.js';
@@ -127,7 +127,7 @@ const Txt = ({ up, big, sub, children }) => <div className="story__txt"><p>{up}<
 /** Les cartes de l'année. Celles qui n'ont rien à raconter ne sont pas là. */
 function chapters(y, mine, { of, seat }) {
   const { label, fighter } = of(y.player);
-  const { id, look } = parseFighter(fighter);
+  const me = parseFighter(fighter);
   const my = (yours, theirs) => (mine ? yours : theirs);
   const { favourite: game, best_game: best, nemesis: foe, victim, exploit, rhythm, streak, peak, style, comeback, clutch, fan, bets } = y;
   const ranks = [...y.standings].sort((a, b) => a.rank - b.rank);
@@ -187,7 +187,7 @@ function chapters(y, mine, { of, seat }) {
     },
     streak?.wins > 1 && {
       key: 'fire', style: seat(y.player),
-      body: <><Flames streak={Math.max(3, streak.wins)} /><img alt="" src={fighterImage(`${id}.${look}3`)} /><Txt up={my('Ta plus belle série', 'Sa plus belle série')} big={`${streak.wins} d’affilée`}
+      body: <><Flames streak={Math.max(3, streak.wins)} /><img alt="" src={fighterImage(fighterOf({ ...me, pose: 3 }))} /><Txt up={my('Ta plus belle série', 'Sa plus belle série')} big={`${streak.wins} d’affilée`}
         sub={`${span(streak.start, streak.end)}. ${streak.ended_by ? `${of(streak.ended_by).label} y a mis fin.` : 'Personne ne l’a arrêtée avant la fin de l’année.'}`} /></>,
     },
     peak && y.curve.length > 2 && {
@@ -218,7 +218,7 @@ function chapters(y, mine, { of, seat }) {
     },
     style && {
       key: 'style', style: seat(y.player),
-      body: <><img alt="" src={fighterImage(`${id}.${look}2`)} /><Txt up={my('Ton style', 'Son style')} big={style.title}
+      body: <><img alt="" src={fighterImage(fighterOf({ ...me, pose: 2 }))} /><Txt up={my('Ton style', 'Son style')} big={style.title}
         sub={`${STYLES[style.key](style.value)} ${style.rank === 1 ? 'Personne ne fait plus parmi les adversaires de l’année.' : ''}`} /></>,
     },
     { key: 'card' },

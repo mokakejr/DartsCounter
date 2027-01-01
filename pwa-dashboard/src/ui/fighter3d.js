@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { parseFighter } from '../../../shared/ui/fighters.js';
 import { partsOf } from './fighterColors.js';
@@ -176,12 +177,11 @@ function palette(id, look) {
 
 const AXIS_X = new THREE.Vector3(1, 0, 0), AXIS_Y = new THREE.Vector3(0, 0, -1);
 
-/** Un perso prêt à bouger dans ce canvas : { wear(fighter), draw(secondes, vivant), free() }. */
-export async function createFighter(canvas, fighter) {
-  getEngine(); // sans carte graphique, ça s'arrête ici : l'image reste
-  const { id } = parseFighter(fighter);
-  const [{ scene: model }, data] = await load(id);
-  const { clone } = await import('three/examples/jsm/utils/SkeletonUtils.js');
+/** Un perso prêt à bouger : { show(canvas), wear(fighter), draw(secondes, vivant), free() }. */
+export async function createFighter(fighter) {
+  const { renderer } = getEngine(); // sans carte graphique, ça s'arrête ici : l'image reste
+  const { id, look: first } = parseFighter(fighter);
+  const [[{ scene: model }, data]] = await Promise.all([load(id), palette(id, first)]);
   const body = clone(model);
   body.updateMatrixWorld(true);
   const bones = {}, rest = {}, faces = [], tint = Array.from({ length: 32 }, () => new THREE.Vector4());
@@ -206,7 +206,7 @@ export async function createFighter(canvas, fighter) {
   const follow = parent => Object.keys(data.parent).forEach(n => { if ((data.parent[n] ?? null) === parent) { order.push(n); follow(n); } });
   follow(null);
 
-  let scene, pose, turn, base, dartBase, mapped;
+  let canvas, scene, pose, turn, base, dartBase, mapped;
   function stand(number) {
     pose = data.poses[number - 1];
     turn = new THREE.Matrix4().makeRotationY(rad(pose.turn));
@@ -279,5 +279,26 @@ export async function createFighter(canvas, fighter) {
     pen.drawImage(renderer.domElement, 0, engine.size - size, size, size, 0, 0, size, size);
   }
   await wear(fighter);
-  return { wear, draw, free: () => { glow.dispose(); materials.forEach(m => m.dispose()); dart.group.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); } };
+  await renderer.compileAsync(scene, camera); // sans figer la page
+  return { show: el => { canvas = el; }, wear, draw, free: () => { glow.dispose(); materials.forEach(m => m.dispose()); dart.group.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); } };
+}
+
+const warm = new Map();
+/** Charge un perso et le dessine une fois hors de l'écran : au moment de le montrer, la carte
+ *  graphique a déjà tout. On en garde quelques-uns, sinon elle oublierait. */
+export function prepare(fighter) {
+  const { id } = parseFighter(fighter);
+  if (!warm.has(id)) {
+    const ready = createFighter(fighter).then(made => {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 64;
+      made.show(canvas);
+      made.draw(0);
+      return made;
+    });
+    ready.catch(() => warm.delete(id));
+    warm.set(id, ready);
+    if (warm.size > 6) { const [oldest, past] = warm.entries().next().value; warm.delete(oldest); past.then(made => made.free(), () => {}); }
+  }
+  return warm.get(id);
 }

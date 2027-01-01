@@ -1,21 +1,23 @@
 import { useEffect, useRef, useState } from 'react';
 import { parseFighter } from '../../../shared/ui/fighters.js';
-import { isReducedAnimations } from '../lib/performanceMode.js';
 import { fighterImage } from './fighters.js';
+import { stillOnly } from './live.js';
 
 const LIVELY = 3600; // la durée du geste vivant
-const calm = () => isReducedAnimations() || matchMedia('(prefers-reduced-motion: reduce)').matches;
+const PATIENCE = 4000; // au-delà, réseau ou téléphone trop lent : l'image fixe
 const noHover = () => matchMedia('(hover: none)').matches;
 
 /** Le perso qui bouge : il respire, et s'anime quand la souris passe ou qu'on le touche.
- *  L'image fixe s'affiche d'abord, et reste sans 3D ou avec « Moins d'animations ».
+ *  Il apparaît déjà en mouvement : l'image fixe n'a pas la même lumière, la montrer d'abord
+ *  ferait un saut. Elle ne sert que sans 3D ou avec « Moins d'animations ».
  *  `turn` : sur un podium (0, 1, 2), toucher ouvre la page du joueur ; au doigt, chacun
  *  s'anime donc tout seul, à son tour. */
 export default function LiveFighter({ fighter, turn }) {
   const canvas = useRef(null);
   const alive = useRef(null);
   const latest = useRef(fighter);
-  const [shown, setShown] = useState(false);
+  // wait : rien encore ; live : la 3D ; still : l'image fixe, et on n'en bouge plus.
+  const [mode, setMode] = useState(() => (stillOnly() ? 'still' : 'wait'));
   const [image, setImage] = useState(fighter);
   const { id } = parseFighter(fighter);
 
@@ -23,13 +25,12 @@ export default function LiveFighter({ fighter, turn }) {
   useEffect(() => {
     latest.current = fighter;
     alive.current?.wear(fighter).catch(() => {});
-    if (shown) return undefined;
     const timer = setTimeout(() => setImage(fighter), 250);
     return () => clearTimeout(timer);
-  }, [fighter, shown]);
+  }, [fighter]);
 
   useEffect(() => {
-    if (calm()) return undefined;
+    if (stillOnly()) return undefined;
     const el = canvas.current, zone = el.parentElement;
     let stopped = false, frame = 0, seen = true, started = null, last = 0, since = null;
     const wake = () => { started ??= performance.now(); };
@@ -44,38 +45,42 @@ export default function LiveFighter({ fighter, turn }) {
       last = now;
       since ??= now;
       const lively = started === null ? null : (now - started) / LIVELY;
-      try { alive.current.draw((now - since) / 1000 + (turn ?? 0) * 1.1, lively !== null && lively < 1 ? lively : null); } catch { stopped = true; cancelAnimationFrame(frame); setShown(false); return; }
+      try { alive.current.draw((now - since) / 1000 + (turn ?? 0) * 1.1, lively !== null && lively < 1 ? lively : null); } catch { stopped = true; cancelAnimationFrame(frame); setMode('still'); return; }
       if (lively >= 1) started = null;
-      setShown(true);
     }
+    const giveUp = () => { if (!stopped && !alive.current) { stopped = true; setMode('still'); } };
+    const late = setTimeout(giveUp, PATIENCE);
     (async () => {
       const { createFighter } = await import('./fighter3d.js');
       if (stopped) return;
-      el.width = el.height = Math.min(1100, Math.round(el.offsetHeight * Math.min(2, devicePixelRatio))) || 600;
-      const made = await createFighter(el, latest.current);
+      const made = await createFighter(latest.current);
       if (stopped) { made.free(); return; }
+      el.width = el.height = Math.min(1100, Math.round(el.offsetHeight * Math.min(2, devicePixelRatio))) || 600;
+      made.show(el);
       alive.current = made;
-      await made.wear(latest.current);
+      made.draw((turn ?? 0) * 1.1);
+      setMode('live');
+      made.wear(latest.current).catch(() => {});
       sight.observe(el);
       zone.addEventListener('pointerenter', enter);
       zone.addEventListener('click', touch);
-    })().catch(() => {}); // pas de 3D ici : l'image suffit
+    })().catch(() => { alive.current = null; giveUp(); }); // pas de 3D ici : l'image suffit
     return () => {
       stopped = true;
+      clearTimeout(late);
       cancelAnimationFrame(frame);
       sight.disconnect();
       zone.removeEventListener('pointerenter', enter);
       zone.removeEventListener('click', touch);
       alive.current?.free();
-      alive.current = null;
-      setShown(false);
+      alive.current = null; // son dernier dessin reste à l'écran jusqu'au perso suivant
     };
   }, [id, turn]);
 
   return (
     <>
-      <img alt="" src={fighterImage(image)} style={shown ? { visibility: 'hidden' } : undefined} />
-      <canvas ref={canvas} width="600" height="600" aria-hidden="true" style={shown ? undefined : { visibility: 'hidden' }} />
+      {mode === 'still' && <img alt="" src={fighterImage(image)} />}
+      <canvas ref={canvas} width="600" height="600" aria-hidden="true" style={{ opacity: mode === 'live' ? 1 : 0, transition: 'opacity .18s' }} />
     </>
   );
 }

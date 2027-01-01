@@ -1,4 +1,4 @@
-import { Suspense } from 'react';
+import { Suspense, useEffect } from 'react';
 import { page } from '../lib/fresh.js';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import Fit from '../../../shared/ui/Fit.jsx';
@@ -24,6 +24,7 @@ import Tally from '../ui/Tally.jsx';
 import Wave from '../ui/Wave.jsx';
 import { Duel, GameBrick, Note, Title } from '../ui/bricks.jsx';
 import LiveFighter from '../ui/LiveFighter.jsx';
+import { prepare } from '../ui/live.js';
 import { rowColor } from './League.jsx';
 import './Player.css';
 
@@ -124,12 +125,14 @@ export default function Player() {
   const { name } = useParams();
   const { player: me } = useAuth();
   const { activeLeague, leagues } = useLeague();
-  const { of, seat } = usePlayers();
+  const { of, seat, ready: known } = usePlayers();
   const wide = useWide();
   const [query, setQuery] = useSearchParams();
   const asked = query.get('mois');
   const league = activeLeague ?? (leagues.length === 1 ? leagues[0] : null);
   const { data, error, fresh, reload } = useApi(`${name}:${league?.id ?? ''}:${asked ?? ''}`, () => fetchProfile(name, league?.id, asked));
+  const fighter = known ? of(name).fighter : null;
+  useEffect(() => prepare(fighter), [fighter]); // pendant que ses chiffres arrivent
   const { data: trophies } = useApi(name, () => fetchAchievements({ player: name, season: 'all' }));
 
   if (!data || (!fresh && data.player.name !== name)) {

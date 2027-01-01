@@ -3,6 +3,7 @@ import { Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './lib/useAuth.jsx';
 import { page, useLatestSite } from './lib/fresh.js';
 import { useApi } from './lib/useApi.js';
+import { usePrepared } from './ui/live.js';
 import { useChallenges } from './lib/useChallenges.js';
 import { LeagueProvider, useLeague } from './lib/useLeague.jsx';
 import { PlayersProvider } from './lib/usePlayers.jsx';
@@ -51,6 +52,7 @@ function Pages() {
   const elo = useMyElo(player?.name, pathname);
   const { rows } = useChallenges(scope);
   useLatestSite(pathname);
+  usePrepared(player?.fighter);
 
   // La référence du design system se consulte aussi serveur éteint.
   if (pathname === '/styleguide') return <Suspense fallback={<Wait />}><Styleguide /></Suspense>;

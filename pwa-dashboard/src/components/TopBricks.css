@@ -7,7 +7,7 @@
 .tile-top > img { position: absolute; z-index: -1; right: -14px; top: -12px; width: 132px; }
 .tile-top > .art { --art: 46%; --art-em: 8px; --thing: 132px; z-index: -1; }
 .tile-top > .art .art__board { margin-left: auto; }
-.tile-top:not(.tile-top--live) > .art .art__table { left: auto; right: -3em; }
+.tile-top:not(.tile-top--live) > .art .art__table, .tile-top:not(.tile-top--live) > .art .art__card { left: auto; right: -3em; }
 .tile-top--live .art { --art: 150%; --art-em: 12px; left: 46%; z-index: -2; }
 .tile-top--live::after { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(to right, var(--u-ground) 50%, transparent 85%); }
 .tile-top:not(.tile-top--live) > div { padding-right: 92px; }

@@ -27,7 +27,7 @@
 .home__quick .art--thing { --art: 40%; --thing: 116px; }
 .home__quick .art__board { transform: translate(4%, -22%); }
 .home__quick .art__papel { display: none; }
-.home__quick .art__table { left: auto; right: -8%; }
+.home__quick .art__table, .home__quick .art__card { left: auto; right: -8%; }
 .home__quick .art__tally { width: 46%; }
 
 .home__challenges, .home__waiting { display: grid; gap: var(--sp-2); }
@@ -65,7 +65,7 @@
   .brick::after { background: linear-gradient(to right, var(--u-ground) 42%, transparent 68%); }
   .brick .art { --art: 60%; --art-em: 17px; }
   .brick .art__board { transform: translate(6%, -6%); }
-  .brick .art__table { left: 48%; }
+  .brick .art__table, .brick .art__card { left: 48%; }
   .brick .art__tally { width: 56%; }
   .brick .art__papel { left: auto; right: -3%; width: 72%; }
 }

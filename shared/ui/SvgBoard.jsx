@@ -44,13 +44,14 @@ function polar(angleDeg, r) {
  *                           toutes. Toucher un numéro la marque tout de suite, sans menu
  *  - onPick(value)        : on choisit des numéros au lieu de lancer
  *  - feedback             : { pick, small, big } — son et vibrations de l'appli
+ *  - children             : des formes SVG posées sur la cible, dans son repère
  *  - theme                : 'muertos' = habillage Día de los Muertos
  *                           (Mexicain), 'hiver' = neige et glace, null =
  *                           cible classique. Par défaut : celui de la saison
  */
 export default function SvgBoard({
   onHit, highlightTarget = null, highlightRing = null, labels = {}, hints = [], interactive = true, darts = [],
-  spinning = false, landed = false, theme = seasonalTheme(), feedback, onlyRing = null, onPick,
+  spinning = false, landed = false, theme = seasonalTheme(), feedback, onlyRing = null, onPick, children,
 }) {
   const muertos = theme === 'muertos';
   const hiver = theme === 'hiver';
@@ -187,6 +188,7 @@ export default function SvgBoard({
             {labels[value] && <SectorLabel index={i} text={labels[value]} />}
           </g>
         ))}
+        {children}
         {picking && <Glow shapes={zoneShapes(picking.sector)} picked />}
 
         {/* Onde de choc à l'arrivée de la roulette (remontée à chaque tirage) */}

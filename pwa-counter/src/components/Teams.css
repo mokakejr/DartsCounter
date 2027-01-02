@@ -8,7 +8,7 @@
 .prep .teams__side + .teams__side button { --at: 64; left: 50%; width: 24%; }
 .prep .teams__side + .teams__side button + button { --at: 87; left: 74%; width: 26%; }
 .teams__side { isolation: isolate; }
-.teams img { pointer-events: none; position: absolute; width: calc(var(--zoom) * 1cqh); max-width: none; left: calc(var(--at) * 1cqw - var(--hx) * var(--zoom) * 1cqh); top: calc(var(--top) * 1cqh - var(--hy) * var(--zoom) * 1cqh); }
+.teams img { scale: var(--flip) 1; pointer-events: none; position: absolute; width: calc(var(--zoom) * 1cqh); max-width: none; left: calc(var(--at) * 1cqw - var(--hx) * var(--zoom) * 1cqh); top: calc(var(--top) * 1cqh - var(--hy) * var(--zoom) * 1cqh); }
 /* Chaque zone à toucher est étroite, son image non : on la recale sur la brique entière. */
 .prep .teams button + button img { margin-left: -26cqw; }
 .prep .teams__side + .teams__side button img { margin-left: -50cqw; }
@@ -25,7 +25,7 @@ button.thead__on, .thead > button { cursor: pointer; }
 .thead > .thead__on { opacity: 1; }
 .thead i { position: relative; width: var(--face, 40px); aspect-ratio: 1; overflow: hidden; border-radius: 32%; background: var(--seat); }
 .thead__on i { box-shadow: 0 0 0 3px currentColor; }
-.thead img { position: absolute; width: 175%; max-width: none; left: calc(50% - var(--hx) * 175%); top: calc(50% - var(--hy) * 175%); }
+.thead img { scale: var(--flip) 1; position: absolute; width: 175%; max-width: none; left: calc(50% - var(--hx) * 175%); top: calc(50% - var(--hy) * 175%); }
 .thead .fit { width: 100%; padding: 0; text-align: center; }
 
 @media (min-width: 768px) and (min-height: 600px) {

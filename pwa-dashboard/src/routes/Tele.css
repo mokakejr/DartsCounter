@@ -11,7 +11,7 @@
 /* Une partie : une tranche par joueur. Celui qui lance est en pleine lumière. */
 .slice { --ground: color-mix(in srgb, var(--seat) 20%, var(--bg)); position: absolute; inset: 0; background: linear-gradient(to bottom, color-mix(in srgb, var(--seat) 50%, var(--bg)), var(--ground)); transition: opacity 0.4s; }
 .slice--on { --ground: color-mix(in srgb, var(--seat) 34%, var(--bg)); background: linear-gradient(to bottom, color-mix(in srgb, var(--seat) 92%, var(--bg)), var(--ground)); }
-.slice img { position: absolute; width: calc(var(--zoom) * 1cqh); max-width: none; left: calc(var(--x) * 1cqw - var(--hx) * var(--zoom) * 1cqh); top: calc(var(--y) * 1cqh - var(--hy) * var(--zoom) * 1cqh); filter: brightness(0.62) saturate(0.75); transition: filter 0.4s; }
+.slice img { scale: var(--flip) 1; position: absolute; width: calc(var(--zoom) * 1cqh); max-width: none; left: calc(var(--x) * 1cqw - var(--hx) * var(--zoom) * 1cqh); top: calc(var(--y) * 1cqh - var(--hy) * var(--zoom) * 1cqh); filter: brightness(0.62) saturate(0.75); transition: filter 0.4s; }
 .slice--on img { filter: none; }
 .slice::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, var(--ground) var(--solid), transparent 66%); }
 .slice__text { position: absolute; z-index: 1; bottom: 4cqh; left: calc((var(--x) - var(--w) * 0.44 - var(--lean)) * 1cqw); width: calc(var(--w) * 0.88cqw); display: grid; justify-items: center; text-align: center; font-family: var(--font-display); font-weight: 400; text-transform: uppercase; color: color-mix(in srgb, var(--text) 62%, transparent); }

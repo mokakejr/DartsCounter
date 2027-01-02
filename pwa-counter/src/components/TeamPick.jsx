@@ -11,7 +11,7 @@ export default function TeamPick({ players, label, fighter, onSwap }) {
         <div key={at} className="teams__side" style={{ '--one': `var(--seat-${at + 1})`, '--two': `var(--seat-${at + 3})` }}>
           {side.map(name => (
             <button key={name} aria-label={`Changer ${label(name)} d’équipe`} onClick={() => onSwap(name)}>
-              <img alt="" src={fighterImage(fighter(name))} style={headVars(fighter(name))} />
+              <img alt="" src={fighterImage(fighter(name))} style={headVars(fighter(name), at ? 'left' : 'right')} />
             </button>
           ))}
           <p>{side.map(name => <Fit key={name}>{label(name)}</Fit>)}</p>

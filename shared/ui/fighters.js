@@ -45,8 +45,16 @@ export const headAt = fighter => {
   const { id, pose } = parseFighter(fighter);
   return (pose === 1 && HEAD[id]) || [0.5, 0.41];
 };
-/** Un visage en gros plan : où est sa tête, pour le CSS (`.duel`). */
-export const headVars = fighter => {
-  const [x, y] = headAt(fighter);
-  return { '--hx': x, '--hy': y };
+// Les poses où il regarde vers la droite de l'image ; dans les autres, vers la gauche.
+const RIGHT = {
+  engineer: [1, 3, 4], rogue: [1, 2], 'skeleton-warrior': [2], 'rogue-hooded': [1], barbarian: [2], druid: [1, 3, 4],
+  ranger: [1, 2], knight: [2], 'skeleton-mage': [1, 3, 4], mage: [3, 4], 'skeleton-rogue': [2], 'skeleton-minion': [1, 3, 4],
+  bull: [1, 3, 4], chat: [4],
+};
+/** Un visage en gros plan : où est sa tête, pour le CSS (`.duel`). `toward` : de quel
+ *  côté il doit regarder ('left', 'right') ; l'image se retourne s'il le faut (--flip). */
+export const headVars = (fighter, toward) => {
+  const [x, y] = headAt(fighter), { id, pose } = parseFighter(fighter);
+  const flip = !!toward && (toward === 'right') !== !!RIGHT[id]?.includes(pose);
+  return { '--hx': flip ? 1 - x : x, '--hy': y, '--flip': flip ? -1 : 1 };
 };

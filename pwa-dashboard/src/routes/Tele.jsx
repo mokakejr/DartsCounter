@@ -54,15 +54,16 @@ function Live({ match }) {
   const n = match.players.length, w = 100 / n, lean = n === 1 ? 0 : n === 2 ? 6 : 3.4;
   const [zoom, name, score] = SIZE[n] ?? [84, 4.4, 15];
   const marks = match.detail?.kind === 'cricket' ? match.detail : null;
-  // À 2 contre 2, les partenaires côte à côte.
-  const order = match.options?.teams && n === 4 ? [0, 2, 1, 3] : match.players.map((_, i) => i);
+  // À 2 contre 2, les partenaires côte à côte, et les deux équipes face à face.
+  const duo = match.options?.teams && n === 4;
+  const order = duo ? [0, 2, 1, 3] : match.players.map((_, i) => i);
   return order.map((who, i) => {
     const player = match.players[who], left = i * w, right = left + w;
     const [lt, lb] = i ? [left + lean, left - lean] : [-1, -1], [rt, rb] = i < n - 1 ? [right + lean, right - lean] : [101, 101];
     const on = player === (match.turn_player ?? match.players[0]), points = scoreOf(match, player, who);
     return (
       <article key={player} className={`slice${on ? ' slice--on' : ''}`} style={{
-        ...seat(player), ...headVars(of(player).fighter), clipPath: `polygon(calc(${lt}% + 2px) 0, calc(${rt}% - 2px) 0, calc(${rb}% - 2px) 100%, calc(${lb}% + 2px) 100%)`,
+        ...seat(player), ...headVars(of(player).fighter, duo && (i < 2 ? 'right' : 'left')), clipPath: `polygon(calc(${lt}% + 2px) 0, calc(${rt}% - 2px) 0, calc(${rb}% - 2px) 100%, calc(${lb}% + 2px) 100%)`,
         '--x': left + w / 2 + (n === 2 ? 2 : 0), '--y': marks ? 30 : 40, '--w': w, '--lean': lean * 0.75 + (n === 2 ? 2 : 0), '--zoom': marks ? zoom * 0.85 : zoom,
         '--name': `${name}cqh`, '--score': `${marks ? score * 0.8 : score}cqh`, '--solid': marks ? '40%' : '20%',
       }}>

@@ -345,7 +345,7 @@ export default function X01Game() {
           return (
             <div key={name} className={`x01__row${teams ? ' x01__row--team' : ''}${i === player ? ' x01__row--active' : ''}${ghost ? ' ghosted' : ''}`} style={ghost ? { '--run': 1 - remaining / start } : undefined}>
               {teams
-                ? <span className="x01__row-name"><TeamHead side={sides[i]} at={i} thrower={thrower} /></span>
+                ? <span className="x01__row-name"><TeamHead toward="right" side={sides[i]} at={i} thrower={thrower} /></span>
                 : <Fit className="x01__row-name">{pseudo(name)}</Fit>}
               <span className="x01__row-meta">
                 moy. {average(i)}{ghost && `, ${plural(game.darts[0], 'fléchette')}`}

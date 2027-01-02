@@ -33,6 +33,7 @@ const Welcome = page(() => import('./routes/Welcome.jsx'));
 const Login = page(() => import('./routes/Login.jsx'));
 const MyProfile = page(() => import('./routes/MyProfile.jsx'));
 const Admin = page(() => import('./routes/Admin.jsx'));
+const Tele = page(() => import('./routes/Tele.jsx'));
 const Styleguide = page(() => import('./routes/Styleguide.jsx'));
 
 const Wait = () => <main className="page page--wait" aria-busy="true"><span className="spinner" /></main>;
@@ -61,6 +62,8 @@ function Pages() {
 
   // La référence du design system se consulte aussi serveur éteint.
   if (pathname === '/styleguide') return <Suspense fallback={<Wait />}><Styleguide /></Suspense>;
+  // La télé n'a ni compte ni menus.
+  if (pathname.startsWith('/tele/')) return <Suspense fallback={<Wait />}><Routes><Route path="/tele/:id" element={<Tele />} /></Routes></Suspense>;
   if (!ready || !leaguesReady) return <Wait />;
 
   // Il faut un compte et une ligue pour la page Ligue ; tout le reste est ouvert.

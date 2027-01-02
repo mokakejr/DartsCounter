@@ -53,6 +53,7 @@ export default function Menu({ onClose }) {
         <Link to="/tournoi">Tournoi</Link>
         <Link to="/tournois">Challenges</Link>
         <Link to="/parties">Parties</Link>
+        {leagues.length > 0 && <Link to={`/tele/${(activeLeague ?? leagues[0]).id}`}>Mode télé</Link>}
         <Link to="/palmares">Saisons</Link>
         <Link to="/rangs">Rangs</Link>
         <Link to="/xp">Niveaux</Link>

@@ -1,0 +1,21 @@
+.ghosts { display: grid; gap: var(--sp-2); min-width: 0; }
+.ghosts h2 { font-size: var(--fs-lg); font-weight: 600; }
+.ghosts > div { --face: 52px; display: flex; gap: var(--sp-2); margin-inline: calc(var(--sp-4) * -1); padding-inline: var(--sp-4); overflow-x: auto; scrollbar-width: none; }
+.prep .ghosts button { flex: 0 0 108px; min-width: 0; display: grid; justify-items: center; align-content: end; gap: 6px; padding: 12px 8px 10px; border-radius: 18px; background: color-mix(in srgb, var(--u-text) 10%, transparent); font-size: var(--fs-sm); white-space: nowrap; }
+.ghosts button i { height: var(--face); display: grid; place-items: center; font: 400 30px/1 var(--font-display); }
+.ghosts .fit { width: 100%; text-align: center; font: 400 19px/1.1 var(--font-display); text-transform: uppercase; }
+.ghosts button > span:last-child { opacity: 0.75; }
+.prep .ghosts button[aria-pressed="true"] { background: var(--u-text); color: var(--u-ground); }
+
+/* En jeu : sa ligne, en plus pâle, et la course en bas des deux. */
+.ghosted { position: relative; overflow: hidden; }
+.ghosted::after { content: ''; position: absolute; inset: auto 0 0; height: 5px; background: var(--primary); transform-origin: 0 50%; scale: var(--run) 1; transition: scale 0.5s var(--ease-out); }
+.ghosted--him { border-style: dashed; }
+.ghosted--him::after { background: color-mix(in srgb, var(--text) 45%, transparent); }
+.ghosted--him .x01__row-name, .ghosted--him .x01__row-left { color: color-mix(in srgb, var(--text) 66%, transparent); }
+.ghost-gap { color: var(--muted-2); }
+.ghost-gap--ahead { color: var(--win); }
+.ghost-gap--behind { color: var(--hot); }
+.x01__solo .ghost-end { margin-top: var(--sp-5); font: 400 clamp(26px, 5svh, 44px)/1.15 var(--font-display); text-transform: uppercase; text-wrap: balance; color: var(--text); }
+.x01__solo .ghost-end--won { color: var(--win); }
+@media (min-width: 768px) { .ghosts > div { --face: 64px; margin: 0; padding: 0; } .prep .ghosts button { flex-basis: 128px; font-size: var(--fs-md); } .ghosts .fit { font-size: 22px; } }

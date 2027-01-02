@@ -7,6 +7,7 @@ import * as shanghaiVariants from './shanghaiVariants.js';
 import * as f51 from './fiftyOne.js';
 import * as killer from './killer.js';
 import * as halveIt from './halveIt.js';
+import * as ghost from './ghost.js';
 import * as patate from './patate.js';
 import * as roi from './roi.js';
 import * as golf from './golf.js';
@@ -444,6 +445,16 @@ test('chacun descend de son départ, et l’avance compte dans le score', () => 
   s = x01.applyTurn(s, 1, x01.resolveTotal(201, 60, 'single'));
   assert.deepEqual([s.remaining, x01.pointsScored(s), x01.threeDartAverage(s, 1)], [[301, 141], [0, 160], 60]);
   assert.equal(x01.threeDartAverage({ ...s, starts: undefined, remaining: [241, 141], darts: [3, 3] }, 0), 60, 'partie gardée avant le Handicap');
+});
+
+console.log('Fantôme');
+test('il rejoue sa partie tour par tour, et s’arrête à zéro', () => {
+  const g = { left: [201, 101, 0] };
+  assert.deepEqual([0, 1, 3, 9].map(t => ghost.ghostLeft(g, 301, t)), [301, 201, 0, 0]);
+  assert.deepEqual([ghost.lead(g, 301, 1, 181), ghost.lead(g, 301, 2, 121)], [20, -20]);
+  let s = x01.initialX01State(['A'], 301, 'single');
+  for (const total of [60, 180, 100]) s = x01.applyTurn(s, 0, x01.resolveTotal(s.remaining[0], total, 'single'));
+  assert.deepEqual([s.turns, s.remaining], [3, [61]], 'un bust compte comme un tour');
 });
 
 console.log('Patate chaude');

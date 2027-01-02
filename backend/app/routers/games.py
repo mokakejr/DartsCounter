@@ -1,11 +1,12 @@
 import uuid
+from typing import Literal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import get_db
 from app.models.game import is_solo
-from app.schemas.game import CrowdReport, GameCreate, GameRead
+from app.schemas.game import CrowdReport, GameCreate, GameRead, GhostRead
 from app.services import brackets
 from app.services import games as games_service
 from app.services import live
@@ -40,6 +41,15 @@ async def save_crowd(game_id: uuid.UUID, report: CrowdReport, session: AsyncSess
     if sorted(match.players) != sorted(game.raw_data.get("players", [])):
         raise HTTPException(409, "This live match is not that game")
     return {"fans": await games_service.save_crowd(session, game, match, report)}
+
+
+@router.get("/games/ghosts", response_model=list[GhostRead])
+async def ghosts(
+    mode: Literal["301", "501"],
+    variant: str = "Double Out",
+    session: AsyncSession = Depends(get_db),
+) -> list[GhostRead]:
+    return await games_service.ghosts(session, mode, variant)
 
 
 @router.get("/games", response_model=list[GameRead])

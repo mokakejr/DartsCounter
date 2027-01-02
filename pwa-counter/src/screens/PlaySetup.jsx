@@ -4,6 +4,7 @@ import Face from '../components/Face.jsx';
 import Fit from '../../../shared/ui/Fit.jsx';
 import ModeArt from '../../../shared/ui/ModeArt.jsx';
 import Pick from '../components/Pick.jsx';
+import GhostPick from '../components/GhostPick.jsx';
 import TeamPick from '../components/TeamPick.jsx';
 import PlayerPicker from '../components/PlayerPicker.jsx';
 import { createLiveMatch } from '../live.js';
@@ -11,6 +12,7 @@ import { gameOf } from '../modes/catalog.js';
 import { startsFor } from '../modes/handicap.js';
 import { MODE_LABEL, MODE_ROUTE } from '../modes/registry.js';
 import { balanced, swapped } from '../modes/teams.js';
+import { OUT_LABEL } from '../modes/x01.js';
 import { shuffle } from '../modes/shanghaiVariants.js';
 import morph from '../morph.js';
 import { MAX_REMOTE, openRemote } from '../remoteTable.js';
@@ -40,6 +42,7 @@ export default function PlaySetup() {
   const [remote, setRemote] = useState(!!again);
   const [launching, setLaunching] = useState(false);
   const [offline, setOffline] = useState(false);
+  const [ghost, setGhost] = useState(null);
 
   const settings = settingsOf(setup, game);
   const players = game.solo ? setup.players.slice(0, 1) : setup.players;
@@ -73,7 +76,7 @@ export default function PlaySetup() {
     // Diffusion en direct, au mieux : hors-ligne, la partie démarre sans elle.
     // Une partie amicale ne déclenche pas d'annonce de début côté webhook.
     const live = solo ? null : await createLiveMatch({ mode: MODE_LABEL[mode], players, variant, options: { isCasual, lives, starts, ...(teams && { teams }) } });
-    navigate(MODE_ROUTE[mode], { state: { players, variant, mode, isCasual, lives, starts, teams, liveId: live?.id ?? null } });
+    navigate(MODE_ROUTE[mode], { state: { players, variant, mode, isCasual, lives, starts, teams, ghost: alone ? ghost : null, liveId: live?.id ?? null } });
   }
 
   return (
@@ -131,6 +134,8 @@ export default function PlaySetup() {
             </li>
           </ol>
         </section>}
+
+        {alone && <GhostPick mode={MODE_LABEL[settings.start]} variant={OUT_LABEL[settings.variant]} me={players[0]} label={label} fighter={fighter} value={ghost} onChange={setGhost} />}
 
         <div className="prep__last">
           {teams && <p className="prep__note">Le score est commun. À 2 contre 2, la partie ne compte pas pour le classement.</p>}

@@ -64,6 +64,15 @@ class GamePlayerRead(BaseModel):
     position: int
 
 
+class GhostRead(BaseModel):
+    """La meilleure partie d'un joueur, à rejouer contre lui : ce qu'il lui restait après chaque tour."""
+
+    name: str
+    date: datetime
+    darts: int
+    left: list[int]
+
+
 class GameRead(BaseModel):
     id: uuid.UUID
     date: datetime

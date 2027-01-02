@@ -8,7 +8,7 @@ from sqlalchemy.orm import selectinload
 from app.models import EloHistory, Game, GamePlayer, Player, PlayerRating
 from app.models.elo import GLOBAL_SCOPE, elo_scope_for
 from app.models.game import is_solo
-from app.schemas.game import CrowdReport, GameCreate, GamePlayerRead, GameRead
+from app.schemas.game import CrowdReport, GameCreate, GamePlayerRead, GameRead, GhostRead
 from app.services.elo import recompute_elo
 from app.services.elo_config import get_engine_config, get_score_direction_map
 from app.services.leagues import in_one_league
@@ -197,6 +197,24 @@ async def create_game(session: AsyncSession, payload: GameCreate) -> tuple[GameR
         extra=_shown(payload.extra),
         players=game_players_read,
     ), True
+
+
+async def ghosts(session: AsyncSession, mode: str, variant: str) -> list[GhostRead]:
+    """La meilleure partie finie de chacun à un 301 ou un 501, seul ou à plusieurs.
+    Seules les parties notées tour par tour (`extra.turns`) se rejouent."""
+    rows = await session.execute(
+        select(Game.date, Game.raw_data["players"], Game.raw_data["extra"])
+        .where(Game.mode == mode, Game.variant == variant, Game.raw_data["extra"].has_key("turns"))
+        .order_by(Game.date)
+    )
+    best: dict[str, GhostRead] = {}
+    for date_, names, extra in rows:
+        for seat, name in enumerate(names):
+            left = [int(mode) - scores[seat] for who, *scores in extra["turns"] if who == seat]
+            darts = (extra.get("darts") or {}).get(name)
+            if left and left[-1] == 0 and darts and (name not in best or darts < best[name].darts):
+                best[name] = GhostRead(name=name, date=date_, darts=darts, left=left)
+    return sorted(best.values(), key=lambda g: g.darts)
 
 
 async def save_crowd(session: AsyncSession, game: Game, match, report: CrowdReport) -> int:

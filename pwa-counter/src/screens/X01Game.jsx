@@ -2,14 +2,16 @@ import { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   initialX01State, resolveDarts, resolveTotal, applyTurn, nextPlayer,
-  pointsScored, threeDartAverage, suggestCheckout,
+  pointsScored, threeDartAverage, suggestCheckout, OUT_LABEL,
 } from '../modes/x01.js';
 import { HANDICAP_START, knownRatings, startsFor } from '../modes/handicap.js';
+import { ghostLeft, lead } from '../modes/ghost.js';
 import { passTo, perPlayer, sidesOf, throwerOf, withTeams } from '../modes/teams.js';
 import { BULL, hitLabel } from '../../../shared/ui/board.js';
 import { postGame } from '../postGame.js';
 import { turnsOf } from '../turnLog.js';
 import { vibrate } from '../juice.js';
+import { plural } from '../watch/labels.js';
 import ExitConfirmModal from './ExitConfirmModal.jsx';
 import Fit from '../../../shared/ui/Fit.jsx';
 import ElapsedTimer from '../components/ElapsedTimer.jsx';
@@ -26,14 +28,13 @@ import { pseudo, teamName } from '../names.js';
 import { useAutoPass, useTable } from '../useTable.js';
 import './FiftyOneGame.css';
 import './X01Game.css';
+import '../components/Ghost.css';
 
 // 301 / 501 / Handicap — un seul écran, le départ vient de la route.
 // Même squelette que FiftyOneGame : Dart-Wheel par défaut, clavier en
 // option, live/remote, reprise après reload.
 const INPUT_MODE_KEY = 'dartsInputMode';
 const RING_MULT = { S: 1, D: 2, T: 3, BULL: 1, DBULL: 2, MISS: 0 };
-// Libellés backend (Game.variant) de la règle de sortie.
-const VARIANT_LABEL = { double: 'Double Out', single: 'Straight Out' };
 const HANDICAP_LABEL = { light: 'Léger', normal: 'Normal', heavy: 'Costaud' };
 
 // 'T20' → 20, 'BULL' → 25 : le secteur à cercler sur la cible.
@@ -50,6 +51,7 @@ export default function X01Game() {
   const outRule = handicap || state?.variant === 'single' ? 'single' : 'double';
   const players = state?.players ?? ['J1', 'J2'];
   const solo = players.length === 1;
+  const ghost = solo ? state?.ghost ?? null : null;
   const teams = !!state?.teams && players.length === 4; // le jeu ne voit que deux camps
   const sides = teams ? sidesOf(players) : players.map(p => [p]);
   const seats = teams ? sides.map(teamName) : players;
@@ -176,7 +178,7 @@ export default function X01Game() {
       emit({ event: 'MATCH_FINISHED', winner: thrower, ...(teams && { winners: sides[scored.winner] }) });
       postGame({
         mode: title,
-        variant: handicap ? HANDICAP_LABEL[state?.variant] ?? 'Normal' : VARIANT_LABEL[outRule],
+        variant: handicap ? HANDICAP_LABEL[state?.variant] ?? 'Normal' : OUT_LABEL[outRule],
         players,
         scores: perPlayer(players, pointsScored(scored), teams),
         winner: thrower,
@@ -194,6 +196,7 @@ export default function X01Game() {
           checkout: result.scored,
           ...(handicap && { starts: game.starts }),
           turns: turnsOf('x01', [...history, table], scored),
+          ...(ghost && { ghost: { name: ghost.name, darts: ghost.darts } }),
         },
       });
       setGame(scored);
@@ -242,9 +245,15 @@ export default function X01Game() {
   const passing = remote && myTurn && phase === 'playing' && turnOver && preview.status !== 'checkout';
   useAutoPass(passing, confirm);
 
+  // Le fantôme joue le même tour : on compare une fois les fléchettes du tour lancées.
+  const ghostName = ghost && (ghost.name === players[0] ? 'ton fantôme' : `le fantôme de ${pseudo(ghost.name)}`);
+  const turn = game.turns ?? 0;
+  const gap = ghost && lead(ghost, start, turnStarted ? turn + 1 : turn, turnStarted ? preview.remaining : remaining);
+
   // ── Écran de fin
   if (phase === 'finished' && solo) {
     const [seconds, darts] = [Math.round((endedAt - startedAt.current) / 1000), game.darts[0]];
+    const gap = ghost && ghost.darts - darts;
     return (
       <div className="f51 f51--finished">
         <p className="f51__eyebrow">{start} en solo</p>
@@ -252,6 +261,8 @@ export default function X01Game() {
           <b>{darts}</b>
           <span>fléchettes</span>
           <p>{pseudo(players[0])}, moyenne {average(0)}, en {Math.floor(seconds / 60)} min {String(seconds % 60).padStart(2, '0')}</p>
+          {ghost && <p className={`ghost-end${gap > 0 ? ' ghost-end--won' : ''}`}>{gap > 0 ? `Tu bats ${ghostName}` : gap < 0 ? `${ghostName} reste devant` : `À égalité avec ${ghostName}`}</p>}
+          {ghost && gap !== 0 && <p>{plural(Math.abs(gap), 'fléchette')} de {gap > 0 ? 'moins' : 'plus'}</p>}
         </div>
         <div className="f51__fin-actions">
           <button className="f51__btn f51__btn--secondary" onClick={() => navigate('/setup', { state: { mode: modeId } })}>REJOUER</button>
@@ -305,7 +316,7 @@ export default function X01Game() {
     : preview.status === 'checkout' ? ' f51__display--ok' : '';
 
   return (
-    <div className="f51 x01" style={{ '--players': seats.length, '--list-rows': Math.ceil(seats.length / 3) }}>
+    <div className="f51 x01" style={{ '--players': seats.length + (ghost ? 1 : 0), '--list-rows': Math.ceil(seats.length / 3) }}>
       <ExitConfirmModal
         open={showExit}
         remote={remote}
@@ -332,22 +343,29 @@ export default function X01Game() {
         {seats.map((name, i) => {
           const last = game.lastTurn[i];
           return (
-            <div key={name} className={`x01__row${teams ? ' x01__row--team' : ''}${i === player ? ' x01__row--active' : ''}`}>
+            <div key={name} className={`x01__row${teams ? ' x01__row--team' : ''}${i === player ? ' x01__row--active' : ''}${ghost ? ' ghosted' : ''}`} style={ghost ? { '--run': 1 - remaining / start } : undefined}>
               {teams
                 ? <span className="x01__row-name"><TeamHead side={sides[i]} at={i} thrower={thrower} /></span>
                 : <Fit className="x01__row-name">{pseudo(name)}</Fit>}
               <span className="x01__row-meta">
-                moy. {average(i)}
+                moy. {average(i)}{ghost && `, ${plural(game.darts[0], 'fléchette')}`}
                 {last != null && (
                   <em className={last === 'BUST' ? 'x01__last x01__last--bust' : 'x01__last'}>
                     {last === 'BUST' ? 'BUST' : last === 0 ? '0' : `−${last}`}
                   </em>
                 )}
               </span>
-              <span className="x01__row-left">{solo ? <>{game.darts[0]}<small>fléchettes</small></> : game.remaining[i]}</span>
+              <span className="x01__row-left">{solo && !ghost ? <>{game.darts[0]}<small>fléchettes</small></> : game.remaining[i]}</span>
             </div>
           );
         })}
+        {ghost && (
+          <div className="x01__row ghosted ghosted--him" style={{ '--run': 1 - ghostLeft(ghost, start, turn) / start }}>
+            <Fit className="x01__row-name">{ghost.name === players[0] ? 'Ton fantôme' : `Fantôme de ${pseudo(ghost.name)}`}</Fit>
+            <span className="x01__row-meta">{plural(ghost.darts, 'fléchette')}, le {new Date(ghost.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}</span>
+            <span className="x01__row-left">{ghostLeft(ghost, start, turn)}</span>
+          </div>
+        )}
       </div>
 
       {/* Reste du joueur courant après le tour en cours */}
@@ -356,7 +374,9 @@ export default function X01Game() {
           {preview.status === 'bust' ? remaining : preview.remaining}
         </span>
         <span className="f51__display-hint">
-          {preview.status === 'bust'
+          {ghost && preview.status === 'open' && (turn > 0 || turnStarted)
+            ? <span className={`ghost-gap ghost-gap--${gap > 0 ? 'ahead' : gap < 0 ? 'behind' : 'level'}`}>{gap === 0 ? 'À égalité avec le fantôme' : `${plural(Math.abs(gap), 'point')} ${gap > 0 ? 'devant' : 'derrière'} le fantôme`}</span>
+            : preview.status === 'bust'
             ? 'BUST ! le tour ne compte pas'
             : preview.status === 'checkout'
               ? `🎯 CHECKOUT ${remaining} !`

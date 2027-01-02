@@ -16,7 +16,7 @@ from app.services import capsules
 from app.services.progression import PARIS, paris_date
 
 # Combien de temps un habitué joue pour chacun : ~2 semaines, un mois, deux à trois, six.
-PRICES = {"commun": 300, "rare": 900, "epique": 2000, "legendaire": 4500}
+PRICES = {"commun": 250, "rare": 600, "epique": 1100, "legendaire": 1800}
 DEAL = 0.8  # le fond du jour, à -20 %
 
 ITEMS = [

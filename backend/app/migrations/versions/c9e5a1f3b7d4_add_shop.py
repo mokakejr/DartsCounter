@@ -37,14 +37,14 @@ def upgrade() -> None:
         sa.Column("price", sa.Integer(), nullable=False),
         sa.Column("bought_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
     )
-    # Le cadeau d'ouverture : 5 capsules par partie déjà jouée à plusieurs, 300 au plus (un fond commun).
+    # Le cadeau d'ouverture : 5 capsules par partie déjà jouée à plusieurs, 250 au plus (un fond commun).
     op.execute(
         """
         INSERT INTO capsule_moves (id, player_id, day, amount, detail)
         SELECT gen_random_uuid(), player_id, (now() AT TIME ZONE 'Europe/Paris')::date, amount,
                jsonb_build_array(jsonb_build_object('label', 'Cadeau d’ouverture', 'amount', amount))
         FROM (
-            SELECT gp.player_id, LEAST(300, 5 * count(*))::int AS amount
+            SELECT gp.player_id, LEAST(250, 5 * count(*))::int AS amount
             FROM game_players gp
             WHERE (SELECT count(*) FROM game_players o WHERE o.game_id = gp.game_id) > 1
             GROUP BY gp.player_id

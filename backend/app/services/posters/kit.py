@@ -125,6 +125,23 @@ def head_at(who: Who) -> tuple[float, float]:
     return HEAD.get(base, (0.5, 0.41)) if worn[1:2] in ("", "1") else (0.5, 0.41)
 
 
+# Les poses où il regarde vers la droite de l'image. Même table que shared/ui/fighters.js.
+RIGHT = {
+    "engineer": "134", "rogue": "12", "skeleton-warrior": "2", "rogue-hooded": "1", "barbarian": "2", "druid": "134",
+    "ranger": "12", "knight": "2", "skeleton-mage": "134", "mage": "34", "skeleton-rogue": "2", "skeleton-minion": "134",
+    "bull": "134", "chat": "4",
+}  # fmt: skip
+
+
+def facing(who: Who, x: float, y: float, w: float, right: bool) -> str:
+    """Le perso, la tête en (x, y), tourné du côté demandé : l'image se retourne s'il le faut."""
+    base, _, worn = who.fighter.partition(".")
+    fx, fy = head_at(who)
+    if ((worn[1:2] or "1") in RIGHT.get(base, "")) == right:
+        return fighter(who, x - w * fx, y - w * fy, w)
+    return f'<g transform="translate({2 * x:.1f} 0) scale(-1 1)">{fighter(who, x - w * fx, y - w * fy, w)}</g>'
+
+
 # ── le texte
 @lru_cache(maxsize=64)
 def _font(kind: str) -> ImageFont.FreeTypeFont:

@@ -102,7 +102,7 @@ export function Duel({ cup, match }) {
       <div>
         {match.players.map((name, i) => (
           <span key={name} style={seat(name)}>
-            <img alt="" src={fighterImage(of(name).fighter)} style={headVars(of(name).fighter)} />
+            <img alt="" src={fighterImage(of(name).fighter)} style={headVars(of(name).fighter, i ? 'left' : 'right')} />
             {sideScore(cup, match, i) !== null && <strong>{sideScore(cup, match, i)}</strong>}
             <b><Fit>{of(name).label}</Fit></b>
           </span>

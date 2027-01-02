@@ -5,7 +5,7 @@ Tout est placé en points sur 400 de large ; les tailles viennent des maquettes 
 
 from app.services.posters.kit import (
     ACCENT, BG, CK, CK_GLOW, CK_INK, CK_SOFT, CK_TEXT, MUTED, NEON, NIGHT, PAPER, PINK, TEXT, Canvas, Who,
-    art, duration, fighter, flame, head_at, mix, number, of, signed, text, trophy, width_of, wrap,
+    art, duration, facing, fighter, flame, mix, number, of, signed, text, trophy, width_of, wrap,
 )  # fmt: skip
 
 STAND = mix(CK[0], 0.34, CK_GLOW)
@@ -28,15 +28,14 @@ def mode_name(mode: str) -> str:
 
 
 def _halves(c: Canvas, a: Who, b: Who, y: float, h: float, head: float, size: float, x: float = 0, w: float = 400) -> None:
-    """Deux visages en gros plan, coupés en biais, comme les duels du site. `head` : la hauteur des têtes."""
+    """Deux visages en gros plan, face à face et coupés en biais, comme les duels du site. `head` : la hauteur des têtes."""
     slant, mid = w * 0.07, x + w / 2
     for who, at, left in ((a, 0.26, True), (b, 0.75, False)):
         edge = x if left else x + w
         gap = -1.5 if left else 1.5
         c += c.cut([(edge, y), (mid + slant + gap, y), (mid - slant + gap, y + h), (edge, y + h)])
         c.ground(x, y, w, h, who.ground, who.light, 0.9, 0.9, left=left)
-        fx, fy = head_at(who)
-        c += fighter(who, x + w * at - size * fx, y + head - size * fy, size) + "</g>"
+        c += facing(who, x + w * at, y + head, size, right=left) + "</g>"
 
 
 def _rows(c: Canvas, rows: list, y: float, step: float, height: float) -> None:

@@ -11,9 +11,11 @@
 /* Une partie : une tranche par joueur. Celui qui lance est en pleine lumière. */
 .slice { --ground: color-mix(in srgb, var(--seat) 20%, var(--bg)); position: absolute; inset: 0; background: linear-gradient(to bottom, color-mix(in srgb, var(--seat) 50%, var(--bg)), var(--ground)); transition: opacity 0.4s; }
 .slice--on { --ground: color-mix(in srgb, var(--seat) 34%, var(--bg)); background: linear-gradient(to bottom, color-mix(in srgb, var(--seat) 92%, var(--bg)), var(--ground)); }
-.slice img { scale: var(--flip) 1; position: absolute; width: calc(var(--zoom) * 1cqh); max-width: none; left: calc(var(--x) * 1cqw - var(--hx) * var(--zoom) * 1cqh); top: calc(var(--y) * 1cqh - var(--hy) * var(--zoom) * 1cqh); filter: brightness(0.62) saturate(0.75); transition: filter 0.4s; }
-.slice--on img { filter: none; }
-.slice::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, var(--ground) var(--solid), transparent 66%); }
+.slice > :is(img, canvas:not(.decor)) { scale: var(--flip) 1; position: absolute; width: calc(var(--zoom) * 1cqh); max-width: none; left: calc(var(--x) * 1cqw - var(--hx) * var(--zoom) * 1cqh); top: calc(var(--y) * 1cqh - var(--hy) * var(--zoom) * 1cqh); filter: brightness(0.62) saturate(0.75); transition: filter 0.4s; }
+.slice--on > :is(img, canvas:not(.decor)) { filter: none; }
+.slice > .decor { --decor-x: 0.5; --decor-y: calc(var(--y) / 100); left: calc((var(--x) - var(--w) / 2 - var(--lean) * 2.2) * 1cqw); width: calc((var(--w) + var(--lean) * 4.4) * 1cqw); filter: brightness(0.5); transition: opacity 0.3s, filter 0.4s; }
+.slice--on > .decor { filter: none; }
+.slice::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, var(--ground) var(--solid), transparent 66%), linear-gradient(to bottom, color-mix(in srgb, var(--bg) 78%, transparent), transparent 17%); }
 .slice__text { position: absolute; z-index: 1; bottom: 4cqh; left: calc((var(--x) - var(--w) * 0.44 - var(--lean)) * 1cqw); width: calc(var(--w) * 0.88cqw); display: grid; justify-items: center; text-align: center; font-family: var(--font-display); font-weight: 400; text-transform: uppercase; color: color-mix(in srgb, var(--text) 62%, transparent); }
 .slice--on .slice__text { color: var(--text); }
 .slice__text b { width: 100%; font-size: var(--name); font-weight: 400; line-height: 1.15; }
@@ -26,7 +28,8 @@
 
 /* Le vainqueur de la dernière partie. */
 .tv__win { position: absolute; inset: 0; background: radial-gradient(90% 100% at 78% 20%, color-mix(in srgb, var(--seat) 92%, var(--bg)), transparent 84%), color-mix(in srgb, var(--seat) 32%, var(--bg)); }
-.tv__win img { position: absolute; width: 150cqh; max-width: none; left: calc(72cqw - var(--hx) * 150cqh); top: calc(50cqh - var(--hy) * 150cqh); }
+.tv__win > .decor { --decor-x: 0.72; --decor-y: 0.5; mask: linear-gradient(to left, #000 40%, transparent 78%); }
+.tv__win > :is(img, canvas:not(.decor)) { position: absolute; width: 150cqh; max-width: none; left: calc(72cqw - var(--hx) * 150cqh); top: calc(50cqh - var(--hy) * 150cqh); }
 .tv__win::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to right, color-mix(in srgb, var(--seat) 32%, var(--bg)) 22%, transparent 62%); }
 .tv__win p { position: absolute; z-index: 1; left: 2.6cqw; bottom: 8cqh; width: 52cqw; display: grid; font: 400 5cqh/1.2 var(--font-display); text-transform: uppercase; }
 .tv__win b { font-size: 21cqh; font-weight: 400; line-height: 1.05; }
@@ -36,7 +39,7 @@
 .tv__ranks { position: absolute; inset: 11.5cqh 2.6cqw 6cqh; display: grid; grid-template-columns: 1.24fr 1fr; gap: 1.6cqw; }
 .tv__podium { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0.9cqw; }
 .tv__first { --ground: color-mix(in srgb, var(--seat) 34%, var(--bg)); container-type: size; position: relative; overflow: hidden; border-radius: 2.6cqh; background: radial-gradient(120% 70% at 100% 0%, color-mix(in srgb, var(--seat) 92%, var(--bg)), transparent 84%), var(--ground); }
-.tv__first img { position: absolute; width: 86cqh; max-width: none; left: calc(50cqw - var(--hx) * 86cqh); top: calc(36cqh - var(--hy) * 86cqh); }
+.tv__first > :is(img, canvas:not(.decor)) { position: absolute; width: 86cqh; max-width: none; left: calc(50cqw - var(--hx) * 86cqh); top: calc(36cqh - var(--hy) * 86cqh); }
 .tv__first::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, var(--ground) 24%, transparent 58%); }
 .tv__first i { position: absolute; z-index: 1; top: 2.4cqh; left: 2.4cqh; display: grid; place-items: center; width: 10cqh; height: 10cqh; border-radius: 50%; background: var(--bg); font: 400 6cqh/1 var(--font-display); }
 .tv__first p { position: absolute; z-index: 1; inset: auto 3cqh 3cqh; font: 400 7cqh/1.15 var(--font-display); text-transform: uppercase; }
@@ -73,7 +76,7 @@
   .tv__rows { grid-template-rows: none; grid-auto-rows: 40px; overflow: hidden; }
   .tv__row { font-size: 18px; gap: 10px; border-radius: 12px; }
   .tv__row > strong { font-size: 22px; }
-  .tv__win img { width: 110cqh; left: calc(56cqw - var(--hx) * 110cqh); top: calc(42cqh - var(--hy) * 110cqh); }
+  .tv__win > :is(img, canvas:not(.decor)) { width: 110cqh; left: calc(56cqw - var(--hx) * 110cqh); top: calc(42cqh - var(--hy) * 110cqh); }
   .tv__win::after { background: linear-gradient(to top, color-mix(in srgb, var(--seat) 32%, var(--bg)) 22%, transparent 62%); }
   .tv__win p { left: 4cqw; width: 92cqw; font-size: 22px; }
   .tv__win b { font-size: 64px; }

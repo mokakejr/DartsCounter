@@ -58,7 +58,7 @@ export function Duel({ a, b, scores, small }) {
     <article className={`duel${small ? ' duel--small' : ''}`}>
       {[a, b].map((name, i) => (
         <Link key={name} to={playerPath(name)} className="duel__half" style={seat(name)}>
-          <img alt="" src={fighterImage(of(name).fighter)} style={headVars(of(name).fighter)} />
+          <img alt="" src={fighterImage(of(name).fighter)} style={headVars(of(name).fighter, i ? 'left' : 'right')} />
           <p><span>{of(name).label}</span><b>{scores[i]}</b></p>
         </Link>
       ))}

@@ -20,7 +20,7 @@ from app.services.notifications import send_who_plays
 from app.services.overview import player_profile
 from app.services.posters import draw, render_cached
 from app.services.posters.kit import Who
-from app.services.rewards import REWARDS, level_of
+from app.services.rewards import rewards_of
 from app.services.rooms import is_open, seconds_until_open
 from app.services.uploads import InvalidImageError, Slot, save_image
 from app.services.year import player_year
@@ -147,8 +147,8 @@ async def get_player_elo_extremes(
 
 @router.get("/rewards", response_model=RewardsRead)
 async def get_rewards(player: str | None = Query(default=None), session: AsyncSession = Depends(get_db)) -> RewardsRead:
-    """Ce qu'ouvre chaque niveau, et celui de `player`."""
-    return RewardsRead(level=await level_of(session, player) if player else None, rewards=REWARDS)
+    """Ce qu'ouvrent les niveaux et les rangs, et ce que `player` a déjà."""
+    return RewardsRead(rewards=await rewards_of(session, player))
 
 
 @router.get("/players/{name}/profile", response_model=ProfileRead)

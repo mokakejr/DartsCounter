@@ -67,7 +67,7 @@ img, svg { display: block; }
 .fbrick { position: relative; overflow: hidden; isolation: isolate; height: 264px; border-radius: 20px; }
 .fbrick .dial { position: absolute; top: -16%; left: 50%; width: 118%; transform: translateX(-50%); }
 .fbrick .flames { inset: auto 0 24%; height: 76%; }
-.fbrick > img, .fbrick > canvas { position: absolute; top: 41%; left: 56%; height: 88%; max-width: none; transform: translate(-50%, -50%); }
+.fbrick > img, .fbrick > canvas:not(.decor) { position: absolute; top: 41%; left: 56%; height: 88%; max-width: none; transform: translate(-50%, -50%); }
 .fbrick::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, var(--ground) 30%, transparent 62%); }
 .fbrick .disc { position: absolute; z-index: 2; top: 12px; right: 12px; }
 .fbrick__text { position: absolute; z-index: 1; inset: auto 14px 12px; font-size: 15px; color: color-mix(in srgb, var(--text) 78%, var(--seat)); }
@@ -77,7 +77,7 @@ img, svg { display: block; }
 .fbrick .ring { width: 26px; height: 26px; }
 .fbrick--big { height: 420px; }
 .fbrick--big .dial { top: -8%; left: 58%; width: 104%; }
-.fbrick--big > img, .fbrick--big > canvas { top: 40%; left: 60%; height: 92%; }
+.fbrick--big > img, .fbrick--big > canvas:not(.decor) { top: 40%; left: 60%; height: 92%; }
 .fbrick--big .disc { width: 52px; height: 52px; font-size: 30px; }
 .fbrick--big .fbrick__text b { font-size: 44px; line-height: 1.1; }
 .fbrick--big .fbrick__text strong { font-size: 124px; line-height: 1; }
@@ -96,7 +96,7 @@ img, svg { display: block; }
 .duel { --zoom: 158; --slant: 9cqw; container-type: size; position: relative; overflow: hidden; height: 300px; border-radius: 20px; }
 .duel__half { --at: 27; --ground: color-mix(in srgb, var(--seat) 34%, var(--bg)); --shade: linear-gradient(to top, var(--ground) 8%, transparent 50%); position: absolute; inset: 0; overflow: hidden; clip-path: polygon(0 0, calc(50% + var(--slant) - 2px) 0, calc(50% - var(--slant) - 2px) 100%, 0 100%); background: radial-gradient(110% 90% at 0% 0%, color-mix(in srgb, var(--seat) 90%, var(--bg)), transparent 80%), var(--ground); }
 .duel__half + .duel__half { --at: 74; clip-path: polygon(calc(50% + var(--slant) + 2px) 0, 100% 0, 100% 100%, calc(50% - var(--slant) + 2px) 100%); background: radial-gradient(110% 90% at 100% 0%, color-mix(in srgb, var(--seat) 90%, var(--bg)), transparent 80%), var(--ground); }
-.duel__half img { position: absolute; width: calc(var(--zoom) * 1cqh); max-width: none; left: calc(var(--at) * 1cqw - var(--hx) * var(--zoom) * 1cqh); top: calc(43cqh - var(--hy) * var(--zoom) * 1cqh); }
+.duel__half img { scale: var(--flip) 1; position: absolute; width: calc(var(--zoom) * 1cqh); max-width: none; left: calc(var(--at) * 1cqw - var(--hx) * var(--zoom) * 1cqh); top: calc(43cqh - var(--hy) * var(--zoom) * 1cqh); }
 .duel__half::after { content: ''; position: absolute; inset: 0; background: var(--shade); }
 .duel p { position: absolute; z-index: 1; inset: auto auto 10px 16px; display: grid; }
 .duel p span { font: 400 26px/1.1 var(--font-display); text-transform: uppercase; }
@@ -169,7 +169,7 @@ img, svg { display: block; }
 
   .fbrick { height: 470px; border-radius: 24px; }
   .fbrick .dial { top: -3%; width: 112%; }
-  .fbrick > img, .fbrick > canvas { top: 39%; left: 54%; height: 80%; }
+  .fbrick > img, .fbrick > canvas:not(.decor) { top: 39%; left: 54%; height: 80%; }
   .fbrick .disc { top: 18px; right: 18px; width: 48px; height: 48px; font-size: 27px; }
   .fbrick__text { inset: auto 22px 18px; font-size: 18px; }
   .fbrick__text b { font-size: 40px; line-height: 1.12; }
@@ -177,7 +177,7 @@ img, svg { display: block; }
   .fbrick .ring { width: 32px; height: 32px; }
   .fbrick--big::after { background: linear-gradient(to right, var(--ground) 24%, transparent 60%); }
   .fbrick--big .dial { top: 1%; left: 71%; width: 72%; }
-  .fbrick--big > img, .fbrick--big > canvas { top: 55%; left: 77%; height: 112%; }
+  .fbrick--big > img, .fbrick--big > canvas:not(.decor) { top: 55%; left: 77%; height: 112%; }
   .fbrick--big .disc { top: 28px; right: auto; left: 30px; width: 66px; height: 66px; font-size: 38px; }
   /* Le perso à droite, le texte dans l'autre moitié : jamais l'un sur l'autre. */
   .fbrick--big .fbrick__text { inset: auto 50% 26px 30px; }

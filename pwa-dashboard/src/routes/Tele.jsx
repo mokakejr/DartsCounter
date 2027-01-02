@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import CricketMark from '../../../shared/ui/CricketMark.jsx';
+import Decor from '../../../shared/ui/Decor.jsx';
 import Fit from '../../../shared/ui/Fit.jsx';
 import { fetchOverview } from '../api/stats.js';
 import Bracket, { useRoom } from '../components/Bracket.jsx';
@@ -13,8 +14,9 @@ import { usePlayers } from '../lib/usePlayers.jsx';
 import { useMedia } from '../lib/useWide.js';
 import Head from '../ui/Head.jsx';
 import Race from '../ui/Race.jsx';
+import LiveFighter from '../ui/LiveFighter.jsx';
 import { GameBrick } from '../ui/bricks.jsx';
-import { fighterImage, headVars } from '../ui/fighters.js';
+import { headVars } from '../ui/fighters.js';
 import { rowColor } from './League.jsx';
 import './Tele.css';
 
@@ -54,7 +56,7 @@ function Live({ match }) {
   const n = match.players.length, w = 100 / n, lean = n === 1 ? 0 : n === 2 ? 6 : 3.4;
   const [zoom, name, score] = SIZE[n] ?? [84, 4.4, 15];
   const marks = match.detail?.kind === 'cricket' ? match.detail : null;
-  // À 2 contre 2, les partenaires côte à côte, et les deux équipes face à face.
+  // À 2 contre 2, les partenaires côte à côte, et les deux camps se font face.
   const duo = match.options?.teams && n === 4;
   const order = duo ? [0, 2, 1, 3] : match.players.map((_, i) => i);
   return order.map((who, i) => {
@@ -63,11 +65,12 @@ function Live({ match }) {
     const on = player === (match.turn_player ?? match.players[0]), points = scoreOf(match, player, who);
     return (
       <article key={player} className={`slice${on ? ' slice--on' : ''}`} style={{
-        ...seat(player), ...headVars(of(player).fighter, duo && (i < 2 ? 'right' : 'left')), clipPath: `polygon(calc(${lt}% + 2px) 0, calc(${rt}% - 2px) 0, calc(${rb}% - 2px) 100%, calc(${lb}% + 2px) 100%)`,
+        ...seat(player), ...headVars(of(player).fighter, n === 1 ? undefined : i < n / 2 ? 'right' : 'left'), clipPath: `polygon(calc(${lt}% + 2px) 0, calc(${rt}% - 2px) 0, calc(${rb}% - 2px) 100%, calc(${lb}% + 2px) 100%)`,
         '--x': left + w / 2 + (n === 2 ? 2 : 0), '--y': marks ? 30 : 40, '--w': w, '--lean': lean * 0.75 + (n === 2 ? 2 : 0), '--zoom': marks ? zoom * 0.85 : zoom,
         '--name': `${name}cqh`, '--score': `${marks ? score * 0.8 : score}cqh`, '--solid': marks ? '40%' : '20%',
       }}>
-        <img alt="" src={fighterImage(of(player).fighter)} />
+        <Decor id={of(player).decor} />
+        <LiveFighter fighter={of(player).fighter} turn={i} auto cue={on} />
         <div className="slice__text">
           <b><Fit>{of(player).label}</Fit></b>
           <strong key={points}>{points}</strong>
@@ -90,7 +93,8 @@ function Winner({ game }) {
   const fighter = of(game.winner).fighter;
   return (
     <section className="tv__win" style={{ ...seat(game.winner), ...headVars(fighter) }}>
-      <img alt="" src={fighterImage(fighter)} />
+      <Decor id={of(game.winner).decor} />
+      <LiveFighter fighter={fighter} turn={0} auto />
       <p>
         <span>{modeLabel(game.mode)}</span>
         <b><Fit>{names.map(n => of(n).label).join(' et ')}</Fit></b>
@@ -107,7 +111,7 @@ function Ranking({ players }) {
       <div className="tv__podium">
         {players.slice(0, 3).map((p, i) => (
           <article key={p.id} className="tv__first" style={{ ...seat(p.name), ...headVars(of(p.name).fighter) }}>
-            <img alt="" src={fighterImage(of(p.name).fighter)} /><i>{i + 1}</i>
+            <Decor id={of(p.name).decor} /><LiveFighter fighter={of(p.name).fighter} turn={i} auto /><i>{i + 1}</i>
             <p><Fit>{of(p.name).label}</Fit><strong>{fmt(p.elo)}</strong></p>
           </article>
         ))}

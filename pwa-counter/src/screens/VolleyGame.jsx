@@ -59,7 +59,7 @@ function RoiTop({ game, total, thrown }) {
     <>
       <div className="reign">
         {[king, challenger].map((i, at) => (
-          <div key={at} className={i === p ? 'is-on' : undefined} style={{ ...seat(i), ...headVars(storedFighter(names[i])) }}>
+          <div key={at} className={i === p ? 'is-on' : undefined} style={{ ...seat(i), ...headVars(storedFighter(names[i]), at ? 'left' : 'right') }}>
             <img alt="" src={fighterImage(storedFighter(names[i]))} />
             <p><small>{at ? (i === p ? 'Lance en premier' : 'À battre') : streak ? `Roi, ${streak} de suite` : 'Roi'}</small><Fit>{pseudo(names[i])}</Fit><b>{score(i)}</b></p>
           </div>

@@ -4,12 +4,13 @@ from pydantic import BaseModel
 
 
 class RewardRead(BaseModel):
-    lv: int
+    lv: int | None = None  # gagnée à ce niveau…
+    tier: str | None = None  # … ou à ce rang
     kind: Literal["decor", "victory"]
     id: str
     name: str
+    open: bool = False  # le joueur demandé l'a gagnée
 
 
 class RewardsRead(BaseModel):
-    level: int | None = None  # celui du joueur demandé
     rewards: list[RewardRead]

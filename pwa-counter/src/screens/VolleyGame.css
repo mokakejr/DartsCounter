@@ -25,12 +25,13 @@
 .reign > div { --ground: color-mix(in srgb, var(--seat) 34%, var(--bg)); --at: 26; position: absolute; inset: 0; background: radial-gradient(110% 90% at 0% 0%, color-mix(in srgb, var(--seat) 90%, var(--bg)), transparent 80%), var(--ground); clip-path: polygon(0 0, calc(57% - 1.5px) 0, calc(43% - 1.5px) 100%, 0 100%); }
 .reign > div + div { --at: 76; clip-path: polygon(calc(57% + 1.5px) 0, 100% 0, 100% 100%, calc(43% + 1.5px) 100%); background: radial-gradient(110% 90% at 100% 0%, color-mix(in srgb, var(--seat) 90%, var(--bg)), transparent 80%), var(--ground); }
 .reign > div::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, var(--ground) 36%, transparent 78%); }
-.reign img { position: absolute; width: 104cqh; max-width: none; left: calc(var(--at) * 1cqw - var(--hx) * 104cqh); top: calc(30cqh - var(--hy) * 104cqh); filter: brightness(0.66) saturate(0.8); transition: filter 0.3s; }
+.reign img { scale: var(--flip) 1; position: absolute; width: 104cqh; max-width: none; left: calc(var(--at) * 1cqw - var(--hx) * 104cqh); top: calc(30cqh - var(--hy) * 104cqh); filter: brightness(0.66) saturate(0.8); transition: filter 0.3s; }
 .reign .is-on img { filter: none; }
 .reign p { position: absolute; z-index: 1; bottom: 8px; left: 16px; width: 38%; display: grid; font: 400 24px/1.15 var(--font-display); text-transform: uppercase; }
 .reign > div + div p { left: auto; right: 16px; text-align: right; }
 .reign p small { font: 600 var(--fs-sm)/1.2 var(--font-body); text-transform: none; }
 .reign p b { min-height: 1.1em; font-size: 29cqh; font-weight: 400; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.reign p b:empty { display: none; }
 .reign__crown { position: absolute; z-index: 2; left: calc(26cqw - 20px); top: 6px; width: 40px; fill: var(--u-accent); }
 .vol__points { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
 .vol__points li { min-width: 0; padding: 6px 10px 3px; border-radius: 14px; background: color-mix(in srgb, var(--u-text) 9%, transparent); font: 400 15px/1.15 var(--font-display); text-transform: uppercase; }

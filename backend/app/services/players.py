@@ -10,7 +10,7 @@ from app.models.title import TITLES
 from app.schemas.player import PlayerRead
 from app.services.fighters import next_fighter
 from app.services.progression import effective_streak, paris_date
-from app.services.rewards import DECOR, LEVEL_OF, VICTORY, level_of
+from app.services.rewards import DECOR, VICTORY, rewards_of
 
 
 MAX_NAME_LENGTH = 12  # tient en entier sur tous les écrans de jeu
@@ -116,12 +116,12 @@ def check_name_length(name: str | None) -> None:
 
 
 async def _check_rewards(session: AsyncSession, player: Player, updates: dict) -> None:
-    """Un décor ou un effet se porte à partir de son niveau. Celui qu'on porte déjà reste."""
+    """Un décor ou un effet se porte une fois gagné. Celui qu'on porte déjà reste."""
     asked = [(f, updates[f]) for f in (DECOR, VICTORY) if updates.get(f) and updates[f] != getattr(player, f)]
     if not asked:
         return
-    level = await level_of(session, player.name)
-    if any(LEVEL_OF.get(reward, level + 1) > level for reward in asked):
+    won = {(r.kind, r.id) for r in await rewards_of(session, player.name) if r.open}
+    if not won.issuperset(asked):
         raise RewardLockedError
 
 

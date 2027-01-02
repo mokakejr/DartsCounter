@@ -18,7 +18,7 @@ def test_every_rank_opens_its_decor():
 
 
 def test_the_apps_draw_every_reward():
-    decors = (ROOT / "shared/ui/decors.js").read_text()
+    decors = (ROOT / "shared/ui/decors.js").read_text() + (ROOT / "shared/ui/shopDecors.js").read_text()
     effects = (ROOT / "shared/ui/winEffects.js").read_text()
     drawn = {DECOR: set(re.findall(r"^  (\w+): `$", decors, re.M)), VICTORY: set(re.findall(r"^  (\w+): \([^)]*\) =>", effects, re.M))}
     for kind, ids in drawn.items():

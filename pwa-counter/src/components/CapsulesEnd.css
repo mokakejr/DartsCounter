@@ -1,0 +1,10 @@
+.capsend { position: fixed; z-index: calc(var(--z-nav) + 1); inset: calc(8px + env(safe-area-inset-top)) 8px auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 6px; max-width: 620px; margin: 0 auto; padding: 8px; border: 0; border-radius: 24px; background: var(--caps-ground); color: var(--text); text-align: left; box-shadow: 0 10px 40px color-mix(in srgb, var(--bg) 70%, transparent); cursor: pointer; animation: capsend 0.5s var(--ease-out) backwards; }
+.capsend.is-open { grid-template-columns: 1fr; }
+.capsend__who { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; min-height: 52px; padding: 6px 14px; border-radius: 17px; background: color-mix(in srgb, var(--bg) 34%, transparent); }
+.capsend b { min-width: 0; font: 400 22px/1.1 var(--font-display); text-transform: uppercase; }
+.capsend .caps { font-size: 27px; color: var(--caps-text); }
+.capsend small { grid-column: 1 / -1; font: 500 15px/1.35 var(--font-body); }
+.capsrain { position: fixed; z-index: var(--z-nav); inset: 0; overflow: hidden; pointer-events: none; }
+.capsrain img { position: absolute; top: -70px; animation: capsrain 1.8s linear both; }
+@keyframes capsend { from { transform: translateY(-130%); } }
+@keyframes capsrain { to { transform: translateY(115vh) rotate(420deg); } }

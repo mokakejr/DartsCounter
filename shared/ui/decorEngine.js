@@ -63,6 +63,17 @@ function draw(canvas, one, time) {
   canvas.getContext('2d').drawImage(board, 0, board.height - h, w, h, 0, 0, w, h);
 }
 
+// Un décor jamais dessiné demande un long calcul au téléphone : un par image, pas tous d'un coup.
+const waiting = new Set();
+let next = 0;
+function firsts() {
+  const [canvas] = waiting;
+  waiting.delete(canvas);
+  next = waiting.size ? window.requestAnimationFrame(firsts) : 0;
+  const one = shown.get(canvas);
+  if (one) { one.drawn = true; one.start = window.performance.now(); paint(canvas, one, 0); }
+}
+
 function loop(now) {
   frame = window.requestAnimationFrame(loop);
   if (now - last < 1000 / FPS - 4) return;
@@ -70,14 +81,20 @@ function loop(now) {
   late = Math.max(0, late + (now - last > 75 && now - last < 1000 ? 1 : -0.25));
   if (late > 12 && quality > 0.35) { quality *= 0.7; late = 0; }
   last = now;
-  for (const [canvas, one] of shown) if (one.seen && one.moving) paint(canvas, one, (now - one.start) / 1000);
+  for (const [canvas, one] of shown) if (one.seen && one.moving && one.drawn) paint(canvas, one, (now - one.start) / 1000);
 }
 function paint(canvas, one, time) {
   try { draw(canvas, one, time + one.from); one.ready?.(); } catch (error) { shown.delete(canvas); one.ready = null; if (import.meta.env?.DEV) window.console.error(error); }
 }
 
 const sight = new window.IntersectionObserver(entries => {
-  entries.forEach(({ target, isIntersecting }) => { const one = shown.get(target); if (one) one.seen = isIntersecting; });
+  entries.forEach(({ target, isIntersecting }) => { 
+    const one = shown.get(target);
+    if (!one) return;
+    one.seen = isIntersecting;
+    if (isIntersecting && !one.drawn) waiting.add(target); else waiting.delete(target);
+  });
+  if (waiting.size && !next) next = window.requestAnimationFrame(firsts);
   window.cancelAnimationFrame(frame);
   if ([...shown.values()].some(o => o.seen && o.moving)) frame = window.requestAnimationFrame(loop);
 });
@@ -86,8 +103,7 @@ const sight = new window.IntersectionObserver(entries => {
 export function showDecor(canvas, id, { moving, ready }) {
   const one = { id, moving, ready, seen: false, start: window.performance.now(), from: STILL };
   shown.set(canvas, one);
-  paint(canvas, one, 0);
-  const resized = new window.ResizeObserver(() => { if (shown.has(canvas) && !one.moving) paint(canvas, one, 0); });
+  const resized = new window.ResizeObserver(() => { if (shown.has(canvas) && one.drawn && !one.moving) paint(canvas, one, 0); });
   resized.observe(canvas);
   sight.observe(canvas);
   return () => { shown.delete(canvas); sight.unobserve(canvas); resized.disconnect(); };

@@ -1,0 +1,2 @@
+.caps { display: inline-flex; align-items: center; gap: 0.16em; font: 400 1em/1 var(--font-display); white-space: nowrap; }
+.caps img { width: 1.3em; height: 1.3em; margin: -0.15em 0; }

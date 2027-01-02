@@ -1,13 +1,13 @@
 import { Suspense, useState } from 'react';
 import { page } from '../lib/fresh.js';
-import { Link, Navigate } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { FIGHTERS, LOOKS, POSES, fighterOf, parseFighter } from '../../../shared/ui/fighters.js';
 import Decor from '../../../shared/ui/Decor.jsx';
 import CricketMark from '../../../shared/ui/CricketMark.jsx';
 import Fit from '../../../shared/ui/Fit.jsx';
 import { updateProfile, uploadImage } from '../api/players.js';
 import FighterColors from '../components/FighterColors.jsx';
-import Rewards from '../components/Rewards.jsx';
+import { Decors, Victories } from '../components/Rewards.jsx';
 import { censorName } from '../lib/censor.js';
 import { isReducedAnimations, setReducedAnimations } from '../lib/performanceMode.js';
 import { useAuth } from '../lib/useAuth.jsx';
@@ -23,7 +23,7 @@ const FlightEditor = page(() => import('../components/FlightEditor.jsx'));
 const MAX_NAME = 12; // même limite que le serveur
 // Les couleurs des jeux, en clair : le serveur garde un code hexadécimal.
 const COLORS = ['#32D4BD', '#FF9F1C', '#B14BFF', '#FF2E88', '#5CC3F0', '#D6F95A', '#FF2D3F', '#80E992', '#5CA5F7', '#EDE4CF'];
-const TABS = ['Perso', 'Look', 'Couleurs', 'Pose', 'Fond', 'Bonus', 'Nom'];
+const TABS = ['Perso', 'Look', 'Couleurs', 'Pose', 'Fond', 'Effet', 'Nom'];
 const hexOf = token => getComputedStyle(document.documentElement).getPropertyValue(token.slice(4, -1)).trim().toUpperCase();
 
 /** Des persos à toucher : le choisi s'allume et porte la coche. */
@@ -46,7 +46,7 @@ function Form({ player }) {
   const [color, setColor] = useState(player.accent_color);
   const [decor, setDecor] = useState(player.decor);
   const [victory, setVictory] = useState(player.victory);
-  const [tab, setTab] = useState('Perso');
+  const [tab, setTab] = useState(useLocation().state?.tab ?? 'Perso');
   const [state, setState] = useState('idle'); // idle | saving | saved | <erreur>
   const [photo, setPhoto] = useState('idle'); // idle | sending | failed
   const [calm, setCalm] = useState(isReducedAnimations);
@@ -69,7 +69,7 @@ function Form({ player }) {
       await apply(() => updateProfile(token, { name: name.trim(), display_name: shown.trim() || null, fighter, accent_color: color, decor, victory }));
       setState('saved');
     } catch (err) {
-      setState(err.status === 409 ? 'Ce nom est déjà pris.' : err.status === 403 ? 'Ce bonus s’ouvre à un niveau plus haut.' : 'Ça n’a pas été enregistré. Réessaie.');
+      setState(err.status === 409 ? 'Ce nom est déjà pris.' : err.status === 403 ? 'Tu ne l’as pas encore gagné.' : 'Ça n’a pas été enregistré. Réessaie.');
     }
   }
   async function send(file) {
@@ -92,13 +92,15 @@ function Form({ player }) {
               options={[...LOOKS.map(look => fighterOf({ ...worn, look, colors: [] })), ...STYLES.map(s => fighterOf({ ...worn, look: 1, colors: styleColors(s, worn.id) }))]} />}
             {tab === 'Couleurs' && <FighterColors key={worn.id} fighter={fighter} onPick={change(setFighter)} />}
             {tab === 'Pose' && <Cast big name="Pose" options={POSES.map(pose => fighterOf({ ...worn, pose }))} worn={fighter} onPick={change(setFighter)} />}
+            {tab === 'Fond' && <Decors name={player.name} fighter={fighter} decor={decor} onDecor={change(setDecor)} />}
+            {tab === 'Fond' && <h2>La couleur</h2>}
             {tab === 'Fond' && (
-              <div className="me__colors" role="radiogroup" aria-label="Fond">
+              <div className="me__colors" role="radiogroup" aria-label="Couleur">
                 <button type="button" role="radio" aria-checked={!picked} aria-label="Celle du perso" style={{ background: fighterColor(fighter) }} onClick={() => change(setColor)(null)}>{!picked && <Check />}</button>
-                {colors.map((c, i) => <button key={c} type="button" role="radio" aria-checked={c === picked} aria-label={`Fond ${i + 1}`} style={{ background: c }} onClick={() => change(setColor)(c)}>{c === picked && <Check />}</button>)}
+                {colors.map((c, i) => <button key={c} type="button" role="radio" aria-checked={c === picked} aria-label={`Couleur ${i + 1}`} style={{ background: c }} onClick={() => change(setColor)(c)}>{c === picked && <Check />}</button>)}
               </div>
             )}
-            {tab === 'Bonus' && <Rewards name={player.name} fighter={fighter} color={picked} decor={decor} victory={victory} onDecor={change(setDecor)} onVictory={change(setVictory)} />}
+            {tab === 'Effet' && <Victories name={player.name} color={picked} victory={victory} onVictory={change(setVictory)} />}
             {tab === 'Nom' && (
               <>
                 <label className="field"><span>Pseudo</span><input value={shown} maxLength={Math.max(MAX_NAME, player.display_name?.length ?? 0)} placeholder={player.name} onChange={e => change(setShown)(e.target.value)} /><small>C’est lui qu’on voit partout.</small></label>

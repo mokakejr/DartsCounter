@@ -1,0 +1,79 @@
+.shop__top { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; }
+.shop__top h1 { font-size: 44px; line-height: 1.1; }
+.shop__purse { display: grid; place-items: center; min-height: 52px; padding: 0 18px 0 12px; border-radius: 26px; background: var(--surface-2); font-size: 27px; }
+.shop h2 { font-size: 28px; }
+.price { display: inline-flex; align-items: center; gap: 8px; }
+.price s { opacity: 0.6; font: 400 0.8em/1 var(--font-display); }
+.rarity { padding: 5px 11px; border-radius: 10px; background: var(--tone); color: var(--bg); font: 700 14px/1.2 var(--font-body); }
+.rarity--commun { --tone: var(--rarity-commun); }
+.rarity--rare { --tone: var(--rarity-rare); }
+.rarity--epique { --tone: var(--rarity-epique); }
+.rarity--legendaire { --tone: var(--rarity-legendaire); }
+
+.deal { position: relative; overflow: hidden; isolation: isolate; height: 440px; padding: 0; border: 0; border-radius: 28px; background: var(--bg); color: var(--text); text-align: left; cursor: pointer; }
+.deal > :is(img, canvas:not(.decor)) { position: absolute; top: 54%; left: 53%; height: 102%; max-width: none; transform: translate(-50%, -50%); }
+.deal::after { content: ''; position: absolute; z-index: 1; inset: 0; background: linear-gradient(to top, var(--bg) 12%, transparent 46%); }
+.deal__chips, .deal__foot { position: absolute; z-index: 2; inset: 14px 14px auto; display: flex; justify-content: space-between; align-items: center; }
+.deal em { padding: 8px 13px; border-radius: 14px; background: var(--bg); font-style: normal; font-size: 15px; font-weight: 600; }
+.deal__foot { inset: auto 16px 16px; flex-wrap: wrap; gap: 6px 10px; }
+.deal__foot b { flex: 0 0 100%; font-size: 54px; line-height: 1.1; }
+.deal__foot .go { min-height: 54px; }
+
+.shelf > div { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.shelf h2 { margin: 16px 0 10px; }
+.item { position: relative; overflow: hidden; isolation: isolate; height: 216px; padding: 0; border: 0; border-radius: 22px; background: var(--bg); color: var(--text); text-align: left; cursor: pointer; }
+.item > img { position: absolute; top: 47%; left: 53%; height: 100%; max-width: none; transform: translate(-50%, -50%); }
+.item > span:not(.cmark) { position: absolute; inset: auto 0 0; display: grid; justify-items: start; gap: 5px; padding: 44px 14px 12px; background: linear-gradient(to top, var(--bg) 34%, transparent); }
+.item b { width: 100%; font-size: 25px; line-height: 1.1; }
+.item .price { font-size: 21px; }
+.item small { font-size: 15px; line-height: 21px; }
+.item .cmark { --mark: 30px; --mark-on: var(--ck-accent); --mark-check: var(--ck-ink); position: absolute; top: 10px; right: 10px; margin: 0; }
+.item:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.shelf--legendaire > div { grid-template-columns: 1fr; }
+.shelf--legendaire .item { height: 270px; }
+.shelf--legendaire .item > img { left: 66%; height: 112%; top: 52%; }
+.shelf--legendaire .item { --decor-x: 0.66; }
+.shelf--legendaire b { font-size: 38px; }
+.shelf--legendaire .price { font-size: 26px; }
+
+.earn { margin-top: 18px; padding: 22px 18px; border-radius: 26px; background: var(--caps-ground); line-height: 1.45; }
+.earn p { margin: 6px 0 0; }
+.earn ul { display: grid; gap: 6px; margin: 14px 0; padding: 0; list-style: none; }
+.earn li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 50px; padding: 0 16px; border-radius: 14px; background: color-mix(in srgb, var(--text) 9%, transparent); font-size: 17px; }
+.earn .caps { font-size: 22px; }
+.shop__other { padding: 6px 4px; color: var(--muted-2); line-height: 1.45; }
+.shop__other a { display: inline-block; padding: 12px 0; color: var(--text); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+
+.sheet__in.try { --decor-y: 0.34; display: block; padding: 0; overflow: hidden; isolation: isolate; background: var(--bg); }
+.try > :is(img, canvas:not(.decor)) { position: absolute; top: 45%; left: 53%; height: 76%; max-width: none; transform: translate(-50%, -50%); }
+.try::after { content: ''; position: absolute; z-index: 1; inset: 0; background: linear-gradient(to top, var(--bg) 22%, transparent 50%); pointer-events: none; }
+.try .sheet__close { border-radius: 16px; background: var(--bg); }
+.try__say { position: absolute; z-index: 2; inset: auto 18px calc(20px + env(safe-area-inset-bottom)); display: grid; justify-items: start; gap: 6px; }
+.try__say h2 { width: 100%; margin-bottom: 8px; font-size: 62px; line-height: 1.1; }
+.try__say .go { display: flex; justify-content: center; gap: 12px; width: 100%; }
+.try__say p { width: 100%; text-align: center; color: var(--muted-2); }
+.try__mine { font-size: 30px; color: var(--caps-text); }
+.rain { position: absolute; z-index: 1; inset: 0; overflow: hidden; pointer-events: none; }
+.rain img { position: absolute; top: -70px; animation: rain 1.9s linear both; }
+@keyframes rain { to { transform: translateY(115vh) rotate(420deg); } }
+
+@media (min-width: 1024px) {
+  .shop { grid-template-columns: 5fr 7fr; align-items: start; }
+  .shop__top, .shelf, .earn, .shop__other { grid-column: 1 / -1; }
+  .shop__top h1 { font-size: 64px; }
+  .deal { height: 640px; }
+  .deal__foot b { font-size: 84px; }
+  .shop .shelf--legendaire { grid-column: 2; }
+  .shelf--legendaire h2 { margin-top: 0; }
+  .shelf--legendaire > div { grid-template-columns: 1fr 1fr; }
+  .shelf--legendaire .item { height: 292px; }
+  .shelf--epique > div { grid-template-columns: repeat(5, 1fr); }
+  .shelf--rare > div { grid-template-columns: repeat(7, 1fr); }
+  .shelf--commun > div { grid-template-columns: repeat(6, 1fr); }
+  .shelf:not(.shelf--legendaire) .item { height: 260px; }
+  .item:last-child:nth-child(odd) { grid-column: auto; }
+  .shelf h2 { font-size: 34px; }
+  .earn { padding: 30px; }
+  .earn ul { grid-template-columns: repeat(5, 1fr); }
+  .earn li { flex-direction: column; justify-content: center; min-height: 110px; text-align: center; }
+}

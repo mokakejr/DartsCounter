@@ -4,6 +4,8 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.schemas.shop import Gain
+
 
 class GameCreate(BaseModel):
     id: uuid.UUID | None = None  # client-supplied for offline-queue retry idempotency
@@ -83,3 +85,5 @@ class GameRead(BaseModel):
     is_casual: bool
     extra: dict[str, Any] | None = None
     players: list[GamePlayerRead]
+    # En réponse à l'envoi d'une partie : les capsules de chacun.
+    capsules: dict[str, list[Gain]] | None = None

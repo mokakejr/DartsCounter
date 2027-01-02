@@ -9,6 +9,7 @@ from app.models import EloHistory, Game, GamePlayer, Player, PlayerRating
 from app.models.elo import GLOBAL_SCOPE, elo_scope_for
 from app.models.game import is_solo
 from app.schemas.game import CrowdReport, GameCreate, GamePlayerRead, GameRead, GhostRead
+from app.services import capsules
 from app.services.elo import recompute_elo
 from app.services.elo_config import get_engine_config, get_score_direction_map
 from app.services.leagues import in_one_league
@@ -60,7 +61,7 @@ async def create_game(session: AsyncSession, payload: GameCreate) -> tuple[GameR
 
     existing = await get_game(session, game_id)
     if existing is not None:
-        return _to_game_read(existing), False
+        return _to_game_read(existing).model_copy(update={"capsules": await capsules.paid_for(session, existing)}), False
 
     # Entraînement solo (1 joueur) : aucune victoire n'est comptée — pas de
     # winner_id persisté, pas de bonus XP de victoire, pas de série de victoires,
@@ -122,6 +123,9 @@ async def create_game(session: AsyncSession, payload: GameCreate) -> tuple[GameR
             is_victory=name in winners and not solo,
             darts_total=int(darts or 0),
         )
+
+    # Avant l'Elo : « mieux classé » se juge sur le classement d'avant la partie.
+    paid = await capsules.pay(session, game, players_by_name, payload.teams, set() if solo else winners)
 
     score_direction = await get_score_direction_map(session) if not casual else {}
 
@@ -196,6 +200,7 @@ async def create_game(session: AsyncSession, payload: GameCreate) -> tuple[GameR
         is_casual=casual,
         extra=_shown(payload.extra),
         players=game_players_read,
+        capsules=paid,
     ), True
 
 

@@ -29,10 +29,10 @@ import argparse
 import asyncio
 import logging
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, or_, select, update
 
 from app.core.db import async_session, engine
-from app.models import EloHistory, Game, GamePlayer, Player, PlayerRating
+from app.models import CapsuleMove, EloHistory, Game, GamePlayer, Player, PlayerItem, PlayerRating
 from app.services import elo_recompute
 
 logger = logging.getLogger("merge_players")
@@ -105,6 +105,20 @@ async def merge_players(keep_name: str, absorb_name: str, dry_run: bool) -> dict
 
         await session.execute(delete(EloHistory).where(EloHistory.player_id == absorb.id))
         await session.execute(delete(PlayerRating).where(PlayerRating.player_id == absorb.id))
+
+        # Ses capsules et ses achats suivent, sauf ce que l'autre a déjà.
+        await session.execute(
+            update(CapsuleMove)
+            .where(CapsuleMove.player_id == absorb.id, or_(CapsuleMove.game_id.is_(None), CapsuleMove.game_id.in_(to_merge)))
+            .values(player_id=keep.id)
+        )
+        has = select(PlayerItem.item_id).where(PlayerItem.player_id == keep.id)
+        await session.execute(
+            update(PlayerItem)
+            .where(PlayerItem.player_id == absorb.id, PlayerItem.item_id.not_in(has))
+            .values(player_id=keep.id)
+            .execution_options(synchronize_session=False)
+        )
 
         # absorb can only be deleted once every game_players row pointing at
         # it is gone — a conflicting game's row (deliberately left alone

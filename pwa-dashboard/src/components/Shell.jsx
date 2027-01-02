@@ -13,7 +13,7 @@ export const COUNTER_URL = import.meta.env.VITE_COUNTER_URL || 'http://localhost
 const ICONS = {
   league: 'M4 20V11h5v9M9.5 20V5h5v15M15 20v-6h5v6',
   players: 'M8.5 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM2.5 20c0-3.6 2.6-6 6-6s6 2.4 6 6M16 11a3 3 0 1 0-1-5.8M17 14.2c2.7.4 4.5 2.6 4.5 5.8',
-  trophies: 'M7 4h10v5a5 5 0 0 1-10 0V4ZM7 6H3.5c0 3 1.3 4.8 3.8 5M17 6h3.5c0 3-1.3 4.8-3.8 5M12 14v3.5M8 20h8',
+  shop: 'M4.5 9.5V20h15V9.5M3 9l2-5h14l2 5c0 1.6-1.3 2.6-3 2.6S15 10.6 15 9c0 1.6-1.3 2.6-3 2.6S9 10.6 9 9c0 1.6-1.3 2.6-3 2.6S3 10.6 3 9ZM9.5 20v-4.5h5V20',
   me: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.5 20.5c0-4 3.3-6.5 7.5-6.5s7.5 2.5 7.5 6.5',
 };
 const Icon = ({ name }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[name]} /></svg>;
@@ -35,7 +35,7 @@ export function Top({ elo, news, cup }) {
         <Fit>{league}</Fit><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
       </button>
       <nav className="top__nav" aria-label="Pages">
-        <NavLink to="/" end>Ligue</NavLink><NavLink to="/profils">Joueurs</NavLink><NavLink to="/trophees">Trophées</NavLink>
+        <NavLink to="/" end>Ligue</NavLink><NavLink to="/profils">Joueurs</NavLink><NavLink to="/boutique">Boutique</NavLink><NavLink to="/trophees">Trophées</NavLink>
         <NavLink to="/tournois"><span className={news ? 'tabs__dot' : undefined}>Challenges</span></NavLink>
         <NavLink to="/tournoi"><span className={cup ? 'tabs__dot' : undefined}>Tournoi</span></NavLink>
       </nav>
@@ -56,7 +56,7 @@ export function Tabs() {
       <NavLink to="/" end><Icon name="league" />Ligue</NavLink>
       <NavLink to="/profils"><Icon name="players" />Joueurs</NavLink>
       <Play className="go" />
-      <NavLink to="/trophees"><Icon name="trophies" />Trophées</NavLink>
+      <NavLink to="/boutique"><Icon name="shop" />Boutique</NavLink>
       <NavLink to={me ? playerPath(me) : '/login'}>{me ? <Head name={me} size={26} /> : <Icon name="me" />}Moi</NavLink>
     </nav>
   );

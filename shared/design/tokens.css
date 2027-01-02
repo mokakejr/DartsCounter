@@ -135,6 +135,14 @@
   /* ── Paliers Elo — badges de rang uniquement ────────────────────────── */
   --tier-bronze:         #C77F3C; /* était #A9682F — 4,44:1, sous le seuil */
   --tier-silver:         #AEB6C2;
+  /* ── Boutique : les capsules, et la rareté d'un objet ───────────────── */
+  --caps-text: #FFD257;
+  --caps-ground: radial-gradient(90% 110% at 100% 0%, #8A5A06, transparent 82%), #2A1A05;
+  --rarity-commun: #9DB4C8;
+  --rarity-rare: #4DB2FF;
+  --rarity-epique: #C07BFF;
+  --rarity-legendaire: #FFB91F;
+
   --tier-gold:           #E0B23C;
   --tier-platinum:       #7FE0CC;
   --tier-diamond:        #3FA9F5;

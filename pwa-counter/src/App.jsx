@@ -9,6 +9,7 @@ import RoundTheClockGame from './screens/RoundTheClockGame.jsx';
 import KillerGame from './screens/KillerGame.jsx';
 import HalveItGame from './screens/HalveItGame.jsx';
 import GolfGame from './screens/GolfGame.jsx';
+import VolleyGame from './screens/VolleyGame.jsx';
 import X01Game from './screens/X01Game.jsx';
 import MexicainGame from './screens/MexicainGame.jsx';
 import WatchGame from './screens/WatchGame.jsx';
@@ -37,6 +38,8 @@ export default function App() {
       <Route path="/301" element={<X01Game />} />
       <Route path="/501" element={<X01Game />} />
       <Route path="/handicap" element={<X01Game />} />
+      <Route path="/patate" element={<VolleyGame key="patate" />} />
+      <Route path="/roi" element={<VolleyGame key="roi" />} />
       <Route path="/golf" element={<GolfGame />} />
       <Route path="/mexicain" element={<MexicainGame />} />
       <Route path="/watch/:matchId" element={<WatchGame />} />

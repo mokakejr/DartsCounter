@@ -34,6 +34,9 @@ const Tally = ({ x, y, k }) => (
 // La carte de score du Golf : les coups de chacun, trou par trou.
 const CARD = [1, 3, 2, 2, 1, 5, 3, 2, 1];
 
+// Les volées d'un tour : ça chauffe, et le dernier n'a pas suivi.
+const HEAT = [['26', 46, 0], ['41', 64, 1], ['60', 86, 2], ['45', 68]];
+
 // Trois joueurs, trois couronnes de la cible : de… à…, sur tant de numéros.
 const PATHS = [
   [RADII.tripleOuter, RADII.doubleOuter, 17, 'var(--neon)'],
@@ -65,6 +68,16 @@ const ART = {
           {Array.from({ length: sectors }, (_, i) => <path key={i} d={sectorPath(i, from, to)} />)}
         </g>
       ))}
+    </Board>
+  ),
+  patate: () => (
+    <div className="art__heat">
+      {HEAT.map(([n, width, heat]) => <b key={n} data-heat={heat} style={{ width: `${width}%` }}>{n}</b>)}
+    </div>
+  ),
+  roi: () => (
+    <Board>
+      <path className="art__crown" d="M -36 -18 L -42 -60 L -21 -43 L 0 -74 L 21 -43 L 42 -60 L 36 -18 Z" />
     </Board>
   ),
   shanghai: () => <Board highlightTarget={7} />,

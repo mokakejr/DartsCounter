@@ -21,7 +21,7 @@ import './Tele.css';
 const LIVE_EVERY = 2500;
 const EVERY = 15_000; // le temps d'un écran
 const JUST_NOW = 20 * 60_000; // une partie finie depuis moins longtemps passe en premier
-const LIVES = new Set(['Killer', 'Mexicain']);
+const LIVES = new Set(['Killer', 'Mexicain', 'Patate chaude']);
 
 /** L'écran ne s'éteint pas tant que la page est ouverte. */
 function useAwake() {

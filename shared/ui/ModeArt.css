@@ -29,6 +29,13 @@
 .art--handicap .svgboard__sector { opacity: 0.3; }
 .art__path { opacity: 0.84; filter: drop-shadow(0 0 3px rgb(0 0 0 / 0.5)); }
 
+.art__heat { position: absolute; top: 1%; left: 10%; width: 100%; display: grid; gap: 0.35em; font-size: var(--art-em, 14px); transform: rotate(-8deg); }
+.art__heat b { display: flex; align-items: center; height: 1.45em; padding-left: 0.45em; border-radius: 0.4em; font: 400 2.5em/1 var(--font-display); color: var(--u-text); background: color-mix(in srgb, var(--u-text) 13%, transparent); }
+.art__heat [data-heat="0"] { background: var(--hot); color: var(--bg); }
+.art__heat [data-heat="1"] { background: var(--mx-orange); color: var(--bg); }
+.art__heat [data-heat="2"] { background: var(--neon); }
+.art__crown { fill: var(--u-accent); filter: drop-shadow(0 2px 6px rgb(0 0 0 / 0.6)); }
+
 .art__halve text { font: 96px var(--font-display); text-anchor: middle; }
 
 .art--bob27 .svgboard__glow { --glow: var(--win); }

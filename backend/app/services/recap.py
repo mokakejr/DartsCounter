@@ -36,6 +36,8 @@ MODE_LABELS = {
     "Mexicain": "Mexicain",
     "Golf": "Golf",
     "Handicap": "Handicap",
+    "PatateChaude": "Patate chaude",
+    "RoiDeLaCible": "Roi de la cible",
     "Challenge": "Challenge",
 }
 WEEKDAYS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"]

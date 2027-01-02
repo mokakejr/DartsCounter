@@ -8,7 +8,7 @@ export const plural = (n, word) => `${n} ${word}${Math.abs(n) > 1 ? 's' : ''}`;
 
 export function scoreLabel(story, score) {
   if (typeof score !== 'number') return '';
-  if (story.kind === 'killer' || story.kind === 'mexicain') return score > 0 ? plural(score, 'vie') : 'éliminé';
+  if (story.kind === 'killer' || story.kind === 'mexicain' || story.kind === 'patate') return score > 0 ? plural(score, 'vie') : 'éliminé';
   if (story.kind === 'x01') return `reste ${score}`;
   if (story.kind === 'fiftyOne') return `${score} / 51`;
   if (story.kind === 'golf') return plural(score, 'coup');

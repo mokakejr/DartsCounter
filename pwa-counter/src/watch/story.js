@@ -11,20 +11,24 @@ const KIND_BY_MODE = {
   301: 'x01', 501: 'x01', 51: 'fiftyOne',
   Golf: 'golf', Handicap: 'x01',
   Shanghai: 'shanghai', Killer: 'killer', 'Halve It': 'halveIt', Mexicain: 'mexicain',
+  'Patate chaude': 'patate', 'Roi de la cible': 'roi',
 };
 
 // Ce qui fait un tour raté / correct / énorme dans chaque jeu. Sert aux paris,
 // aux commentaires et aux réactions de la foule.
 const TOUCHES = { unit: 'touche', steps: [1, 3], options: ['Que dalle', '1 ou 2 touches', '3 touches et +'] };
 const POINTS = { unit: 'point', steps: [1, 40], options: ['Zéro pointé', 'Moins de 40', '40 et +'] };
+const VOLLEY = { unit: 'point', steps: [30, 60], options: ['Moins de 30', '30 à 59', '60 et +'] };
 export const RULES = {
   cricket: { unit: 'touche', steps: [1, 4], options: ['Que dalle', '1 à 3 touches', '4 touches et +'] },
-  x01: { unit: 'point', steps: [30, 60], options: ['Moins de 30', '30 à 59', '60 et +'] },
+  x01: VOLLEY,
   fiftyOne: POINTS,
   halveIt: { ...POINTS, options: ['Coupé en deux', 'Moins de 40', '40 et +'] },
   shanghai: TOUCHES,
   golf: { ...TOUCHES, steps: [1, 2], options: ['À côté', 'Le par', 'Mieux que le par'] },
   mexicain: TOUCHES,
+  patate: VOLLEY,
+  roi: VOLLEY,
   killer: { ...TOUCHES, steps: [1, 2], options: ['Que dalle', '1 touche', '2 touches et +'] },
 };
 export const rulesOf = story => RULES[story.kind] ?? POINTS;
@@ -33,7 +37,7 @@ export const PAYOUT = [20, 10, 25]; // jetons gagnés si le pari tombe juste
 export const BET_LOSS = 5;
 const SIDE_BONUS = 60; // soutenir le gagnant depuis le début
 
-const LIVES = new Set(['killer', 'mexicain']);
+const LIVES = new Set(['killer', 'mexicain', 'patate']);
 const COUNTS_TOUCHES = new Set(['golf', 'cricket', 'shanghai', 'mexicain', 'killer']);
 
 function kindOf(match) {
@@ -56,7 +60,7 @@ function newTurn(id, player, story) {
 function startingScore(match, kind) {
   if (kind === 'x01') return match.detail?.start ?? Number(match.mode);
   if (kind === 'mexicain') return MEX_LIVES;
-  if (kind === 'killer') return match.options?.lives; // inconnu avec un vieux compteur
+  if (kind === 'killer' || kind === 'patate') return match.options?.lives; // inconnu avec un vieux compteur
   return 0;
 }
 
@@ -219,6 +223,8 @@ function handOver(before, next, player) {
 /** Le prochain à lancer (les éliminés ne jouent plus). */
 export function nextPlayer(story) {
   const { players, turn } = story;
+  // Roi de la cible : la file tourne, c'est le compteur qui sait.
+  if (story.kind === 'roi') return story.detail?.then ?? players.at(-1);
   const i = players.indexOf(turn.player);
   const order = [...players.slice(i + 1), ...players.slice(0, i + 1)];
   return order.find(p => !LIVES.has(story.kind) || !(story.scores[p] <= 0)) ?? turn.player;
@@ -258,6 +264,8 @@ export function readTurn(story, turn) {
   }
   // Golf : la dernière fléchette fait le trou, 5 coups si elle est à côté.
   if (story.kind === 'golf') value = turn.hits.at(-1)?.n ?? 0;
+  // À la volée, le score du match n'est pas celui du tour : on additionne les fléchettes.
+  if (rulesOf(story) === VOLLEY && story.kind !== 'x01') value = sum(turn.hits.map(h => h.n * (h.zone ?? 0)));
   const { steps } = rulesOf(story);
   const level = value < steps[0] ? 0 : value < steps[1] ? 1 : 2;
 

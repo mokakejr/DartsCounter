@@ -65,6 +65,21 @@ export const GAMES = [
     },
   },
   {
+    id: 'patate', label: 'Patate chaude', pitch: 'Mieux que le précédent', casual: true, lives: true,
+    rule: 'Trois fléchettes pour faire mieux que le joueur juste avant toi, sinon tu perds une vie. Le dernier debout gagne.',
+  },
+  {
+    id: 'roi', label: 'Roi de la cible', pitch: 'Le gagnant reste', casual: true,
+    rule: 'Le premier de la file défie le roi, trois fléchettes chacun. Le plus gros total prend la couronne et un point.',
+    options: {
+      variant: [
+        { id: 'normal', label: 'En 7 points' },
+        { id: 'short', label: 'En 4' },
+        { id: 'long', label: 'En 10' },
+      ],
+    },
+  },
+  {
     id: 'killer', label: 'Killer', pitch: 'Le dernier debout gagne', casual: true, lives: true,
     rule: 'Touche ton numéro pour devenir killer, puis prends les vies des autres.',
     options: { variant: [{ id: 'any', label: 'Toutes les zones' }, { id: 'double', label: 'Doubles seulement' }] },

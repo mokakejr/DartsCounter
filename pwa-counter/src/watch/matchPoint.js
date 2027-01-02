@@ -23,6 +23,7 @@ export function computeMatchPoint(match, formatName = n => n) {
   if (kind === 'killer') return killerMatchPoint(match, formatName);
   if (kind === 'shanghai' || match.mode === 'Shanghai') return shanghaiLastRound(match);
   if (match.mode === '51') return fiftyOneMatchPoint(match, formatName);
+  if (kind === 'roi') return roiMatchPoint(match, formatName);
   if (match.mode === 'Golf') return golfLastHole(match);
   if (match.mode === 'Halve It') return halveItLastRound(match);
   return null;
@@ -93,6 +94,13 @@ function killerMatchPoint(match, formatName) {
     zone: victim.number ?? null,
     label: `Balle de match : ${formatName(me.name)} peut éliminer ${formatName(victim.name)} !`,
   };
+}
+
+// Roi de la cible : celui qui lance est à un duel de la partie.
+function roiMatchPoint(match, formatName) {
+  const p = match.turn_player;
+  if ((match.scores?.[p] ?? 0) !== match.detail.target - 1) return null;
+  return { player: p, zone: null, label: `Balle de match : ${formatName(p)} est à un duel de la victoire !` };
 }
 
 function golfLastHole(match) {

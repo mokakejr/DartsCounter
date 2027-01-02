@@ -64,5 +64,11 @@ export function replayTarget(g) {
     // Sans `starts` : l'écran les recalcule, l'Elo a pu bouger.
     return { route: '/handicap', label: 'Handicap', state: { ...base, mode: 'handicap', variant: { Léger: 'light', Costaud: 'heavy' }[g.variant] ?? 'normal' } };
   }
+  if (g.mode === 'PatateChaude') {
+    return { route: '/patate', label: 'Patate chaude', state: { ...base, mode: 'patate' } };
+  }
+  if (g.mode === 'RoiDeLaCible') {
+    return { route: '/roi', label: 'Roi de la cible', state: { ...base, mode: 'roi', variant: { 'En 4': 'short', 'En 10': 'long' }[g.variant] ?? 'normal' } };
+  }
   return null; // solo / party modes: pas de revanche express
 }

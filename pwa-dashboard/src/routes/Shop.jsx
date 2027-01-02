@@ -20,7 +20,7 @@ import { fighterColor } from '../lib/usePlayers.jsx';
 import './Shop.css';
 
 const RARITY = { legendaire: ['Légendaire', 'Légendaires'], epique: ['Épique', 'Épiques'], rare: ['Rare', 'Rares'], commun: ['Commun', 'Communs'] };
-const PER_GAME = 20; // ce que rapporte une partie, à peu près
+const PER_GAME = 17; // ce que rapporte une partie en moyenne (scripts/simulate_capsules.py)
 const Rarity = ({ of }) => <span className={`rarity rarity--${of}`}>{RARITY[of][0]}</span>;
 const Price = ({ item }) => <span className="price">{item.was && <s>{fmt(item.was)}</s>}<Capsules n={item.price} /></span>;
 

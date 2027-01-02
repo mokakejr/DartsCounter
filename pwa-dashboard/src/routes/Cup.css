@@ -62,3 +62,5 @@
   .champ__side { padding-block: 26px; }
   .champ h2 { font-size: 38px; }
 }
+.cup__stake { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 6px; font-weight: 600; }
+.cup__stake .caps { font-size: 24px; color: var(--caps-text); }

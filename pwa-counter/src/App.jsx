@@ -18,6 +18,7 @@ import ChallengeGame from './screens/ChallengeGame.jsx';
 import TournamentAttempt from './screens/TournamentAttempt.jsx';
 import BracketMatch from './screens/BracketMatch.jsx';
 import BracketEnd from './components/BracketEnd.jsx';
+import CapsulesEnd from './components/CapsulesEnd.jsx';
 import { useLatestVersion } from './version.js';
 
 export default function App() {
@@ -50,6 +51,7 @@ export default function App() {
       <Route path="*" element={<PlayHome />} />
     </Routes>
     <BracketEnd />
+    <CapsulesEnd />
     </>
   );
 }

@@ -5,7 +5,8 @@ import { registerBackgroundSync } from './sync.js';
 import { clearResume } from './resume.js';
 import { LAST_GAME_KEY } from './replay.js';
 
-/** La partie est partie au serveur (`sent`), ou attend le réseau : { id, winner, sent }. */
+/** La partie est partie au serveur (`sent`), ou attend le réseau : { id, winner, sent, capsules },
+ *  ces dernières étant les gains de chacun (backend/app/services/capsules.py). */
 export const GAME_SAVED = 'darts-game-saved';
 
 /**
@@ -53,14 +54,15 @@ export async function postGame({ mode, variant, players, scores, winner, started
     ...(liveId ? { live_match_id: liveId } : {}),
   };
 
-  let sent = true;
+  let sent = true, capsules;
   try {
     const game = await postGameToServer(payload);
+    capsules = game.capsules;
     if (liveId) reportCrowd(game.id, liveId); // en arrière-plan
   } catch {
     sent = false;
     await enqueueGame(payload);
     await registerBackgroundSync();
   }
-  window.dispatchEvent(new CustomEvent(GAME_SAVED, { detail: { id, winner: winner || null, sent } }));
+  window.dispatchEvent(new CustomEvent(GAME_SAVED, { detail: { id, winner: winner || null, sent, capsules } }));
 }

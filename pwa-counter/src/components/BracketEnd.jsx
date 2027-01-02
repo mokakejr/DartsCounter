@@ -11,7 +11,10 @@ import '../screens/BracketMatch.css';
 function outcome(bracket, number, winner) {
   const match = bracket.matches[number];
   const who = winner && pseudo(winner);
-  if (bracket.champion) return { title: `${pseudo(bracket.champion)} gagne le tournoi` };
+  if (bracket.champion) {
+    const prizes = Object.entries(bracket.prizes ?? {}).sort((a, b) => b[1] - a[1]).map(([n, sum]) => `+${sum} capsules pour ${pseudo(n)}`);
+    return { title: `${pseudo(bracket.champion)} gagne le tournoi`, text: prizes.join(', ') };
+  }
   if (match.winner) return { title: `${pseudo(match.winner)} passe`, text: nextStage(bracket, match) };
   if (!winner) return { title: 'Égalité', text: 'Il faut un vainqueur : on rejoue.', again: 'Rejouer' };
   const mine = match.wins[match.players.indexOf(winner)];

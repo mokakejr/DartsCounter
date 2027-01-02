@@ -32,6 +32,7 @@ const XpGuide = page(() => import('./routes/XpGuide.jsx'));
 const Welcome = page(() => import('./routes/Welcome.jsx'));
 const Login = page(() => import('./routes/Login.jsx'));
 const MyProfile = page(() => import('./routes/MyProfile.jsx'));
+const Shop = page(() => import('./routes/Shop.jsx'));
 const Admin = page(() => import('./routes/Admin.jsx'));
 const Evening = page(() => import('./routes/Evening.jsx'));
 const Tele = page(() => import('./routes/Tele.jsx'));
@@ -94,6 +95,7 @@ function Pages() {
           <Route path="/xp" element={<XpGuide />} />
           <Route path="/login" element={<Login />} />
           <Route path="/profile" element={<MyProfile />} />
+          <Route path="/boutique" element={<Shop />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="*" element={home} />
         </Routes>

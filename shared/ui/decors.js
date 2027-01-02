@@ -1,10 +1,12 @@
+import { SHOP_SCENES } from './shopDecors.js';
+
 // Les décors gagnés : des fonds vivants derrière le perso, dessinés par la carte
 // graphique (decorEngine.js). Un décor = une fonction GLSL qui rend une couleur.
 //   p : le point, la tête du perso en 0, y vers le haut, 1 = le petit côté
 //   T : le temps en secondes · S : la couleur du joueur · B : le fond du site
 export const COMMON = `
 precision highp float;
-uniform vec2 R, O; uniform float T; uniform vec3 S, B;
+uniform vec2 R, O; uniform float T; uniform vec3 S, B; uniform sampler2D A;
 const float PI = 3.14159265, TAU = 6.2831853;
 float hash(float n) { return fract(sin(n * 127.1) * 43758.5453); }
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -40,6 +42,12 @@ float embers(vec2 p, float k, float speed, float seed) {
   p.y -= T * speed; p *= k; float col = floor(p.x); p.y += hash(col + seed) * 9.; vec2 i = vec2(col, floor(p.y)), h = hash2(i + seed);
   vec2 q = fract(p) - .5 - vec2(.28 * sin(T * (1. + h.x) + h.y * TAU), .25 * (h.y - .5));
   return step(.45, hash(i + seed + 2.)) * smoothstep(.03 + .09 * h.x, 0., length(q)) * (.6 + .4 * sin(T * 7. * h.y + h.x * 9.));
+}
+// Une crête de montagnes, entre 0 et 1, puis le côté au soleil d'un versant, à la profondeur d.
+float peaks(float x) { float h = 0., a = .5; for (int i = 0; i < 5; i++) { h += a * (1. - abs(sin(x * PI))); x = x * 2.13 + .37; a *= .42; } return h; }
+float sunny(float x, float d) {
+  float a = fract(x + .5) - .5, b = fract(x * 2.13 + .87) - .5, z = noise(vec2(d * 13., floor(x + .5))) * .2 + noise(vec2(d * 41., 3.)) * .05 - .12;
+  return mix(smoothstep(.012, -.012, a + z * min(1., d * 6.)), smoothstep(.02, -.02, b + z * 1.6), .3);
 }
 vec3 dark(float k) { return mix(B, S, k); }
 `;
@@ -210,6 +218,8 @@ const SCENES = {
       c += vec3(.8, .68, 1.) * on * step(0., q.x) * (.0042 / (abs(y) + .0025)) * smoothstep(1.1, .2, q.x);
     }
     return c + vec3(1., .9, 1.) * (twinkle(p, 6., .22) + twinkle(p + 3., 10., .14));`,
+
+  ...SHOP_SCENES,
 };
 
 export const DECORS = Object.keys(SCENES);

@@ -37,3 +37,5 @@ python render.py <…/files> knight.23 knight.23.png 800 16
 
 Les images finales sont dans `shared/fighters/` (WebP, fond transparent), pour les deux applis.
 Elles ne servent qu'à la sélection : les gradins gardent les mascottes dessinées.
+
+`public.cjs` tire le public du fond « Finale PDC » (`shared/ui/finale.webp`) : les mêmes persos, bras levés.

@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Bracket, Game, Player, PlayerRating
 from app.models.elo import GLOBAL_SCOPE
-from app.services import live
+from app.services import capsules, live
 
 MIN_PLAYERS, MAX_PLAYERS = 3, 16
 DRAW_RANDOM, DRAW_ELO = "random", "elo"
@@ -124,10 +124,12 @@ async def _lock(session: AsyncSession, *where) -> Bracket | None:
     return (await session.execute(select(Bracket).where(*where).with_for_update())).scalar_one_or_none()
 
 
-def _save(bracket: Bracket, matches: list[dict]) -> None:
+async def _save(session: AsyncSession, bracket: Bracket, matches: list[dict]) -> None:
     bracket.matches = matches
     if matches[-1]["winner"]:
         bracket.finished_at = datetime.now(timezone.utc)
+        entered = await _players(session, {s for m in matches for s in m["sides"]})
+        await capsules.award_cup(session, bracket, {str(p.id): p for p in entered})
 
 
 async def record(session: AsyncSession, game_id: uuid.UUID) -> bool:
@@ -153,7 +155,7 @@ async def record(session: AsyncSession, game_id: uuid.UUID) -> bool:
             _advance(matches, match, winner)
     if not match["winner"]:
         match["next"] = str(uuid.uuid4())  # manche suivante, ou égalité à rejouer
-    _save(bracket, matches)
+    await _save(session, bracket, matches)
     await session.commit()
     return True
 
@@ -167,7 +169,7 @@ async def forfeit(session: AsyncSession, bracket_id: uuid.UUID, number: int, win
         return None
     matches[number]["forfeit"] = True
     _advance(matches, matches[number], str(winner.id))
-    _save(bracket, matches)
+    await _save(session, bracket, matches)
     await session.commit()
     return bracket
 
@@ -191,7 +193,9 @@ def _playing(bracket: Bracket) -> dict[int, dict]:
 
 async def to_dict(session: AsyncSession, bracket: Bracket) -> dict:
     ids = {s for m in bracket.matches for s in m["sides"]} | {str(bracket.created_by or "") or None}
-    names = {str(p.id): p.name for p in await _players(session, ids)}
+    people = {str(p.id): p for p in await _players(session, ids)}
+    names = {i: p.name for i, p in people.items()}
+    entered = {s for m in bracket.matches for s in m["sides"]} & people.keys()
     playing = _playing(bracket)
 
     def name(player_id: str | None) -> str | None:
@@ -215,5 +219,8 @@ async def to_dict(session: AsyncSession, bracket: Bracket) -> dict:
         "created_at": bracket.created_at.isoformat(),
         "finished_at": bracket.finished_at.isoformat() if bracket.finished_at else None,
         "champion": name(bracket.matches[-1]["winner"]),
+        # Ce qu'il rapporte en capsules : au vainqueur et au finaliste ; fini, ce que chacun a eu.
+        "stake": capsules.CUP if capsules.cup_pays([people[i] for i in entered]) else None,
+        "prizes": await capsules.cup_prizes(session, bracket) if bracket.finished_at else {},
         "matches": [match(i, m) for i, m in enumerate(bracket.matches)],
     }  # fmt: skip

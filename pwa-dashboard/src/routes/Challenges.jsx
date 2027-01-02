@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import Capsules from '../../../shared/ui/Capsules.jsx';
 import ChallengeArt from '../../../shared/ui/ChallengeArt.jsx';
 import Fit from '../../../shared/ui/Fit.jsx';
 import { PapelPicado } from '../../../shared/ui/MuertosDecor.jsx';
@@ -25,7 +26,7 @@ const ordinal = n => (n === 1 ? '1er' : `${n}e`);
 const Dart = ({ off }) => <img className={`shaft${off ? ' shaft--off' : ''}`} alt="" src={dart} />;
 
 function Clock({ challenge }) {
-  const { title, mode, rules, starts_at: from, ends_at: to } = challenge;
+  const { title, mode, rules, starts_at: from, ends_at: to, prizes } = challenge;
   const left = useCountdown(to);
   const sprint = mode === 'FiftyOne'; // la cible y sert de sablier
   return (
@@ -33,7 +34,7 @@ function Clock({ challenge }) {
       {sprint
         ? <Dartboard part={Math.max(0, Math.min(1, (new Date(to) - Date.now()) / (new Date(to) - new Date(from))))} />
         : <ChallengeArt mode={mode} />}
-      <div className="clock__text"><h1><Fit>{title}</Fit></h1><p>{rules.text}</p></div>
+      <div className="clock__text"><h1><Fit>{title}</Fit></h1><p>{rules.text}</p><p className="clock__prizes">{prizes.map((n, i) => <span key={i}>{ordinal(i + 1)} <Capsules n={n} plus /></span>)}</p></div>
       <div className="clock__left"><b>{left}</b><span>avant la fin</span></div>
     </section>
   );

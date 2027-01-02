@@ -1,4 +1,4 @@
-"""Ce que les niveaux et les rangs débloquent : un décor derrière le perso, un effet quand on gagne.
+"""Ce que les niveaux, les rangs et la boutique débloquent : un décor derrière le perso, un effet quand on gagne.
 
 Persos, looks, couleurs, poses et fonds restent libres : on n'y ajoute que du neuf.
 Les dessins sont côté applis (shared/ui/decors.js, shared/ui/winEffects.js).
@@ -13,6 +13,7 @@ from app.schemas.rewards import RewardRead
 from app.services.achievements import compute_player_stats
 from app.services.elo import RANK_TIERS, rank_for_rating
 from app.services.elo_config import get_engine_config, get_settings_row
+from app.services.shop import ITEMS, owned_by
 
 DECOR, VICTORY = "decor", "victory"
 TIERS = ("Bronze", *RANK_TIERS, "Champion", "Grand Champion")
@@ -41,7 +42,7 @@ REWARDS = [
         ("Bronze", "Argent", "Or", "Platine", "Diamant", "Champion", "Grand champion"),
         strict=True,
     )
-]
+] + [RewardRead(rarity=i.rarity, kind=i.kind, id=i.id, name=i.name) for i in ITEMS]
 
 
 def gift(lv: int) -> str | None:
@@ -80,6 +81,12 @@ async def rewards_of(session: AsyncSession, name: str | None) -> list[RewardRead
     if name is None:
         return REWARDS
     level, tier = await _level_of(session, name), await _best_tier(session, name)
-    return [
-        r.model_copy(update={"open": r.lv <= level if r.lv else TIERS.index(r.tier) <= tier}) for r in REWARDS
-    ]
+    player_id = await session.scalar(select(Player.id).where(Player.name == name))
+    bought = await owned_by(session, player_id)
+
+    def is_open(r: RewardRead) -> bool:
+        if r.rarity:
+            return r.id in bought
+        return r.lv <= level if r.lv else TIERS.index(r.tier) <= tier
+
+    return [r.model_copy(update={"open": is_open(r)}) for r in REWARDS]

@@ -11,6 +11,7 @@ from app.routers import (
     live,
     players,
     seasons,
+    shop,
     stats,
     tournaments,
     webhooks,
@@ -27,6 +28,7 @@ api_router.include_router(leagues.router)
 api_router.include_router(live.router)
 api_router.include_router(players.router)
 api_router.include_router(seasons.router)
+api_router.include_router(shop.router)
 api_router.include_router(stats.router)
 api_router.include_router(tournaments.router)
 api_router.include_router(webhooks.router)

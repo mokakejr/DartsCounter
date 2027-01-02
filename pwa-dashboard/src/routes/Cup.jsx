@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import Capsules from '../../../shared/ui/Capsules.jsx';
 import Fit from '../../../shared/ui/Fit.jsx';
 import { matchName } from '../../../shared/ui/brackets.js';
 import Bracket, { Duel, useRoom } from '../components/Bracket.jsx';
@@ -66,7 +67,7 @@ function Champion({ cup, canLaunch }) {
     <section className="champ" style={seat(name)}>
       <div className="champ__who">
         <LiveFighter fighter={of(name).fighter} />
-        <div><img alt="" src={trophyImageLarge('dominator')} /><h1><Fit>{of(name).label}</Fit></h1><p>{cup.title}, {plural(playersOf(cup).size, 'joueur')}</p></div>
+        <div><img alt="" src={trophyImageLarge('dominator')} /><h1><Fit>{of(name).label}</Fit></h1><p>{cup.title}, {plural(playersOf(cup).size, 'joueur')}</p>{cup.prizes[name] && <p className="cup__stake"><Capsules n={cup.prizes[name]} plus /></p>}</div>
       </div>
       <div className="champ__side">
         <h2>Son parcours</h2>
@@ -104,7 +105,7 @@ function Running({ cup, onChange, children }) {
         ? <><Champion cup={cup} canLaunch={member} /><Title>Le tableau</Title></>
         : (
           <header className="cup__head">
-            <div><h1><Fit>{cup.title}</Fit></h1><p>{[game, rule?.toLowerCase(), plural(playersOf(cup).size, 'joueur').replace(' ', '\u00a0'), cup.legs > 1 && `${cup.legs} manches gagnantes`].filter(Boolean).join(', ')}</p></div>
+            <div><h1><Fit>{cup.title}</Fit></h1><p>{[game, rule?.toLowerCase(), plural(playersOf(cup).size, 'joueur').replace(' ', '\u00a0'), cup.legs > 1 && `${cup.legs} manches gagnantes`].filter(Boolean).join(', ')}</p>{cup.stake && <p className="cup__stake"><Capsules n={cup.stake[0]} plus /> au vainqueur, <Capsules n={cup.stake[1]} plus /> au finaliste</p>}</div>
             {manages && <button type="button" className="go go--small go--calm" onClick={() => setManaging(true)}>Gérer</button>}
           </header>
         )}

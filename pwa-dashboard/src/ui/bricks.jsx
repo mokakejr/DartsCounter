@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import CricketMark from '../../../shared/ui/CricketMark.jsx';
+import Decor from '../../../shared/ui/Decor.jsx';
 import Fit from '../../../shared/ui/Fit.jsx';
 import ChallengeArt from '../../../shared/ui/ChallengeArt.jsx';
 import ModeArt from '../../../shared/ui/ModeArt.jsx';
@@ -19,10 +20,10 @@ export function Title({ children, more, to }) {
 /** Un joueur du podium : son Elo en grand, son nom, son rang. */
 export function FighterBrick({ player, position, big, live }) {
   const { of, seat } = usePlayers();
-  const { label, fighter } = of(player.name);
+  const { label, fighter, decor } = of(player.name);
   return (
     <Link to={playerPath(player.name)} className={`fbrick${big ? ' fbrick--big' : ''}`} style={seat(player.name)}>
-      <Dartboard part={player.rank.part} /><Flames streak={player.win_streak} />
+      {decor ? <Decor id={decor} /> : <Dartboard part={player.rank.part} />}<Flames streak={player.win_streak} />
       {live ? <LiveFighter fighter={fighter} turn={position - 1} /> : <img alt="" src={fighterImage(fighter)} />}
       <div className="fbrick__text">
         <b><Fit>{label}</Fit></b><strong><Fit>{fmt(player.elo)}</Fit></strong>

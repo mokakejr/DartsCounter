@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import confetti from 'canvas-confetti';
 import { apiGet } from '../api/client.js';
 import { vibrate, reduced } from '../juice.js';
-import { pseudo } from '../names.js';
+import { pseudo, winEffectOf } from '../names.js';
+import WinEffect from './WinEffect.jsx';
 import './VictoryOverlay.css';
 
 /**
@@ -16,7 +17,11 @@ import './VictoryOverlay.css';
  * La barre de Ferveur se remplit TOUJOURS à la fin, même si l'ELO a baissé
  * pour les autres — on quitte sur une note positive (Epic 7.3).
  */
-export default function VictoryOverlay({ winner, losers = [], dartsThrown = 0 }) {
+export default function VictoryOverlay(props) {
+  return <><WinEffect winner={props.winner} /><Sequence {...props} /></>;
+}
+
+function Sequence({ winner, losers = [], dartsThrown = 0 }) {
   const [level, setLevel] = useState(null); // null = en cours de calcul
   const [step, setStep] = useState('flash'); // 'flash' | 'zoom' | 'ferveur' | 'done'
   const xp = 50 + 30 + dartsThrown * 2;
@@ -53,7 +58,7 @@ export default function VictoryOverlay({ winner, losers = [], dartsThrown = 0 })
     if (level === 0) { setStep('done'); return; }
     vibrate(400);
     const timers = [];
-    if (level === 3) {
+    if (level === 3 && !winEffectOf(winner)) {
       confetti({ particleCount: 160, spread: 75, origin: { y: 0.6 } });
       timers.push(setTimeout(() => confetti({ particleCount: 90, angle: 120, origin: { x: 1, y: 0.4 } }), 500));
     }
@@ -62,7 +67,7 @@ export default function VictoryOverlay({ winner, losers = [], dartsThrown = 0 })
     timers.push(setTimeout(() => setStep('ferveur'), 200 + zoomMs));
     timers.push(setTimeout(() => setStep('done'), 200 + zoomMs + 1600));
     return () => timers.forEach(clearTimeout);
-  }, [level]);
+  }, [level, winner]);
 
   if (level === null || level === 0 || step === 'done') return null;
 

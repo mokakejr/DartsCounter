@@ -11,6 +11,7 @@ from app.models.elo import GLOBAL_SCOPE
 from app.schemas.elo import EloHistoryRead, PlayerEloExtremesRead, PlayerRatingRead
 from app.schemas.overview import ProfileRead
 from app.schemas.player import PlayerRead, ProfileUpdate
+from app.schemas.rewards import RewardsRead
 from app.schemas.year import YearRead
 from app.services import elo_query
 from app.services import ping as ping_service
@@ -19,6 +20,7 @@ from app.services.notifications import send_who_plays
 from app.services.overview import player_profile
 from app.services.posters import draw, render_cached
 from app.services.posters.kit import Who
+from app.services.rewards import REWARDS, level_of
 from app.services.rooms import is_open, seconds_until_open
 from app.services.uploads import InvalidImageError, Slot, save_image
 from app.services.year import player_year
@@ -88,6 +90,8 @@ async def update_me(
         raise HTTPException(409, "This name is already taken")
     except players_service.NameTooLongError:
         raise HTTPException(422, f"Name is limited to {players_service.MAX_NAME_LENGTH} characters")
+    except players_service.RewardLockedError:
+        raise HTTPException(403, "Ce niveau n’est pas encore atteint")
     return players_service.player_to_read(player)
 
 
@@ -139,6 +143,12 @@ async def get_player_elo_extremes(
         raise HTTPException(404, "Player not found")
     data = await elo_query.get_player_elo_extremes(session, player.id, scope)
     return PlayerEloExtremesRead(**data)
+
+
+@router.get("/rewards", response_model=RewardsRead)
+async def get_rewards(player: str | None = Query(default=None), session: AsyncSession = Depends(get_db)) -> RewardsRead:
+    """Ce qu'ouvre chaque niveau, et celui de `player`."""
+    return RewardsRead(level=await level_of(session, player) if player else None, rewards=REWARDS)
 
 
 @router.get("/players/{name}/profile", response_model=ProfileRead)

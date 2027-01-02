@@ -1,6 +1,7 @@
 import { Suspense, useEffect } from 'react';
 import { page } from '../lib/fresh.js';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
+import Decor from '../../../shared/ui/Decor.jsx';
 import Fit from '../../../shared/ui/Fit.jsx';
 import { PapelPicado } from '../../../shared/ui/MuertosDecor.jsx';
 import { fetchProfile } from '../api/players.js';
@@ -40,7 +41,7 @@ function Hero({ data, mine }) {
   const hot = heat(streak);
   return (
     <section className={`hero${hot ? ` hero--fire heat--${hot}` : ''}`}>
-      <Dartboard part={rank.part} numbers /><Flames streak={streak} /><LiveFighter fighter={player.fighter} />
+      {player.decor ? <Decor id={player.decor} /> : <Dartboard part={rank.part} numbers />}<Flames streak={streak} /><LiveFighter fighter={player.fighter} />
       {hot > 0 && <span className="hero__streak"><Flame />{streak} d’affilée</span>}
       <div className="hero__text">
         {player.title && <span className="hero__title">{player.title}</span>}

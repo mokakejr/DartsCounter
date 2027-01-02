@@ -84,7 +84,7 @@
   .vol__queue .face { --face: 44px; width: 44px; height: 44px; }
   .vol__name { font-size: 44px; }
   .vol__turn li { width: 84px; height: 56px; font-size: 26px; }
-  .vol--finished > * { width: 100%; max-width: 760px; margin-inline: auto; }
+  .vol.vol--finished > * { width: 100%; max-width: 760px; margin-inline: auto; }
 }
 /* Tablette couchée, ordinateur : la cible à gauche, tout le reste à droite. */
 @media (min-width: 1024px) and (min-height: 600px) and (orientation: landscape) {

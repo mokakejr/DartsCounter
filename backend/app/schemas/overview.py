@@ -25,6 +25,7 @@ class LevelRead(BaseModel):
     name: str
     xp: int
     next_xp: int | None = None  # None tout en haut
+    gift: str | None = None  # ce qu'ouvre le niveau suivant
     pct: int
 
 

@@ -14,6 +14,7 @@ import EmoteSplash from '../components/EmoteSplash.jsx';
 import RemoteBar from '../components/RemoteBar.jsx';
 import CrowdButton from '../components/CrowdButton.jsx';
 import CrowdOverlay from '../components/CrowdOverlay.jsx';
+import WinEffect from '../components/WinEffect.jsx';
 import Tribunes from '../components/Tribunes.jsx';
 import { pseudo } from '../names.js';
 import { useTable } from '../useTable.js';
@@ -139,6 +140,7 @@ export default function HalveItGame() {
       .sort((a, b) => b.score - a.score);
     return (
       <div className="hi hi--finished">
+        {win !== null && <WinEffect winner={players[win]} />}
         <p className="hi__fin-eyebrow">FIN DE PARTIE</p>
         <div className="hi__podium">
           {ranked.map((r, rank) => (

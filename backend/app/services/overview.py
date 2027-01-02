@@ -25,6 +25,7 @@ from app.services.elo_config import get_engine_config, get_settings_row
 from app.services.games import list_all_games_raw
 from app.services.players import player_to_read
 from app.services.progression import paris_date
+from app.services.rewards import gift
 from app.services.seasons import counts_since, get_active_season
 from app.services.stats import get_leaderboard
 
@@ -78,6 +79,7 @@ def _level(found: dict) -> LevelRead:
     return LevelRead(
         lv=found["lv"], name=found["name"], xp=found["xp"], pct=found["pct"],
         next_xp=None if found["isMax"] else found["nextXP"],
+        gift=gift(found["lv"] + 1),
     )
 
 

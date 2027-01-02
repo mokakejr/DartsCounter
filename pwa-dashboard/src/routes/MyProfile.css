@@ -7,7 +7,7 @@
 .me__hero h1 { position: absolute; z-index: 1; inset: auto 16px 8px; font-size: 60px; line-height: 1.1; }
 
 .me__tabs { display: flex; gap: 2px; margin: 14px 0 10px; padding: 4px; border-radius: 18px; background: var(--surface-2); }
-.me__tabs button { flex: 1 1 auto; height: 48px; padding: 0 4px; border: 0; border-radius: 14px; background: none; color: var(--muted-2); font: 400 20px/1 var(--font-display); text-transform: uppercase; cursor: pointer; }
+.me__tabs button { flex: 1 1 auto; height: 48px; padding: 0 2px; border: 0; border-radius: 14px; background: none; color: var(--muted-2); font: 400 18px/1 var(--font-display); text-transform: uppercase; cursor: pointer; }
 .me__tabs [aria-selected="true"] { background: var(--seat); color: var(--bg); }
 .me__panel { display: grid; align-content: start; min-height: 334px; }
 .me__cast { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { decorOf } from '../names.js';
 import FighterCard from './FighterCard.jsx';
 import './PlayerPicker.css';
 
@@ -61,7 +62,7 @@ export default function PlayerPicker({ players, names, label, fighter, single = 
           const seat = players.indexOf(name);
           return (
             <li key={name}>
-              <FighterCard name={label(name)} fighter={fighter(name)} seat={seat} tag={single ? 'Joue' : `Joueur ${seat + 1}`} onToggle={() => toggle(name)} />
+              <FighterCard name={label(name)} fighter={fighter(name)} decor={decorOf(name)} seat={seat} tag={single ? 'Joue' : `Joueur ${seat + 1}`} onToggle={() => toggle(name)} />
             </li>
           );
         })}

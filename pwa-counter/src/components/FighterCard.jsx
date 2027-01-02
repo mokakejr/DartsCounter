@@ -1,5 +1,6 @@
 import { fighterImage } from '../../../shared/ui/fighters.js';
 import CricketMark from '../../../shared/ui/CricketMark.jsx';
+import Decor from '../../../shared/ui/Decor.jsx';
 import Fit from '../../../shared/ui/Fit.jsx';
 import './FighterCard.css';
 
@@ -16,7 +17,7 @@ function lines(name) {
 /** La carte d'un joueur : une brique, comme celles des jeux. Elle prend la couleur
  *  de sa place et la coche du Cricket quand il joue (seat ≥ 0). `tag` : sa place,
  *  pour les lecteurs d'écran. */
-export default function FighterCard({ name, fighter, seat, tag, disabled, onToggle }) {
+export default function FighterCard({ name, fighter, decor, seat, tag, disabled, onToggle }) {
   const on = seat >= 0;
   return (
     <button
@@ -27,6 +28,7 @@ export default function FighterCard({ name, fighter, seat, tag, disabled, onTogg
       disabled={disabled}
       onClick={onToggle}
     >
+      {on && <Decor id={decor} />}
       <img src={fighterImage(fighter)} alt="" />
       <b>{lines(name).map(l => <Fit key={l}>{l}</Fit>)}</b>
       {on && <CricketMark marks={3} />}

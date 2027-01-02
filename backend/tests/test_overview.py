@@ -215,7 +215,7 @@ async def test_overview_and_profile_give_the_trophy_level(client):
 
     by = {p["name"]: p["level"] for p in (await client.get("/stats/overview")).json()["players"]}
     # 3 parties, 3 victoires, puis 2 et 3 d'affilée : 30 + 60 + 10 + 15
-    assert by["Alice"] == {"lv": 2, "name": "Touriste du Comptoir", "xp": 115, "next_xp": 250, "pct": 10}
+    assert by["Alice"] == {"lv": 2, "name": "Touriste du Comptoir", "xp": 115, "next_xp": 250, "pct": 10, "gift": "l’effet Confettis"}
     assert by["Bob"]["xp"] == 30
     assert (await client.get("/players/Alice/profile")).json()["level"] == by["Alice"]
     assert (await client.get("/players/Dan/profile")).json()["level"]["lv"] == 1  # jamais joué

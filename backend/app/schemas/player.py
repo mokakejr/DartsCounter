@@ -38,6 +38,8 @@ class PlayerRead(BaseModel):
     flight_mode: FlightMode = "symmetric"
     accent_color: str | None = None
     fighter: str
+    decor: str | None = None
+    victory: str | None = None
     is_admin: bool = False
     created_at: datetime
     # Only populated on /players/me — feeds the onboarding conversion hook
@@ -61,6 +63,8 @@ class ProfileUpdate(BaseModel):
     display_name: str | None = Field(default=None, max_length=40)
     accent_color: str | None = None
     fighter: str | None = None
+    decor: str | None = Field(default=None, max_length=20)
+    victory: str | None = Field(default=None, max_length=20)
     flight_crop_a: FlightCrop | None = None
     flight_crop_b: FlightCrop | None = None
     flight_mode: FlightMode | None = None

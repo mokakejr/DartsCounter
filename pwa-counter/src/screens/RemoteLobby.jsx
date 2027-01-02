@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import Fit from '../../../shared/ui/Fit.jsx';
 import { apiGet } from '../api/client.js';
+import { decorOf } from '../names.js';
 import FighterCard from '../components/FighterCard.jsx';
 import PlayerPicker from '../components/PlayerPicker.jsx';
 import { CallLink } from '../components/RemoteBar.jsx';
@@ -190,6 +191,7 @@ function Lobby({ matchId }) {
               <FighterCard
                 name={label(p)}
                 fighter={fighter(p)}
+                decor={decorOf(p)}
                 seat={on || away ? i : -1}
                 tag={status ?? 'joue ici'}
                 disabled={seated || away}

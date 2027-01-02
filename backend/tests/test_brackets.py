@@ -113,3 +113,40 @@ async def test_only_members_play_and_only_duels_are_allowed(client):
     assert (await _launch(client, league, headers["Alice"], NAMES[:2])).status_code == 422
     assert (await _launch(client, league, headers["Alice"], NAMES[:3], mode="killer")).status_code == 422
     assert (await client.get(f"/brackets/{uuid.uuid4()}")).status_code == 404
+
+
+async def _balance(client, headers, name):
+    return (await client.get("/shop", headers=headers[name])).json()
+
+
+async def test_a_cup_pays_its_finalists_once_a_day(client):
+    league, headers = await _league(client, NAMES)
+    for paid in (True, False):
+        cup = (await _launch(client, league, headers["Alice"], NAMES)).json()
+        assert cup["stake"] == [100, 40]
+        while not cup["finished_at"]:
+            match = _ready(cup)[0]
+            game = _game(match, min(match["players"]))  # Alice gagne toujours
+            await client.post("/games", json={**game, "duration": 5})
+            await client.post("/games", json={**game, "duration": 5})
+            cup = (await client.get(f"/brackets/{cup['id']}")).json()
+        final = cup["matches"][-1]["players"]
+        assert cup["prizes"].get("Alice") == (100 if paid else None)
+        if paid:
+            assert cup["prizes"] == {"Alice": 100, next(n for n in final if n != "Alice"): 40}
+    shop = await _balance(client, headers, "Alice")
+    assert shop["balance"] == 100 and shop["won"] == [{"label": "Vendredi", "amount": 100}]
+
+
+async def test_a_small_or_forfeited_cup_pays_nothing(client):
+    league, headers = await _league(client, NAMES)
+    small = (await _launch(client, league, headers["Alice"], NAMES[:3])).json()
+    assert small["stake"] is None
+    while not small["finished_at"]:
+        match = _ready(small)[0]
+        small = (await client.post(f"/brackets/{small['id']}/matches/{match['number']}/forfeit", json={"winner": match["players"][0]}, headers=headers["Alice"])).json()
+    cup = (await _launch(client, league, headers["Alice"], NAMES)).json()
+    while not cup["finished_at"]:
+        match = _ready(cup)[0]
+        cup = (await client.post(f"/brackets/{cup['id']}/matches/{match['number']}/forfeit", json={"winner": match["players"][0]}, headers=headers["Alice"])).json()
+    assert cup["prizes"] == {} and small["prizes"] == {}

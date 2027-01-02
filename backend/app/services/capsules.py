@@ -12,7 +12,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
-from app.models import CapsuleMove, Game, GamePlayer, Player, PlayerRating
+from app.models import Bracket, CapsuleMove, Game, GamePlayer, Player, PlayerRating, Tournament
 from app.models.elo import GLOBAL_SCOPE
 from app.schemas.shop import Gain
 from app.services.progression import paris_date
@@ -20,6 +20,18 @@ from app.services.progression import paris_date
 FINISHED, WON, STRONGER, FIRST, FRESH = 10, 10, 5, 10, 5
 FULL, PAID = 5, 10
 SHORTEST = 60  # secondes : en dessous, ce n'était pas une partie
+
+# Les prix : un de tournoi par jour et un de challenge par semaine au plus, à assez de
+# joueurs inscrits. Sinon il suffirait d'en lancer à la chaîne.
+CUP, CUP_PLAYERS = (100, 40), 4  # le vainqueur, puis l'autre finaliste
+CHALLENGE, CHALLENGE_PLAYERS = (60, 30, 15), 3  # le podium
+PRIZES = [
+    Gain(label="Gagner un tournoi", amount=CUP[0]),
+    Gain(label="Perdre en finale", amount=CUP[1]),
+    Gain(label="Gagner un challenge", amount=CHALLENGE[0]),
+    Gain(label="2e d’un challenge", amount=CHALLENGE[1]),
+    Gain(label="3e d’un challenge", amount=CHALLENGE[2]),
+]
 
 RULES = [
     Gain(label="Finir une partie", amount=FINISHED),
@@ -106,3 +118,52 @@ async def paid_for(session: AsyncSession, game: Game) -> dict[str, list[Gain]]:
     """Ce qu'une partie déjà enregistrée a rapporté : un renvoi dit la même chose."""
     rows = await session.execute(select(Player.name, CapsuleMove.detail).join(Player, Player.id == CapsuleMove.player_id).where(CapsuleMove.game_id == game.id))
     return {name: [Gain(**g) for g in detail] for name, detail in rows.tuples()}
+
+
+async def _award(session: AsyncSession, kind: str, event_id, title: str, podium: list, amounts: tuple[int, ...], since: date) -> None:
+    """Le prix de chacun, sauf s'il en a déjà eu un de ce genre depuis `since`."""
+    recent = set(
+        await session.scalars(
+            select(CapsuleMove.player_id).where(
+                CapsuleMove.player_id.in_(podium), CapsuleMove.source.startswith(f"{kind}:"), CapsuleMove.day >= since
+            )
+        )
+    )
+    for player_id, amount in zip(podium, amounts, strict=False):
+        if player_id not in recent:
+            gain = Gain(label=title, amount=amount)
+            session.add(CapsuleMove(player_id=player_id, source=f"{kind}:{event_id}", day=paris_date(), amount=amount, detail=[gain.model_dump()]))
+
+
+def cup_pays(players: Collection[Player]) -> bool:
+    return sum(p.password_hash is not None for p in players) >= CUP_PLAYERS
+
+
+async def award_cup(session: AsyncSession, bracket: Bracket, players: Mapping[str, Player]) -> None:
+    """À la fin du tableau. Gagné surtout par forfait, il ne paie pas."""
+    duels = [m for m in bracket.matches if all(m["sides"])]
+    if not cup_pays(players.values()) or 2 * sum(bool(m["games"]) for m in duels) < len(duels):
+        return
+    final = bracket.matches[-1]
+    podium = [players[s].id for s in sorted(final["sides"], key=lambda s: s != final["winner"]) if s in players]
+    await _award(session, "tournoi", bracket.id, bracket.title, podium, CUP, paris_date())
+
+
+async def award_challenge(session: AsyncSession, challenge: Tournament, ranked: list[Player]) -> None:
+    if sum(p.password_hash is not None for p in ranked) >= CHALLENGE_PLAYERS:
+        await _award(session, "challenge", challenge.id, challenge.title, [p.id for p in ranked[:3]], CHALLENGE, paris_date() - timedelta(days=6))
+
+
+async def cup_prizes(session: AsyncSession, bracket: Bracket) -> dict[str, int]:
+    rows = await session.execute(select(Player.name, CapsuleMove.amount).join(Player, Player.id == CapsuleMove.player_id).where(CapsuleMove.source == f"tournoi:{bracket.id}"))
+    return dict(rows.tuples().all())
+
+
+async def prizes_of(session: AsyncSession, player_id) -> list[Gain]:
+    """Ses prix de la semaine, le dernier d'abord."""
+    rows = await session.scalars(
+        select(CapsuleMove)
+        .where(CapsuleMove.player_id == player_id, CapsuleMove.source.is_not(None), CapsuleMove.day > paris_date() - timedelta(days=7))
+        .order_by(CapsuleMove.created_at.desc())
+    )
+    return [Gain(**m.detail[0]) for m in rows]

@@ -119,3 +119,6 @@
   .empty h1 { font-size: 118px; }
   .empty .go { justify-self: start; padding: 0 40px; }
 }
+.clock__prizes { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; font-weight: 600; }
+.clock__prizes span { display: inline-flex; align-items: center; gap: 5px; }
+.clock__prizes .caps { font-size: 22px; color: var(--caps-text); }

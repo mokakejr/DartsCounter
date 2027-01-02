@@ -17,6 +17,7 @@ from sqlalchemy.orm import selectinload
 from app.models import LeagueEvent, LeagueMember, Player, Tournament, TournamentEntry
 from app.models.tournament import GOAL_FEWEST_DARTS
 from app.schemas.challenge import SPRINT_51
+from app.services import capsules
 from app.services.players import image_url
 
 logger = logging.getLogger(__name__)
@@ -85,6 +86,7 @@ def to_dict(t: Tournament) -> dict:
         "max_tickets": t.max_tickets,
         "phase": phase_of(t),
         "participants": len(t.entries),
+        "prizes": capsules.CHALLENGE,  # au podium, dès CHALLENGE_PLAYERS classés
         "entries": [
             {
                 "player_id": e.player_id,
@@ -224,6 +226,7 @@ async def run_tournament_jobs(session: AsyncSession) -> None:
         t.closed_announced = True
         ranked = _leaderboard(t)
         if ranked:
+            await capsules.award_challenge(session, t, [e.player for e in ranked])
             first, *others = [e.player.display_name or e.player.name for e in ranked[:3]]
             behind = f", devant {' et '.join(others)}" if others else ""
             session.add(

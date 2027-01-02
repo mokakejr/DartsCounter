@@ -92,6 +92,8 @@ async def shop_for(session: AsyncSession, player: Player) -> ShopRead:
         deal=deal_of(today),
         until=datetime.combine(today + timedelta(days=1), time(), PARIS),
         rules=capsules.RULES,
+        prizes=capsules.PRIZES,
+        won=await capsules.prizes_of(session, player.id),
         games_today=await capsules.games_paid(session, player.id, today),
         games_full=capsules.FULL,
         games_paid=capsules.PAID,

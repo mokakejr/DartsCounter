@@ -22,11 +22,13 @@ def upgrade() -> None:
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
         sa.Column("player_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("players.id", ondelete="CASCADE"), nullable=False),
         sa.Column("game_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("games.id", ondelete="CASCADE"), nullable=True),
+        sa.Column("source", sa.Text(), nullable=True),
         sa.Column("day", sa.Date(), nullable=False),
         sa.Column("amount", sa.Integer(), nullable=False),
         sa.Column("detail", postgresql.JSONB(), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
         sa.UniqueConstraint("player_id", "game_id"),
+        sa.UniqueConstraint("player_id", "source"),
     )
     op.create_index("ix_capsule_moves_player_id", "capsule_moves", ["player_id"])
     op.create_index("ix_capsule_moves_game_id", "capsule_moves", ["game_id"])

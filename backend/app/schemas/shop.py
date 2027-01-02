@@ -27,6 +27,8 @@ class ShopRead(BaseModel):
     deal: str  # l'id du fond du jour
     until: datetime  # quand il change
     rules: list[Gain]
+    prizes: list[Gain]  # tournois et challenges
+    won: list[Gain]  # mes prix de la semaine
     games_today: int
     games_full: int  # au-delà, une partie rapporte moitié moins
     games_paid: int  # au-delà, plus rien ce jour-là

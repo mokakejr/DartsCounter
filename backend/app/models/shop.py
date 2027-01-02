@@ -12,7 +12,7 @@ class CapsuleMove(Base):
     """Une ligne par gain ou par achat ; ce qu'un joueur possède est leur somme."""
 
     __tablename__ = "capsule_moves"
-    __table_args__ = (UniqueConstraint("player_id", "game_id"),)
+    __table_args__ = (UniqueConstraint("player_id", "game_id"), UniqueConstraint("player_id", "source"))
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     player_id: Mapped[uuid.UUID] = mapped_column(
@@ -22,6 +22,7 @@ class CapsuleMove(Base):
     game_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("games.id", ondelete="CASCADE"), nullable=True, index=True
     )
+    source: Mapped[str | None] = mapped_column(Text, nullable=True)  # un prix : « tournoi:<id> », « challenge:<id> »
     day: Mapped[date] = mapped_column(Date, nullable=False)  # à l'heure de Paris
     amount: Mapped[int] = mapped_column(Integer, nullable=False)
     detail: Mapped[list] = mapped_column(JSONB, nullable=False)  # [{label, amount}]

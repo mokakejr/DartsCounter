@@ -1,6 +1,11 @@
 """Tournois score-attack (Hub v2). Les saisons sont dans test_seasons.py."""
 
+import uuid
 from datetime import datetime, timedelta, timezone
+
+from app.core.db import async_session
+from app.models import Tournament
+from app.services.tournaments import run_tournament_jobs
 
 
 async def _signup(client, name):
@@ -157,3 +162,21 @@ async def test_only_members_play_a_challenge_and_see_it_at_the_table(client):
         await client.post(f"/tournaments/{t['id']}/attempts", json={"name": name})
         state = (await client.post(f"/tournaments/{t['id']}/attempts/submit", json={"name": name, "value": value})).json()
     assert [(e["name"], e["best_value"]) for e in state["entries"]] == [("Bob", 120), ("Alice", 90)]
+
+
+async def test_a_finished_challenge_pays_its_podium_once_a_week(client):
+    people = {n: await _signup(client, n) for n in ("Alice", "Bob", "Carl")}
+    league = (await client.post("/leagues", json={"name": "Bureau"}, headers=people["Alice"])).json()
+    for name in ("Bob", "Carl"):
+        await client.post(f"/leagues/{league['id']}/members", json={"name": name}, headers=people["Alice"])
+    for _ in range(2):  # le second de la semaine ne paie plus
+        t = await _tournament(client, people["Alice"], league["id"])
+        for value, name in enumerate(people, 20):
+            await client.post(f"/tournaments/{t['id']}/attempts", json={"name": name})
+            await client.post(f"/tournaments/{t['id']}/attempts/submit", json={"name": name, "value": value})
+        async with async_session() as session:
+            (await session.get(Tournament, uuid.UUID(t["id"]))).ends_at = datetime.now(timezone.utc) - timedelta(minutes=1)
+            await session.commit()
+            await run_tournament_jobs(session)
+            await run_tournament_jobs(session)
+        assert [(await client.get("/shop", headers=h)).json()["balance"] for h in people.values()] == [60, 30, 15]

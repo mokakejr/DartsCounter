@@ -10,7 +10,7 @@ import Dartboard from './Dartboard.jsx';
 import { Flames } from './Flames.jsx';
 import LiveFighter from './LiveFighter.jsx';
 import { RankRing, rankName } from './Rank.jsx';
-import { duelImage, fighterImage } from './fighters.js';
+import { fighterImage, headVars } from './fighters.js';
 
 export function Title({ children, more, to }) {
   return <div className="title"><h2>{children}</h2>{more && <Link to={to}>{more}</Link>}</div>;
@@ -56,7 +56,7 @@ export function Duel({ a, b, scores, small }) {
     <article className={`duel${small ? ' duel--small' : ''}`}>
       {[a, b].map((name, i) => (
         <Link key={name} to={playerPath(name)} className="duel__half" style={seat(name)}>
-          <img alt="" src={duelImage(of(name).fighter)} />
+          <img alt="" src={fighterImage(of(name).fighter)} style={headVars(of(name).fighter)} />
           <p><span>{of(name).label}</span><b>{scores[i]}</b></p>
         </Link>
       ))}

@@ -85,7 +85,7 @@
   .bymode__rank em { display: block; }
   .player > .rivals { display: flex; flex-direction: column; grid-column: 8 / -1; }
   .rivals .title { margin-top: 6px; }
-  .rivals > div:last-child { flex: 1; grid-auto-rows: 1fr; gap: 10px; }
+  .rivals > div:last-child { flex: 1; align-content: space-between; gap: 10px; }
   .calendar { padding: 24px; border-radius: 24px; }
   .own article { height: 320px; border-radius: 24px; }
 }

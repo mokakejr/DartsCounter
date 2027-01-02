@@ -5,7 +5,7 @@ Tout est placé en points sur 400 de large ; les tailles viennent des maquettes 
 
 from app.services.posters.kit import (
     ACCENT, BG, CK, CK_GLOW, CK_INK, CK_SOFT, CK_TEXT, MUTED, NEON, NIGHT, PAPER, PINK, TEXT, Canvas, Who,
-    art, duel, duration, fighter, flame, mix, number, of, signed, text, trophy, width_of, wrap,
+    art, duration, fighter, flame, head_at, mix, number, of, signed, text, trophy, width_of, wrap,
 )  # fmt: skip
 
 STAND = mix(CK[0], 0.34, CK_GLOW)
@@ -26,13 +26,16 @@ def mode_name(mode: str) -> str:
     return MODES.get(mode, ("", mode))[1]
 
 
-def _halves(c: Canvas, a: Who, b: Who, y: float, h: float, top: float, size: float, inset: float) -> None:
-    """Deux joueurs face à face, chacun sur sa couleur, sans jamais se recouvrir."""
-    c += c.clip(0, y, 200, h)
-    c.ground(0, y, 200, h, a.ground, a.light, 1.1, 0.9, left=True)
-    c += duel(a, -inset, y + top, size) + "</g>" + c.clip(200, y, 200, h)
-    c.ground(200, y, 200, h, b.ground, b.light, 1.1, 0.9)
-    c += duel(b, 400 + inset - size, y + top, size, flip=True) + "</g>"
+def _halves(c: Canvas, a: Who, b: Who, y: float, h: float, head: float, size: float, x: float = 0, w: float = 400) -> None:
+    """Deux visages en gros plan, coupés en biais, comme les duels du site. `head` : la hauteur des têtes."""
+    slant, mid = w * 0.07, x + w / 2
+    for who, at, left in ((a, 0.26, True), (b, 0.75, False)):
+        edge = x if left else x + w
+        gap = -1.5 if left else 1.5
+        c += c.cut([(edge, y), (mid + slant + gap, y), (mid - slant + gap, y + h), (edge, y + h)])
+        c.ground(x, y, w, h, who.ground, who.light, 0.9, 0.9, left=left)
+        fx, fy = head_at(who)
+        c += fighter(who, x + w * at - size * fx, y + head - size * fy, size) + "</g>"
 
 
 def _rows(c: Canvas, rows: list, y: float, step: float, height: float) -> None:
@@ -61,7 +64,7 @@ def playing(players: list[Who], title: str = "Ça joue") -> str:
     """« Ça joue » : les premiers de la journée, et les gradins qui se remplissent."""
     c = Canvas(400)
     if len(players) == 2:
-        _halves(c, *players, 0, 344, 92, 250, 32)
+        _halves(c, *players, 0, 344, 208, 370)
     else:
         shown = players[:6]
         w = 400 / len(shown)
@@ -220,7 +223,7 @@ def tie(mode: str, players: list[tuple[Who, int | None]]) -> str:
     """Égalité : les deux premiers face à face, tout le monde en dessous."""
     strip = _strip(len(players))
     c = Canvas(234 + strip)
-    _halves(c, players[0][0], players[1][0], 0, c.h, 48, 224, 26)
+    _halves(c, players[0][0], players[1][0], 0, 236, 158, 300)
     c += text("Égalité", 200, 62, 58, anchor="middle") + text(mode_name(mode), 200, 88, 16, kind="inter", anchor="middle")
     c += c.rect(0, 234, 400, strip, BG, 0, 0.86)
     _everyone(c, players, 234, "=")
@@ -229,7 +232,7 @@ def tie(mode: str, players: list[tuple[Who, int | None]]) -> str:
 
 def rematch(a: Who, b: Who, wins_a: int, wins_b: int) -> str:
     c = Canvas(290)
-    _halves(c, a, b, 0, 290, 48, 224, 26)
+    _halves(c, a, b, 0, 290, 158, 300)
     c += text("Revanche ?", 200, 62, 58, anchor="middle") + c.rect(0, 234, 400, 56, BG, 0, 0.86)
     c += text(a.name, 16, 273, 27, fit=128) + text(b.name, 384, 273, 27, anchor="end", fit=128)
     if wins_a == wins_b:
@@ -327,9 +330,8 @@ def week(data: dict) -> str:
     if duo:
         a, b, wins_a, wins_b = duo
         c += c.clip(0, y_duel, 400, 228, 18)
-        _halves(c, a, b, y_duel, 228, 10, 206, 26)
-        c.fade(0, y_duel, 200, 228, a.ground, 0.14, 0.52)
-        c.fade(200, y_duel, 200, 228, b.ground, 0.14, 0.52)
+        _halves(c, a, b, y_duel, 228, 112, 320)
+        c.fade(0, y_duel, 400, 228, BG, 0.1, 0.52)
         c += text("Le duel de la semaine", 200, y_duel + 34, 24, anchor="middle")
         left, right = _w(wins_a, 70), _w(wins_b, 70)
         base = y_duel + 212
@@ -440,9 +442,10 @@ def new_site(people: list[Who]) -> str:
           art("gradins", -30, y + 32, 330, 51))  # fmt: skip
     if len(people) > 1:
         a, b = people[1], people[2 % len(people)]
-        half = c.clip(204, y, 98, 150) + c.rect(204, y, 98, 150, a.ground) + duel(a, 190, y - 4, 124) + "</g>"
-        half += c.clip(302, y, 98, 150) + c.rect(302, y, 98, 150, b.ground) + duel(b, 290, y - 4, 124, flip=True) + "</g>"
-        brick(204, y, BG, BG, "Duels", "Qui mène, joueur par joueur", half)
+        c += c.clip(204, y, 196, 150, 18)
+        _halves(c, a, b, y, 150, 62, 190, 204, 196)
+        c.fade(204, y, 196, 150, BG, 0.3, 0.62)
+        c += text("Duels", 218, y + 116, 28) + text("Qui mène, joueur par joueur", 218, y + 137, 14, kind="inter", fit=168) + "</g>"
     return c.svg()
 
 

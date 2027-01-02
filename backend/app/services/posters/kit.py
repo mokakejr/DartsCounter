@@ -107,15 +107,11 @@ def trophy(trophy_id: str, x: float, y: float, size: float, extra: str = "") -> 
     return image(path if path.exists() else folder / "first_blood.webp", x, y, size, extra=extra)
 
 
-def _fighter(who: Who, duel: bool = False) -> Path | bytes:
+def _fighter(who: Who) -> Path | bytes:
     if "~" in who.fighter:
-        return tinted(who.fighter, duel)
+        return tinted(who.fighter)
     folder = Path(get_settings().fighters_dir)
-    base, _, worn = who.fighter.partition(".")
-    if duel:
-        names = [f"{base}.{worn[0]}@duel" if worn and worn[0] != "1" else f"{base}@duel", f"{base}@duel"]
-    else:
-        names = [who.fighter, base]
+    names = [who.fighter, who.fighter.partition(".")[0]]
     return next((p for n in names if (p := folder / f"{n}.webp").exists()), folder / "engineer.webp")
 
 
@@ -123,10 +119,10 @@ def fighter(who: Who, x: float, y: float, w: float) -> str:
     return image(_fighter(who), x, y, w)
 
 
-def duel(who: Who, x: float, y: float, w: float, flip: bool = False) -> str:
-    """La pose de face-à-face regarde à droite ; `flip` la retourne."""
-    turned = f'transform="translate({2 * x + w} 0) scale(-1 1)"' if flip else ""
-    return image(_fighter(who, duel=True), x, y, w, extra=turned)
+def head_at(who: Who) -> tuple[float, float]:
+    """Le centre de la tête dans l'image, en fractions. Dans les autres poses, la caméra est centrée dessus."""
+    base, _, worn = who.fighter.partition(".")
+    return HEAD.get(base, (0.5, 0.41)) if worn[1:2] in ("", "1") else (0.5, 0.41)
 
 
 # ── le texte
@@ -251,6 +247,12 @@ class Canvas:
         self._defs.append(f'<clipPath id="{c}"><rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}"/></clipPath>')
         return f'<g clip-path="url(#{c})">'
 
+    def cut(self, points: list[tuple[float, float]]) -> str:
+        """Comme `clip`, pour une forme à pans coupés."""
+        c = self._id()
+        self._defs.append(f'<clipPath id="{c}"><polygon points="{" ".join(f"{x:.1f},{y:.1f}" for x, y in points)}"/></clipPath>')
+        return f'<g clip-path="url(#{c})">'
+
     def flames(self, streak: int, x: float, y: float, w: float, h: float) -> None:
         """La série en cours : flammes à 3, brasier à 5, flamme bleue à 8. Elles naissent du fond à gauche."""
         m = self._id()
@@ -263,8 +265,7 @@ class Canvas:
 
     def head(self, who: Who, x: float, y: float, size: float) -> None:
         """La tête du perso dans un carré à sa couleur."""
-        base, _, worn = who.fighter.partition(".")
-        fx, fy = HEAD.get(base, (0.5, 0.41)) if worn[1:2] in ("", "1") else (0.5, 0.41)
+        fx, fy = head_at(who)
         w = size * 1.75
         self += self.clip(x, y, size, size, size * 0.3)
         self.ground(x, y, size, size, who.ground, who.light, 1.1, 0.9, 0.78)

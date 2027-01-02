@@ -21,3 +21,8 @@ export const headAt = fighter => {
   const { id, pose } = parseFighter(fighter);
   return (pose === 1 && HEAD[id]) || [0.5, 0.41];
 };
+/** Un visage en gros plan : où est sa tête, pour le CSS (`.duel`). */
+export const headVars = fighter => {
+  const [x, y] = headAt(fighter);
+  return { '--hx': x, '--hy': y };
+};

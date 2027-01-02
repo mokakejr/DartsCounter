@@ -4,7 +4,7 @@ import { playUrl, watchUrl } from '../lib/useCups.js';
 import { usePlayers } from '../lib/usePlayers.jsx';
 import { useMedia } from '../lib/useWide.js';
 import { trophyImageLarge } from '../lib/trophyArt.js';
-import { duelImage, fighterImage } from '../ui/fighters.js';
+import { fighterImage, headVars } from '../ui/fighters.js';
 import './Bracket.css';
 
 /** La place du grand tableau ; en dessous, des cartes. Même seuil que Bracket.css. */
@@ -102,7 +102,7 @@ export function Duel({ cup, match }) {
       <div>
         {match.players.map((name, i) => (
           <span key={name} style={seat(name)}>
-            <img alt="" src={duelImage(of(name).fighter)} />
+            <img alt="" src={fighterImage(of(name).fighter)} style={headVars(of(name).fighter)} />
             {sideScore(cup, match, i) !== null && <strong>{sideScore(cup, match, i)}</strong>}
             <b><Fit>{of(name).label}</Fit></b>
           </span>

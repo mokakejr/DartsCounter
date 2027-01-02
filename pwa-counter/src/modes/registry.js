@@ -16,6 +16,8 @@ export const MODE_ROUTE = {
   mexicain: '/mexicain',
   golf: '/golf',
   handicap: '/handicap',
+  patate: '/patate',
+  roi: '/roi',
 };
 
 export const MODE_LABEL = {
@@ -32,4 +34,6 @@ export const MODE_LABEL = {
   mexicain: 'Mexicain',
   golf: 'Golf',
   handicap: 'Handicap',
+  patate: 'Patate chaude',
+  roi: 'Roi de la cible',
 };

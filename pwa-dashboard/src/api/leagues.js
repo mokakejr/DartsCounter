@@ -1,4 +1,4 @@
-import { apiDelete, apiGet, apiPatch, apiPost } from './client.js';
+import { apiDelete, apiFile, apiGet, apiPatch, apiPost } from './client.js';
 
 export function fetchMyLeagues(token) {
   return apiGet('/leagues/mine', {}, token);
@@ -82,3 +82,7 @@ export function setLeagueWebhook(token, leagueId, links) {
 export function testLeagueWebhook(token, leagueId) {
   return apiPost(`/leagues/${leagueId}/webhook/test`, {}, token);
 }
+
+/** La soirée d'une ligue, ou la dernière sans `day` ; null si personne n'a joué. */
+export const fetchEvening = (leagueId, day) => apiGet(`/leagues/${leagueId}/evening`, day ? { day } : {});
+export const fetchEveningCard = (leagueId, day) => apiFile(`/leagues/${leagueId}/evening/${day}.jpg`);

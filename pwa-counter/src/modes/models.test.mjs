@@ -7,6 +7,9 @@ import * as shanghaiVariants from './shanghaiVariants.js';
 import * as f51 from './fiftyOne.js';
 import * as killer from './killer.js';
 import * as halveIt from './halveIt.js';
+import * as ghost from './ghost.js';
+import * as patate from './patate.js';
+import * as roi from './roi.js';
 import * as golf from './golf.js';
 import * as handicap from './handicap.js';
 import * as x01 from './x01.js';
@@ -442,6 +445,51 @@ test('chacun descend de son départ, et l’avance compte dans le score', () => 
   s = x01.applyTurn(s, 1, x01.resolveTotal(201, 60, 'single'));
   assert.deepEqual([s.remaining, x01.pointsScored(s), x01.threeDartAverage(s, 1)], [[301, 141], [0, 160], 60]);
   assert.equal(x01.threeDartAverage({ ...s, starts: undefined, remaining: [241, 141], darts: [3, 3] }, 0), 60, 'partie gardée avant le Handicap');
+});
+
+console.log('Fantôme');
+test('il rejoue sa partie tour par tour, et s’arrête à zéro', () => {
+  const g = { left: [201, 101, 0] };
+  assert.deepEqual([0, 1, 3, 9].map(t => ghost.ghostLeft(g, 301, t)), [301, 201, 0, 0]);
+  assert.deepEqual([ghost.lead(g, 301, 1, 181), ghost.lead(g, 301, 2, 121)], [20, -20]);
+  let s = x01.initialX01State(['A'], 301, 'single');
+  for (const total of [60, 180, 100]) s = x01.applyTurn(s, 0, x01.resolveTotal(s.remaining[0], total, 'single'));
+  assert.deepEqual([s.turns, s.remaining], [3, [61]], 'un bust compte comme un tour');
+});
+
+console.log('Patate chaude');
+test('il faut faire mieux que le précédent, égaler coûte une vie', () => {
+  let s = patate.initialPatateState(['A', 'B', 'C'], 2);
+  for (const total of [40, 40, 41]) s = patate.playTurn(s, total);
+  assert.deepEqual([s.lives, s.toBeat, s.currentPlayer], [[2, 1, 2], { player: 2, score: 41 }, 0]);
+  s = patate.playTurn(s, 10); // raté, mais la barre redescend à 10
+  assert.deepEqual([s.lives[0], s.toBeat.score], [1, 10]);
+});
+test('un éliminé ne joue plus, le dernier debout gagne', () => {
+  let s = patate.initialPatateState(['A', 'B', 'C'], 1);
+  for (const total of [60, 20]) s = patate.playTurn(s, total);
+  assert.deepEqual([s.out, s.currentPlayer, s.winner], [[1], 2, null]);
+  s = patate.playTurn(s, 26);
+  assert.equal(s.currentPlayer, 0);
+  s = patate.playTurn(s, 26);
+  assert.deepEqual([s.winner, patate.podium(s), s.best], [2, [2, 0, 1], [60, 20, 26]]);
+});
+
+console.log('Roi de la cible');
+test('le challenger lance, le roi répond, le perdant va au bout de la file', () => {
+  let s = roi.initialRoiState(['A', 'B', 'C', 'D'], 4);
+  assert.deepEqual([s.king, s.challenger, s.queue, roi.thenPlayer(s)], [3, 0, [1, 2], 3]);
+  s = roi.playTurn(s, 60);
+  assert.deepEqual([s.currentPlayer, roi.thenPlayer(s)], [3, 1]);
+  s = roi.playTurn(s, 45); // le roi tombe
+  assert.deepEqual([s.king, s.challenger, s.queue, s.points, s.streak, s.currentPlayer], [0, 1, [2, 3], [1, 0, 0, 0], 1, 1]);
+  s = roi.playTurn(roi.playTurn(s, 30), 30); // égalité : il garde
+  assert.deepEqual([s.king, s.streak, s.queue, s.reign[0], s.last], [0, 2, [3, 1], 2, { winner: 0, loser: 1, scores: [30, 30] }]);
+});
+test('à deux le perdant revient aussitôt, et on s’arrête au bon point', () => {
+  let s = roi.initialRoiState(['A', 'B'], 2);
+  while (s.winner === null) s = roi.playTurn(s, s.currentPlayer === 1 ? 50 : 20);
+  assert.deepEqual([s.winner, s.points, s.reign, roi.podium(s)], [1, [0, 2], [0, 2], [1, 0]]);
 });
 
 console.log(`\n${passed} tests OK ✅`);

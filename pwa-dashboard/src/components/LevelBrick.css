@@ -2,6 +2,7 @@
 .level img { flex: none; width: 112px; }
 .level div { flex: 1; min-width: 0; line-height: 1.35; }
 .level b { display: block; font-size: 30px; line-height: 1.1; }
+.level span { display: block; }
 .level i { display: block; height: 10px; margin: 8px 0 6px; border-radius: 5px; background: linear-gradient(to right, var(--text) var(--pct), color-mix(in srgb, var(--bg) 46%, transparent) var(--pct)); }
 @media (min-width: 1024px) {
   .level { gap: 28px; padding: 18px 30px 18px 22px; border-radius: 24px; font-size: 18px; }

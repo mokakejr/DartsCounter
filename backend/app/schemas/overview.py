@@ -25,6 +25,7 @@ class LevelRead(BaseModel):
     name: str
     xp: int
     next_xp: int | None = None  # None tout en haut
+    gift: str | None = None  # ce qu'ouvre le niveau suivant
     pct: int
 
 
@@ -72,6 +73,7 @@ class RecentGame(BaseModel):
     is_casual: bool = False
     players: list[str]
     winner: str | None = None
+    winners: list[str] = []  # à 2 contre 2, ils sont deux
     gain: int | None = None  # points gagnés par le vainqueur
 
 

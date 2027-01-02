@@ -10,9 +10,14 @@ from app.models.title import TITLES
 from app.schemas.player import PlayerRead
 from app.services.fighters import next_fighter
 from app.services.progression import effective_streak, paris_date
+from app.services.rewards import DECOR, VICTORY, rewards_of
 
 
 MAX_NAME_LENGTH = 12  # tient en entier sur tous les écrans de jeu
+
+
+class RewardLockedError(Exception):
+    pass
 
 
 def image_url(path: str | None) -> str | None:
@@ -44,6 +49,8 @@ def player_to_read(player: Player) -> PlayerRead:
         flight_mode=player.flight_mode,
         accent_color=player.accent_color,
         fighter=player.fighter,
+        decor=player.decor,
+        victory=player.victory,
         is_admin=player.is_admin,
         created_at=player.created_at,
         ferveur_xp=player.ferveur_xp,
@@ -108,9 +115,20 @@ def check_name_length(name: str | None) -> None:
         raise NameTooLongError(name)
 
 
+async def _check_rewards(session: AsyncSession, player: Player, updates: dict) -> None:
+    """Un décor ou un effet se porte une fois gagné. Celui qu'on porte déjà reste."""
+    asked = [(f, updates[f]) for f in (DECOR, VICTORY) if updates.get(f) and updates[f] != getattr(player, f)]
+    if not asked:
+        return
+    won = {(r.kind, r.id) for r in await rewards_of(session, player.name) if r.open}
+    if not won.issuperset(asked):
+        raise RewardLockedError
+
+
 async def update_profile(session: AsyncSession, player: Player, updates: dict) -> Player:
     """`updates` should come from `payload.model_dump(exclude_unset=True)` so
     omitted fields are left untouched and an explicit null still clears one."""
+    await _check_rewards(session, player, updates)
     # Un pseudo plus long, choisi avant la limite, reste valable tant qu'il ne change pas.
     for field in ("name", "display_name"):
         if field in updates and updates[field] != getattr(player, field):
@@ -126,6 +144,9 @@ async def update_profile(session: AsyncSession, player: Player, updates: dict) -
         player.display_name = updates["display_name"]
     if "fighter" in updates:
         player.fighter = updates["fighter"]
+    for field in (DECOR, VICTORY):
+        if field in updates:
+            setattr(player, field, updates[field])
     if "accent_color" in updates:
         player.accent_color = updates["accent_color"]
     if "flight_crop_a" in updates:

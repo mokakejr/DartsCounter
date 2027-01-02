@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import Decor from '../../../shared/ui/Decor.jsx';
 import Fit from '../../../shared/ui/Fit.jsx';
 import { fetchOverview } from '../api/stats.js';
 import dart from '../assets/dart.webp';
@@ -17,9 +18,10 @@ const plain = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 function Card({ player, position, minGames }) {
   const { of, seat } = usePlayers();
-  const { label, fighter } = of(player.name);
+  const { label, fighter, decor } = of(player.name);
   return (
     <Link to={playerPath(player.name)} className="card" style={seat(player.name)}>
+      <Decor id={decor} />
       {player.placed && <Flames streak={player.win_streak} />}
       <img alt="" src={fighterImage(fighter)} />
       {player.placed && <i className="disc">{position}</i>}

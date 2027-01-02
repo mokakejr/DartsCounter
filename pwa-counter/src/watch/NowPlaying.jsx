@@ -1,5 +1,5 @@
 import { forwardRef } from 'react';
-import { pseudo } from '../names.js';
+import { pseudo, teamName } from '../names.js';
 import SvgBoard from '../components/SvgBoard.jsx';
 import useTargetSpin from '../components/useTargetSpin.js';
 import { comment } from './commentary.js';
@@ -26,6 +26,7 @@ const NowPlaying = forwardRef(function NowPlaying({ story, flash, darts, matchPo
   const spin = useTargetSpin(mexicain?.target ?? null, mexicain?.round ?? -1);
 
   const order = ranking(story);
+  const won = teamName(story.winners);
   const player = story.finished && story.winner ? story.winner : turn.player;
   const form = formOf(story, player);
   const { unit } = rulesOf(story);
@@ -51,10 +52,10 @@ const NowPlaying = forwardRef(function NowPlaying({ story, flash, darts, matchPo
       </div>
       <div className="now__text">
         <p className="now__who">
-          {story.finished && !story.winner ? (story.aborted ? 'Pause' : 'Égalité') : pseudo(player)}
+          {story.finished && !story.winner ? (story.aborted ? 'Pause' : 'Égalité') : story.finished ? won : pseudo(player)}
           {!story.finished && form.onFire && <span className="now__fire">EN FEU</span>}
         </p>
-        <p className="now__rank">{story.finished ? (story.winner ? 'remporte le match' : story.aborted ? 'personne ne joue depuis un moment' : 'personne ne l’emporte') : `${standing(order, player)}, ${scoreLabel(story, story.scores[player])}`}</p>
+        <p className="now__rank">{story.finished ? (story.winner ? (story.winners.length > 1 ? 'remportent le match' : 'remporte le match') : story.aborted ? 'personne ne joue depuis un moment' : 'personne ne l’emporte') : `${standing(order, player)}, ${scoreLabel(story, story.scores[player])}`}</p>
         {!story.finished && (
           <p className="now__hits">
             {hits.map((h, i) => (

@@ -36,6 +36,8 @@ MODE_LABELS = {
     "Mexicain": "Mexicain",
     "Golf": "Golf",
     "Handicap": "Handicap",
+    "PatateChaude": "Patate chaude",
+    "RoiDeLaCible": "Roi de la cible",
     "Challenge": "Challenge",
 }
 WEEKDAYS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"]
@@ -56,20 +58,32 @@ class Played:
     winner: str | None
     duration: int
     elo: dict[str, tuple[int, int, int]] = field(default_factory=dict)
+    mate: str | None = None  # à 2 contre 2, le partenaire du vainqueur
+
+    def won(self, name: str) -> bool:
+        return name in (self.winner, self.mate)
 
     def delta(self, name: str) -> int:
         return self.elo[name][2] if name in self.elo else 0
 
 
+def _mate(game: Game) -> str | None:
+    teams = (game.raw_data.get("extra") or {}).get("teams") or []
+    won = game.raw_data.get("winner")
+    return next((n for team in teams if won in team for n in team if n != won), None)
+
+
 async def room_games(
-    session: AsyncSession, room: Room, start: datetime | None = None, end: datetime | None = None
+    session: AsyncSession, room: Room, start: datetime | None = None, end: datetime | None = None, casual: bool = False
 ) -> list[Played]:
     query = (
         select(Game)
         .options(selectinload(Game.players).selectinload(GamePlayer.player), selectinload(Game.winner))
-        .where(Game.is_casual.is_(False), Game.mode.not_in(SOLO_MODES))
+        .where(Game.mode.not_in(SOLO_MODES))
         .order_by(Game.date)
     )
+    if not casual:
+        query = query.where(Game.is_casual.is_(False))
     if start:
         query = query.where(Game.date >= start)
     if end:
@@ -90,6 +104,7 @@ async def room_games(
         Played(
             id=str(g.id), start=g.date.astimezone(PARIS), mode=g.mode, names=[p.player.name for p in g.players],
             winner=g.winner.name if g.winner else None, duration=g.duration or 0, elo=elo[g.id],
+            mate=_mate(g),
         )
         for g in rows
     ]  # fmt: skip
@@ -111,7 +126,7 @@ def totals(games: list[Played]) -> list[tuple[str, Totals]]:
             t = out[name]
             t.seconds += g.duration
             t.games += 1
-            t.wins += g.winner == name
+            t.wins += g.won(name)
             t.delta += g.delta(name)
     return sorted(out.items(), key=lambda x: (-x[1].delta, -x[1].wins, x[1].games, x[0]))
 

@@ -25,6 +25,7 @@ from app.services.elo_config import get_engine_config, get_settings_row
 from app.services.games import list_all_games_raw
 from app.services.players import player_to_read
 from app.services.progression import paris_date
+from app.services.rewards import gift
 from app.services.seasons import counts_since, get_active_season
 from app.services.stats import get_leaderboard
 
@@ -45,6 +46,7 @@ class _Played:
     is_casual: bool
     winner: uuid.UUID | None
     players: list[uuid.UUID] = field(default_factory=list)
+    winners: list[uuid.UUID] = field(default_factory=list)
 
     @property
     def counts(self) -> bool:
@@ -59,10 +61,12 @@ async def _games(session: AsyncSession) -> list[_Played]:
     )
     games = {r[0]: _Played(*r) for r in rows}
     links = await session.execute(
-        select(GamePlayer.game_id, GamePlayer.player_id).order_by(GamePlayer.position)
+        select(GamePlayer.game_id, GamePlayer.player_id, GamePlayer.position).order_by(GamePlayer.position)
     )
-    for game_id, player_id in links:
+    for game_id, player_id, position in links:
         games[game_id].players.append(player_id)
+        if position == 1 and games[game_id].winner:
+            games[game_id].winners.append(player_id)
     return list(games.values())
 
 
@@ -75,6 +79,7 @@ def _level(found: dict) -> LevelRead:
     return LevelRead(
         lv=found["lv"], name=found["name"], xp=found["xp"], pct=found["pct"],
         next_xp=None if found["isMax"] else found["nextXP"],
+        gift=gift(found["lv"] + 1),
     )
 
 
@@ -159,7 +164,7 @@ async def _elo_rows(session: AsyncSession, scope: str, since=None) -> list:
 def _recent(g: _Played, names: dict, gains: dict) -> RecentGame:
     return RecentGame(
         id=g.id, date=g.date, mode=g.mode, variant=g.variant, is_casual=g.is_casual,
-        players=[names[p] for p in g.players], winner=names.get(g.winner),
+        players=[names[p] for p in g.players], winner=names.get(g.winner), winners=[names[p] for p in g.winners],
         gain=gains.get((g.id, g.winner)),
     )
 

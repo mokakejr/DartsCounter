@@ -1,0 +1,19 @@
+.evening__card { display: grid; justify-items: center; gap: 14px; }
+.evening__card > * { width: 100%; max-width: 460px; }
+.evening__card > img { border-radius: 20px; }
+/* Le bouton avant l'image : à seize joueurs, elle est longue */
+.evening__card > .go { order: -1; min-height: 60px; text-decoration: none; }
+.evening__card header { order: -2; }
+.evening h1 { font: 400 34px/1.15 var(--font-display); text-transform: uppercase; text-wrap: balance; }
+.evening header p { margin-top: 4px; color: var(--muted-2); }
+.evening nav { display: flex; justify-content: center; gap: 24px; }
+.evening nav a { min-height: var(--tap-min); display: grid; place-items: center; color: var(--muted-2); text-decoration: underline; text-underline-offset: 4px; }
+@media (min-width: 1024px) {
+  .evening__card { grid-template-columns: minmax(0, 460px) minmax(0, 440px); grid-template-rows: auto auto auto 1fr; justify-content: center; gap: 20px 72px; margin-top: 12px; }
+  .evening__card > img, .evening__card > .spinner { grid-area: 1 / 1 / -1 / 2; }
+  .evening__card header { grid-area: 1 / 2; margin-top: 90px; }
+  .evening__card > .go { grid-area: 2 / 2; }
+  .evening nav { grid-area: 3 / 2; }
+  .evening h1 { font-size: 60px; line-height: 1.1; }
+  .evening header p { margin: 12px 0 10px; font-size: var(--fs-lg); }
+}

@@ -8,7 +8,7 @@ from sqlalchemy.orm import selectinload
 from app.models import EloHistory, Game, GamePlayer, Player, PlayerRating
 from app.models.elo import GLOBAL_SCOPE, elo_scope_for
 from app.models.game import is_solo
-from app.schemas.game import CrowdReport, GameCreate, GamePlayerRead, GameRead
+from app.schemas.game import CrowdReport, GameCreate, GamePlayerRead, GameRead, GhostRead
 from app.services.elo import recompute_elo
 from app.services.elo_config import get_engine_config, get_score_direction_map
 from app.services.leagues import in_one_league
@@ -42,6 +42,12 @@ def _to_game_read(game: Game) -> GameRead:
     )
 
 
+def _winners(payload: GameCreate) -> set[str]:
+    """Le vainqueur, avec son partenaire à 2 contre 2."""
+    team = next((t for t in payload.teams if payload.winner in t), [payload.winner])
+    return {name for name in team if name}
+
+
 async def get_game(session: AsyncSession, game_id: uuid.UUID) -> Game | None:
     return await session.get(Game, game_id, options=_EAGER)
 
@@ -70,7 +76,7 @@ async def create_game(session: AsyncSession, payload: GameCreate) -> tuple[GameR
     # L'Elo se joue entre membres d'une même ligue : avec quelqu'un de
     # l'extérieur la partie est amicale, quoi qu'ait demandé le compteur
     # (son choix reste dans raw_data).
-    casual = payload.is_casual or solo or not await in_one_league(session, payload.players)
+    casual = payload.is_casual or solo or bool(payload.teams) or not await in_one_league(session, payload.players)
 
     game = Game(
         id=game_id,
@@ -86,11 +92,12 @@ async def create_game(session: AsyncSession, payload: GameCreate) -> tuple[GameR
 
     cache: dict[str, Player] = {}
     players_by_name: dict[str, Player] = {}
+    winners = _winners(payload)
     game_players_read: list[GamePlayerRead] = []
     for name, score in zip(payload.players, payload.scores, strict=True):
         player = await get_or_create_player(session, name, cache)
         players_by_name[name] = player
-        is_winner = name == payload.winner
+        is_winner = name in winners
         position = 1 if is_winner else 2
         session.add(
             GamePlayer(
@@ -100,7 +107,7 @@ async def create_game(session: AsyncSession, payload: GameCreate) -> tuple[GameR
                 position=position,
             )
         )
-        if is_winner and not solo:
+        if name == payload.winner and not solo:
             game.winner_id = player.id
         game_players_read.append(GamePlayerRead(name=name, score=score, position=position))
 
@@ -112,7 +119,7 @@ async def create_game(session: AsyncSession, payload: GameCreate) -> tuple[GameR
         apply_game_to_player(
             player,
             payload.date,
-            is_victory=name == payload.winner and not solo,
+            is_victory=name in winners and not solo,
             darts_total=int(darts or 0),
         )
 
@@ -190,6 +197,24 @@ async def create_game(session: AsyncSession, payload: GameCreate) -> tuple[GameR
         extra=_shown(payload.extra),
         players=game_players_read,
     ), True
+
+
+async def ghosts(session: AsyncSession, mode: str, variant: str) -> list[GhostRead]:
+    """La meilleure partie finie de chacun à un 301 ou un 501, seul ou à plusieurs.
+    Seules les parties notées tour par tour (`extra.turns`) se rejouent."""
+    rows = await session.execute(
+        select(Game.date, Game.raw_data["players"], Game.raw_data["extra"])
+        .where(Game.mode == mode, Game.variant == variant, Game.raw_data["extra"].has_key("turns"))
+        .order_by(Game.date)
+    )
+    best: dict[str, GhostRead] = {}
+    for date_, names, extra in rows:
+        for seat, name in enumerate(names):
+            left = [int(mode) - scores[seat] for who, *scores in extra["turns"] if who == seat]
+            darts = (extra.get("darts") or {}).get(name)
+            if left and left[-1] == 0 and darts and (name not in best or darts < best[name].darts):
+                best[name] = GhostRead(name=name, date=date_, darts=darts, left=left)
+    return sorted(best.values(), key=lambda g: g.darts)
 
 
 async def save_crowd(session: AsyncSession, game: Game, match, report: CrowdReport) -> int:

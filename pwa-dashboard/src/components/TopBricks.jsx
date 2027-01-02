@@ -16,6 +16,9 @@ import { useLeague } from '../lib/useLeague.jsx';
 import { useLive } from '../lib/useLive.js';
 import { usePlayers } from '../lib/usePlayers.jsx';
 import Dartboard from '../ui/Dartboard.jsx';
+import { fetchEvening } from '../api/leagues.js';
+import { useApi } from '../lib/useApi.js';
+import { fighterImage } from '../ui/fighters.js';
 import { COUNTER_URL } from './Shell.jsx';
 import './TopBricks.css';
 
@@ -69,19 +72,38 @@ function Cup({ cup, me }) {
   );
 }
 
+const ENOUGH = 3; // parties, pour en faire une soirée
+const FRESH = 18 * 3600_000;
+
+/** La soirée qui vient de se jouer, ou se joue : son image à partager. */
+function Evening({ league, evening }) {
+  const { of, seat } = usePlayers();
+  const { label, fighter } = of(evening.star);
+  return (
+    <Link className="tile-top tile-top--night" style={seat(evening.star)} to={`/soiree/${league}`}>
+      <div><b><Fit>{evening.title.split(' ').slice(0, 3).join(' ')}</Fit></b><span>{plural(evening.games, 'partie')}, {label} en tête</span></div>
+      <img alt="" src={fighterImage(fighter)} />
+    </Link>
+  );
+}
+
 /** Ce qui se passe maintenant, en haut de la page Ligue. Rien ne se passe : rien ne s'affiche. */
 export default function TopBricks() {
   const { player } = useAuth();
-  const { scope, ours } = useLeague();
+  const { scope, ours, leagues, activeLeague } = useLeague();
+  const league = (activeLeague ?? leagues[0])?.id;
+  const evening = useApi(league, () => fetchEvening(league)).data;
+  const night = evening?.games >= ENOUGH && Date.now() - new Date(evening.last) < FRESH;
   const matches = useLive().filter(m => ours(m.players));
   const { rows } = useChallenges(scope);
   const cups = useCups(scope, 10_000).cups?.filter(c => !c.champion) ?? [];
   const open = rows?.filter(t => t.phase !== 'past').sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at)) ?? [];
-  if (!matches.length && !open.length && !cups.length) return null;
+  if (!night && !matches.length && !open.length && !cups.length) return null;
   return (
     <section className="now">
       {cups.map(c => <Cup key={c.id} cup={c} me={player?.name} />)}
       {matches.map(m => <Live key={m.id} match={m} />)}
+      {night && <Evening league={league} evening={evening} />}
       {open.map(t => <Challenge key={t.id} challenge={t} me={player?.name} />)}
     </section>
   );

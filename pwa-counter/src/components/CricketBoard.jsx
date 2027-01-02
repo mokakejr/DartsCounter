@@ -9,12 +9,12 @@ const FIRST_SPECIAL = 7; // Super Cricket : DOUBLE, TRIPLE et BED suivent BULL
 /* Tableau de Cricket et de Super Cricket, partagé par la partie et les gradins.
    Il se cale sur la hauteur de son conteneur : c'est l'écran qui la fixe.
    onTap(joueur, ligne) : toutes les colonnes sont touchables. Sans onTap,
-   lecture seule. */
-export default function CricketBoard({ labels, players, marks, points, current, onTap, className = '' }) {
+   lecture seule. heads : ce qui remplace les noms (2 contre 2). */
+export default function CricketBoard({ labels, players, marks, points, current, onTap, heads, className = '' }) {
   return (
     <div
       className={`ckb ${className}`}
-      style={{ '--rows': labels.length, '--players': players.length }}
+      style={{ ...(heads && { '--head': '104px' }), '--rows': labels.length, '--players': players.length }}
     >
       <table className="ckb__table">
         <thead>
@@ -22,7 +22,7 @@ export default function CricketBoard({ labels, players, marks, points, current, 
             <th className="ckb__corner" rowSpan="2" />
             {players.map((name, i) => (
               <th key={name} className={`ckb__name${i === current ? ' ckb__name--active' : ''}`}>
-                <Fit>{pseudo(name)}</Fit>
+                {heads ? heads[i] : <Fit>{pseudo(name)}</Fit>}
               </th>
             ))}
           </tr>

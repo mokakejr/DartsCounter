@@ -29,6 +29,9 @@
 .art--handicap .svgboard__sector { opacity: 0.3; }
 .art__path { opacity: 0.84; filter: drop-shadow(0 0 3px rgb(0 0 0 / 0.5)); }
 
+.art__potato { position: absolute; top: -9%; right: 0; width: 72%; transform: rotate(4deg); }
+.art__crown { position: absolute; top: 9%; right: 7%; width: 64%; fill: var(--u-accent); transform: rotate(7deg); }
+
 .art__halve text { font: 96px var(--font-display); text-anchor: middle; }
 
 .art--bob27 .svgboard__glow { --glow: var(--win); }

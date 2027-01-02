@@ -51,3 +51,6 @@ const yearOf = (name, year) => `/players/${encodeURIComponent(name)}/year/${year
 /** La rétro d'un joueur : son année en chiffres, et la même en une image. */
 export const fetchYear = (name, year) => apiGet(yearOf(name, year));
 export const fetchYearCard = (name, year) => apiFile(`${yearOf(name, year)}.jpg`);
+
+/** Ce qu'ouvre chaque niveau ; avec un nom, le niveau de ce joueur. */
+export const fetchRewards = player => apiGet('/rewards', player ? { player } : {});

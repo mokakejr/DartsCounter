@@ -128,3 +128,13 @@
   .x01__scores:has(> :nth-child(5)) .x01__row-left { font-size: 26px; line-height: 1; }
   .x01__scores:has(> :nth-child(5)) .x01__row-meta { display: none; }
 }
+
+/* ── 2 contre 2 : les deux têtes, celle qui lance allumée ── */
+.x01__row--team { --face: 34px; }
+.x01__row--team .thead { justify-content: flex-start; gap: var(--sp-3); }
+.x01__row--team .thead > * { flex: 0 1 auto; min-height: 0; display: flex; align-items: center; gap: var(--sp-2); opacity: 0.55; }
+.x01__row--team .thead > .thead__on { opacity: 1; }
+.x01__row--team .thead i { flex: none; }
+.x01__row--team.x01__row--active .thead__on { color: var(--primary); }
+.x01__row--team:not(.x01__row--active) .thead__on { opacity: 0.55; }
+.x01__row--team:not(.x01__row--active) .thead__on i { box-shadow: none; }

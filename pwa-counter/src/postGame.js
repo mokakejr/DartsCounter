@@ -35,7 +35,7 @@ export async function postGame({ mode, variant, players, scores, winner, started
   clearResume(); // partie terminee : plus rien a reprendre apres un reload
   try {
     localStorage.setItem(LAST_GAME_KEY, JSON.stringify({
-      mode, variant, players, isCasual, playedAt: now,
+      mode, variant, players, isCasual, playedAt: now, teams: !!extra?.teams,
     }));
   } catch { /* stockage plein/désactivé : la revanche est un bonus */ }
   const duration = Math.round((now - startedAt) / 1000);

@@ -11,6 +11,7 @@ import Lives from '../components/Lives.jsx';
 import RemoteBar, { WinCheck } from '../components/RemoteBar.jsx';
 import CrowdButton from '../components/CrowdButton.jsx';
 import CrowdOverlay from '../components/CrowdOverlay.jsx';
+import WinEffect from '../components/WinEffect.jsx';
 import Tribunes from '../components/Tribunes.jsx';
 import { pseudo } from '../names.js';
 import { useTable } from '../useTable.js';
@@ -143,6 +144,7 @@ export default function KillerGame() {
     const podium = [game.winner, ...[...game.eliminationOrder].reverse()].filter(n => n != null);
     return (
       <div className="kg kg--finished">
+        <WinEffect winner={game.winner} />
         <p className="kg__fin-eyebrow">FIN DE PARTIE</p>
         <div className="kg__podium">
           {podium.map((name, rank) => (

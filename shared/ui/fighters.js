@@ -32,3 +32,29 @@ document.addEventListener('error', ({ target }) => {
   const [, fighter] = target.tagName === 'IMG' ? target.src.match(/\/fighters\/([\w.~-]+?~[\w-]*)(@duel)?\.webp$/) ?? [] : [];
   if (fighter) target.src = stock(parseFighter(fighter));
 }, true);
+
+// Le centre de la tête dans l'image, en fractions.
+const HEAD = {
+  engineer: [0.51, 0.39], mage: [0.48, 0.4], 'skeleton-warrior': [0.47, 0.43], 'rogue-hooded': [0.5, 0.41],
+  barbarian: [0.49, 0.36], druid: [0.5, 0.43], ranger: [0.52, 0.38], knight: [0.46, 0.41],
+  'skeleton-mage': [0.51, 0.42], rogue: [0.52, 0.41], 'skeleton-rogue': [0.48, 0.42], 'skeleton-minion': [0.53, 0.42],
+  bull: [0.51, 0.42], chat: [0.53, 0.4],
+};
+/** Dans les autres poses, la caméra est centrée sur la tête. */
+export const headAt = fighter => {
+  const { id, pose } = parseFighter(fighter);
+  return (pose === 1 && HEAD[id]) || [0.5, 0.41];
+};
+// Les poses où il regarde vers la droite de l'image ; dans les autres, vers la gauche.
+const RIGHT = {
+  engineer: [1, 3, 4], rogue: [1, 2], 'skeleton-warrior': [2], 'rogue-hooded': [1], barbarian: [2], druid: [1, 3, 4],
+  ranger: [1, 2], knight: [2], 'skeleton-mage': [1, 3, 4], mage: [3, 4], 'skeleton-rogue': [2], 'skeleton-minion': [1, 3, 4],
+  bull: [1, 3, 4], chat: [4],
+};
+/** Un visage en gros plan : où est sa tête, pour le CSS (`.duel`). `toward` : de quel
+ *  côté il doit regarder ('left', 'right') ; l'image se retourne s'il le faut (--flip). */
+export const headVars = (fighter, toward) => {
+  const [x, y] = headAt(fighter), { id, pose } = parseFighter(fighter);
+  const flip = !!toward && (toward === 'right') !== !!RIGHT[id]?.includes(pose);
+  return { '--hx': flip ? 1 - x : x, '--hy': y, '--flip': flip ? -1 : 1 };
+};

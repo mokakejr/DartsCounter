@@ -34,6 +34,4 @@ button.board__rest { border: 0; background: none; color: inherit; font: inherit;
   .league .closest { display: flex; flex-direction: column; grid-column: 7 / -1; }
   .closest .title { margin-top: 0; }
   .closest .duel { flex: 1; height: auto; min-height: 420px; border-radius: 24px; }
-  .closest .duel__half { --shade: linear-gradient(to top, var(--ground) 30%, transparent 50%); }
-  .closest .duel__half img { top: -44px; }
 }

@@ -45,6 +45,9 @@ class Player(Base):
     accent_color: Mapped[str | None] = mapped_column(nullable=True)
     # Le perso du joueur, dans les deux applis (services/fighters.py).
     fighter: Mapped[str] = mapped_column(Text, nullable=False, server_default="engineer")
+    # Gagnés avec les niveaux et les rangs (services/rewards.py) ; rien par défaut.
+    decor: Mapped[str | None] = mapped_column(Text, nullable=True)
+    victory: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     # Relative (0.0-1.0) crop region within the source flight image, e.g.
     # {"x": .1, "y": .1, "w": .5, "h": .5, "scale": 1.0} — survives the

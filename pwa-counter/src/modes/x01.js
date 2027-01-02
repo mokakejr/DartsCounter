@@ -16,6 +16,9 @@ import { hitPoints, hitLabel } from '../../../shared/ui/board.js';
 export const X01_STARTS = [301, 501];
 export const OUT_RULES = ['double', 'single'];
 
+// Libellés backend (Game.variant) de la règle de sortie.
+export const OUT_LABEL = { double: 'Double Out', single: 'Straight Out' };
+
 const count = s => s.playerNames.length;
 
 export function initialX01State(playerNames, start = 501, outRule = 'double', starts = playerNames.map(() => start)) {
@@ -26,6 +29,7 @@ export function initialX01State(playerNames, start = 501, outRule = 'double', st
     starts, // Handicap : chacun le sien ; `start` est alors le plus haut
     remaining: starts.slice(),
     darts: playerNames.map(() => 0),
+    turns: 0, // tours joués, tous joueurs confondus
     // Dernier tour de chaque joueur : points marqués, 'BUST' ou null.
     lastTurn: playerNames.map(() => null),
     currentPlayer: 0,
@@ -94,6 +98,7 @@ export function applyTurn(s, player, result) {
     remaining,
     darts,
     lastTurn,
+    turns: (s.turns ?? 0) + 1,
     winner: remaining[player] === 0 ? player : s.winner,
   };
 }

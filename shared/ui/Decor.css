@@ -1,0 +1,3 @@
+/* Derrière le perso ; il s'efface vers le bas, sous le nom. --decor-x, --decor-y : où est la tête. */
+.decor { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--seat); background: var(--bg); mask: linear-gradient(#000 46%, transparent 92%); opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+.decor--on { opacity: 1; }

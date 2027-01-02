@@ -8,6 +8,7 @@ import { fmt, hours, monthName, pct, plural } from '../lib/format.js';
 import { artOf, modeLabel } from '../lib/modes.js';
 import { useApi } from '../lib/useApi.js';
 import { useAuth } from '../lib/useAuth.jsx';
+import ShareImage from '../components/ShareImage.jsx';
 import { markYearSeen } from '../lib/year.js';
 import { playerPath, usePlayers } from '../lib/usePlayers.jsx';
 import { useWide } from '../lib/useWide.js';
@@ -226,30 +227,9 @@ function chapters(y, mine, { of, seat }) {
 }
 
 /** L'année en une image, celle qui part quand on partage. */
-function ShareCard({ name, year, label }) {
-  const [card, setCard] = useState(null);
-  const [failed, setFailed] = useState(false);
-  const [turn, setTurn] = useState(0);
-  useEffect(() => {
-    let url, alive = true;
-    setFailed(false);
-    fetchYearCard(name, year)
-      .then(blob => { if (alive) { url = URL.createObjectURL(blob); setCard({ url, file: new File([blob], `${label}-${year}.jpg`, { type: 'image/jpeg' }) }); } })
-      .catch(() => alive && setFailed(true));
-    return () => { alive = false; if (url) URL.revokeObjectURL(url); };
-  }, [name, year, label, turn]);
-  const files = card && { files: [card.file] };
-  const shares = card && navigator.canShare?.(files);
-  return (
-    <div className="story__card">
-      {card ? <img alt={`L’année ${year} de ${label}, en une image`} src={card.url} /> : !failed && <span className="spinner" />}
-      {failed && <button type="button" className="go" onClick={() => setTurn(t => t + 1)}>Réessayer</button>}
-      {card && (shares
-        ? <button type="button" className="go" onClick={() => navigator.share(files).catch(() => {})}>Partager</button>
-        : <a className="go" href={card.url} download={card.file.name}>Enregistrer l’image</a>)}
-    </div>
-  );
-}
+const ShareCard = ({ name, year, label }) => (
+  <ShareImage className="story__card" id={`${name}:${year}`} load={() => fetchYearCard(name, year)} file={`${label}-${year}`} alt={`L’année ${year} de ${label}, en une image`} />
+);
 
 const Close = ({ onClose }) => (
   <button type="button" className="story__close" onClick={onClose} aria-label="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>

@@ -1,12 +1,15 @@
+import asyncio
 import uuid
+from datetime import date
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import get_db
 from app.core.security import get_current_player
 from app.models import League, Player
 from app.models.league import PRIVACY_APPLICATION, PRIVACY_PUBLIC, ROLE_OWNER, ROLE_RANK
+from app.schemas.evening import EveningRead
 from app.schemas.league import (
     JoinRequestDecision,
     JoinRequestRead,
@@ -20,11 +23,13 @@ from app.schemas.league import (
     MemberRoleUpdate,
     OwnershipTransfer,
 )
+from app.services import evening
 from app.services import leagues as leagues_service
 from app.services import notifications as notifications_service
 from app.services import players as players_service
 from app.services import rooms
 from app.services.once import claim
+from app.services.posters import draw, render_cached
 
 router = APIRouter(prefix="/leagues", tags=["leagues"])
 
@@ -434,3 +439,19 @@ async def remove_member(
     if player_id == league.owner_id:
         raise HTTPException(400, "The owner can't leave — transfer ownership or delete the league")
     await leagues_service.deactivate_member(session, league, player_id)
+
+
+# ── La soirée : ouverte à qui a le lien, comme les affiches du salon.
+@router.get("/{league_id}/evening", response_model=EveningRead | None)
+async def evening_summary(league_id: uuid.UUID, day: date | None = None, session: AsyncSession = Depends(get_db)):
+    found = await evening.read(session, await _get_league_or_404(session, league_id), day)
+    return found and found[0]
+
+
+@router.get("/{league_id}/evening/{day}.jpg")
+async def evening_card(league_id: uuid.UUID, day: date, session: AsyncSession = Depends(get_db)) -> Response:
+    found = await evening.read(session, await _get_league_or_404(session, league_id), day)
+    if found is None:
+        raise HTTPException(404, "No game that day")
+    jpg = await asyncio.to_thread(lambda: render_cached(draw.evening(found[1])))
+    return Response(jpg, media_type="image/jpeg", headers={"Cache-Control": "no-cache"})

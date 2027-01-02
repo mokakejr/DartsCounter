@@ -1,7 +1,7 @@
 // L'histoire du match vue des gradins. Lancer : node src/watch/story.test.mjs
 import assert from 'node:assert/strict';
 import {
-  applyEvent, betTarget, createStory, crowdAwards, crowdTable, formOf, leaderOf, ranking, readTurn, roundOf, PAYOUT, BET_LOSS,
+  applyEvent, betTarget, createStory, crowdAwards, crowdTable, formOf, leaderOf, nextPlayer, ranking, readTurn, roundOf, PAYOUT, BET_LOSS,
 } from './story.js';
 import { MEX_LIVES } from '../modes/mexicain.js';
 import { comment, taunts } from './commentary.js';
@@ -131,6 +131,19 @@ test('Handicap : chacun part de son score', () => {
   const s = createStory({ ...match, log: [dart('Bob', 3, 20), { event: 'SCORE_UPDATED', scores: { Ana: 301, Bob: 161 }, detail: { kind: 'x01', start: 301, starts: [301, 221] } }, turnTo('Ana')] });
   assert.deepEqual([s.kind, createStory(match).scores], ['x01', { Ana: 301, Bob: 221 }]);
   assert.equal(readTurn(s, s.turns[0]).value, 60);
+});
+
+test('Patate chaude et Roi : le tour vaut ses fléchettes, pas le score du match', () => {
+  const dart = (player, multiplier, zone) => ({ event: 'DART_THROWN', player, score_hit: { multiplier, zone } });
+  let s = createStory({ mode: 'Patate chaude', players: ['Ana', 'Bob', 'Cleo'], scores: {}, options: { lives: 2 }, turn_player: 'Ana', log: [] });
+  s = play(s, dart('Ana', 3, 20), dart('Ana', 0, 20), { event: 'SCORE_UPDATED', scores: { Ana: 2, Bob: 2, Cleo: 2 }, detail: { kind: 'patate', toBeat: 60 } }, turnTo('Bob'),
+    dart('Bob', 1, 20), { event: 'SCORE_UPDATED', scores: { Ana: 2, Bob: 1, Cleo: 2 }, detail: { kind: 'patate', toBeat: 20 } }, turnTo('Cleo'));
+  const [a, b] = s.turns.map(t => readTurn(s, t));
+  assert.deepEqual([a.value, a.level, b.value, b.level, b.facts[0]], [60, 2, 20, 0, { type: 'life', name: 'Bob', left: 1 }]);
+  let r = createStory({ mode: 'Roi de la cible', players: ['Ana', 'Bob', 'Cleo'], scores: {}, turn_player: 'Ana', log: [] });
+  assert.equal(nextPlayer(r), 'Cleo');
+  r = play(r, { event: 'SCORE_UPDATED', scores: { Ana: 0, Bob: 0, Cleo: 0 }, detail: { kind: 'roi', king: 'Cleo', then: 'Bob', toBeat: 45, target: 7 } }, turnTo('Cleo'));
+  assert.equal(nextPlayer(r), 'Bob');
 });
 
 console.log('Gradins');

@@ -278,6 +278,9 @@ async def test_palmares_ignores_games_played_after_season_end(client):
 
     async with async_session() as session:
         season = await rollover_if_needed(session)
+        # Un nom de mois la bornerait à ce mois-là : les 2 et 3, sa partie d'avant-hier
+        # tomberait le mois d'avant.
+        season.name = "Essai"
         season.start_date = date.today() - timedelta(days=5)
         season.end_date = date.today() - timedelta(days=1)
         await session.commit()

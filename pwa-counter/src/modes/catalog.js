@@ -9,7 +9,7 @@ export const GAMES = [
   {
     id: 'cricket', label: 'Cricket', pitch: 'Du 20 au 15 et la bull',
     rule: 'Touche trois fois chaque numéro du 20 au 15, et la bull, avant les autres.',
-    options: { variant: CRICKET_VARIANTS },
+    options: { variant: CRICKET_VARIANTS }, teams: true,
   },
   {
     id: 'superCricket', label: 'Super Cricket', pitch: 'Le même, en plus dur',
@@ -21,7 +21,7 @@ export const GAMES = [
     rule: 'Un chiffre tiré au sort, trois fléchettes chacun. Le plus petit score perd une vie.',
   },
   {
-    id: 'x501', label: '301 / 501', pitch: 'Pile à zéro, même seul', alone: true,
+    id: 'x501', label: '301 / 501', pitch: 'Pile à zéro, même seul', alone: true, teams: true,
     rule: 'Descends jusqu’à zéro, pile, avant les autres.',
     ruleAlone: 'Descends jusqu’à zéro, pile, avec le moins de fléchettes possible.',
     options: {
@@ -61,6 +61,21 @@ export const GAMES = [
         { id: 'normal', label: 'Normal' },
         { id: 'light', label: 'Léger', hint: 'Deux fois moins d’avance.' },
         { id: 'heavy', label: 'Costaud', hint: 'Moitié plus d’avance.' },
+      ],
+    },
+  },
+  {
+    id: 'patate', label: 'Patate chaude', pitch: 'Mieux que le précédent', casual: true, lives: true,
+    rule: 'Trois fléchettes pour faire mieux que le joueur juste avant toi, sinon tu perds une vie. Le dernier debout gagne.',
+  },
+  {
+    id: 'roi', label: 'Roi de la cible', pitch: 'Le gagnant reste', casual: true,
+    rule: 'Le premier de la file défie le roi, trois fléchettes chacun. Le plus gros total prend la couronne et un point.',
+    options: {
+      variant: [
+        { id: 'normal', label: 'En 7 points' },
+        { id: 'short', label: 'En 4' },
+        { id: 'long', label: 'En 10' },
       ],
     },
   },

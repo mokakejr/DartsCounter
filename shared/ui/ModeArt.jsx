@@ -3,6 +3,7 @@ import { RADII, sectorPath } from './board.js';
 import CricketMark from './CricketMark.jsx';
 import { PapelPicado } from './MuertosDecor.jsx';
 import SvgBoard from './SvgBoard.jsx';
+import patate from './modes/patate.webp';
 import './ModeArt.css';
 
 const Board = props => <div className="art__board"><SvgBoard interactive={false} {...props} /></div>;
@@ -67,6 +68,8 @@ const ART = {
       ))}
     </Board>
   ),
+  patate: () => <img className="art__potato" alt="" src={patate} />,
+  roi: () => <svg className="art__crown" viewBox="0 0 100 74"><path d="M8 66 L2 18 L27 38 L50 4 L73 38 L98 18 L92 66 Z" /></svg>,
   shanghai: () => <Board highlightTarget={7} />,
   killer: () => <Board highlightTarget={[3, 7, 8, 14, 5, 10]} />,
   halveIt: () => (

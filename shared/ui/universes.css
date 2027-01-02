@@ -18,6 +18,8 @@
 [data-game="shanghai"] { --u-ground: color-mix(in srgb, var(--neon) 12%, var(--bg)); --u-glow: color-mix(in srgb, var(--ice-deep) 62%, var(--bg)); --u-accent: var(--neon); }
 [data-game="golf"] { --u-ground: color-mix(in srgb, var(--ck-3) 15%, var(--bg)); --u-glow: color-mix(in srgb, var(--ck-3) 56%, var(--ck-ink)); --u-accent: var(--ck-2); --u-ink: var(--ck-ink); --u-text: var(--ck-text); }
 [data-game="handicap"] { --u-ground: color-mix(in srgb, var(--mx-orange) 15%, var(--bg)); --u-glow: color-mix(in srgb, var(--mx-orange) 64%, var(--bg)); --u-accent: var(--hot); }
+[data-game="patate"] { --u-ground: color-mix(in srgb, color-mix(in srgb, var(--neon) 60%, var(--mx-orange)) 17%, var(--bg)); --u-glow: color-mix(in srgb, color-mix(in srgb, var(--neon) 60%, var(--mx-orange)) 66%, var(--bg)); --u-accent: var(--hot); }
+[data-game="roi"] { --u-ground: color-mix(in srgb, var(--tier-gold) 12%, var(--bg)); --u-glow: color-mix(in srgb, var(--tier-gold) 52%, var(--bg)); --u-accent: var(--tier-gold); }
 [data-game="killer"] { --u-ground: color-mix(in srgb, var(--neon) 30%, var(--bg)); --u-glow: color-mix(in srgb, var(--neon) 78%, var(--bg)); --u-accent: var(--text); }
 [data-game="halveIt"] { --u-accent: var(--accent); }
 [data-game="bob27"] { --u-ground: color-mix(in srgb, var(--win) 14%, var(--bg)); --u-glow: color-mix(in srgb, var(--win) 46%, var(--bg)); --u-accent: var(--win); }

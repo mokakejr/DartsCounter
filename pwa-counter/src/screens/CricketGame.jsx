@@ -9,6 +9,7 @@ import {
   SC_TARGET_COUNT, SC_MODE,
   SC_IDX_DOUBLE, SC_IDX_TRIPLE, SC_IDX_BED,
 } from '../modes/superCricket.js';
+import { handTo, passTo, perPlayer, sidesOf, throwerOf, withTeams } from '../modes/teams.js';
 import { postGame } from '../postGame.js';
 import { turnsOf } from '../turnLog.js';
 import ExitConfirmModal from './ExitConfirmModal.jsx';
@@ -20,8 +21,9 @@ import CrowdOverlay from '../components/CrowdOverlay.jsx';
 import Tribunes from '../components/Tribunes.jsx';
 import { clearResume, loadResume, saveResume } from '../resume.js';
 import VictoryOverlay from '../components/VictoryOverlay.jsx';
-import { pseudo } from '../names.js';
+import { pseudo, teamName } from '../names.js';
 import { useTable } from '../useTable.js';
+import TeamHead from '../components/TeamHead.jsx';
 import CricketBoard from '../components/CricketBoard.jsx';
 import './CricketGame.css';
 
@@ -91,6 +93,9 @@ export default function CricketGame() {
   const { state } = useLocation();
   const navigate = useNavigate();
   const players = state?.players ?? ['J1', 'J2'];
+  const teams = !!state?.teams && players.length === 4; // le jeu ne voit que deux camps
+  const sides = teams ? sidesOf(players) : players.map(p => [p]);
+  const seats = teams ? sides.map(teamName) : players;
   const isSC = state?.mode === 'superCricket';
   const variant = state?.variant === 'cutthroat' ? 'cutthroat' : 'normal';
   const isCasual = state?.isCasual ?? false;
@@ -102,7 +107,9 @@ export default function CricketGame() {
   // resynchronisé par le serveur via STATE.
   const resume = remote ? null : loadResume(isSC ? '/super-cricket' : '/cricket', players);
   const [game, setGame] = useState(() =>
-    (resume?.phase === 'turn-done' ? nextPlayer(resume.game) : resume?.game)
+    resume?.game && teams ? resume.game
+      : teams ? withTeams(initialCricketState(seats, variant === 'cutthroat' ? CRICKET_MODE.CUT_THROAT : CRICKET_MODE.NORMAL))
+      : (resume?.phase === 'turn-done' ? nextPlayer(resume.game) : resume?.game)
     ?? (isSC
       ? initialSuperCricketState(players, variant === 'cutthroat' ? SC_MODE.CUT_THROAT : SC_MODE.NORMAL)
       : initialCricketState(players, variant === 'cutthroat' ? CRICKET_MODE.CUT_THROAT : CRICKET_MODE.NORMAL))
@@ -135,7 +142,7 @@ export default function CricketGame() {
   const table = { game, dartsUsed, phase };
   const { emit, emote, chatMessage, crowd, isMine, myTurn, leave, regroup, again, voices, bar } = useTable(state, {
     players,
-    current: players[game.currentPlayer],
+    current: throwerOf(players, game),
     table,
     history,
     finished: phase === 'finished',
@@ -161,6 +168,7 @@ export default function CricketGame() {
   }
 
   const player = game.currentPlayer;
+  const thrower = throwerOf(players, game);
   const isAPK = view === 'apk';
 
   // Une synchro complète par évolution d'état : points + tableau des marques
@@ -173,8 +181,8 @@ export default function CricketGame() {
     if (inbound.current) return;
     emit({
       event: 'SCORE_UPDATED',
-      scores: Object.fromEntries(players.map((n, i) => [n, game.points[i]])),
-      detail: { kind: 'cricket', labels, marks: game.marks },
+      scores: Object.fromEntries(players.map((n, i) => [n, perPlayer(players, game.points, teams)[i]])),
+      detail: { kind: 'cricket', labels, marks: perPlayer(players, game.marks, teams) },
       ...(lastHit.current && { hit: lastHit.current }),
     });
     lastHit.current = null;
@@ -182,8 +190,8 @@ export default function CricketGame() {
 
   useEffect(() => {
     if (inbound.current) return;
-    emit({ event: 'TURN_CHANGED', player: players[game.currentPlayer] });
-  }, [game.currentPlayer]); // eslint-disable-line react-hooks/exhaustive-deps
+    emit({ event: 'TURN_CHANGED', player: thrower });
+  }, [thrower]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Relâche le drapeau une fois les émetteurs ci-dessus passés.
   useEffect(() => {
@@ -206,7 +214,7 @@ export default function CricketGame() {
     if (!history.length) return;
     const prev = history[history.length - 1];
     emit({
-      event: 'MOMENT', kind: 'undo', player: players[prev.game.currentPlayer], hits: prev.dartsUsed,
+      event: 'MOMENT', kind: 'undo', player: throwerOf(players, prev.game), hits: prev.dartsUsed,
     });
     setGame(prev.game);
     setDartsUsed(prev.dartsUsed);
@@ -223,23 +231,24 @@ export default function CricketGame() {
   }
 
   function finish(next, mode) {
-    emit({ event: 'MATCH_FINISHED', winner: players[next.winner] });
+    const winner = throwerOf(players, next);
+    emit({ event: 'MATCH_FINISHED', winner: teams ? winner : players[next.winner], ...(teams && { winners: sides[next.winner] }) });
     postGame({
       mode, variant: variantLabel,
-      players, scores: players.map((_, i) => next.points[i]),
-      winner: players[next.winner],
+      players, scores: perPlayer(players, next.points, teams),
+      winner: teams ? winner : players[next.winner],
       startedAt: startedAt.current,
       isCasual,
       liveId,
       id: state?.gameId,
-      extra: { turns: turnsOf('cricket', [...history, table], next) },
+      extra: teams ? { teams: sides } : { turns: turnsOf('cricket', [...history, table], next) },
     });
     setPhase('finished');
   }
 
   // Fin du tour en vue boutons, à la 3ᵉ fléchette : au joueur suivant.
   function endTurn(g) {
-    setGame(nextPlayer(g));
+    setGame(teams ? passTo(g, 1 - g.currentPlayer) : nextPlayer(g));
     setDartsUsed(0);
     setMultiplier(1);
   }
@@ -250,15 +259,17 @@ export default function CricketGame() {
   // distance aussi, dans les colonnes de ceux qui jouent sur ce téléphone.
   function commitTap(p, tIdx, next) {
     pushHistory();
-    lastHit.current = { player: players[p], label: labels[tIdx], n: 1 };
-    setGame({ ...next, currentPlayer: p });
-    setDartsUsed(p === player ? dartsUsed + 1 : 1);
-    finishIfWon(next, isSC ? 'SuperCricket' : 'Cricket');
+    const same = p === player;
+    const held = teams && !same ? passTo(next, p) : { ...next, currentPlayer: p };
+    lastHit.current = { player: teams ? throwerOf(players, held) : players[p], label: labels[tIdx], n: 1 };
+    setGame(held);
+    setDartsUsed(same ? dartsUsed + 1 : 1);
+    finishIfWon(held, isSC ? 'SuperCricket' : 'Cricket');
   }
 
   function tapCell(p, tIdx) {
     if (phase !== 'playing' || won) return;
-    if (!isMine(players[p])) { setAsked(players[p]); return; }
+    if (!teams && !isMine(players[p])) { setAsked(players[p]); return; }
     setAsked(null);
 
     // SC special targets (DBL/TRP/BED): once the player has closed it, further
@@ -300,8 +311,16 @@ export default function CricketGame() {
     applySpecialScoring(SC_IDX_BED, mult * scoringDialog.number);
   }
 
+  // 2 contre 2 : toucher une tête corrige qui lance.
+  function correct(side, seat) {
+    if (sides[side][seat] === thrower) return;
+    pushHistory();
+    setGame(handTo(game, side, seat));
+    setDartsUsed(0);
+  }
+
   // Ce que le tableau ne montre pas : un raté, une mexicaine, une gaufre.
-  const tellStands = kind => emit({ event: 'MOMENT', kind, player: players[player] });
+  const tellStands = kind => emit({ event: 'MOMENT', kind, player: thrower });
 
   function tapMissAPK() {
     if (phase !== 'playing' || !myTurn) return;
@@ -316,7 +335,7 @@ export default function CricketGame() {
     if (dartsUsed >= 3 || phase !== 'playing' || !myTurn) return;
     pushHistory();
     const next = addHit(game, player, tIdx, multiplier);
-    lastHit.current = { player: players[player], label: labels[tIdx], n: multiplier };
+    lastHit.current = { player: thrower, label: labels[tIdx], n: multiplier };
     setGame(next);
     setMultiplier(1);
     const used = dartsUsed + 1;
@@ -337,7 +356,7 @@ export default function CricketGame() {
   // ── Finished screen ────────────────────────────────────────────────────────────
   if (phase === 'finished') {
     // Le vainqueur d'abord : à égalité de points, c'est la fermeture qui départage.
-    const ranked = players
+    const ranked = seats
       .map((name, i) => ({ name, pts: game.points[i], won: i === game.winner }))
       .sort((a, b) => b.won - a.won || (variant === 'cutthroat' ? a.pts - b.pts : b.pts - a.pts));
     return (
@@ -394,14 +413,14 @@ export default function CricketGame() {
       )}
 
       <EmoteSplash emote={focusMode ? null : emote} />
-      <CrowdOverlay crowd={crowd} message={chatMessage} current={players[player]} muted={focusMode} />
+      <CrowdOverlay crowd={crowd} message={chatMessage} current={thrower} muted={focusMode} />
 
       {won && <WinCheck winner={players[game.winner]} bar={bar} onConfirm={() => finish(game, isSC ? 'SuperCricket' : 'Cricket')} onUndo={undo} />}
 
       {/* Header */}
       <div className="cg__header">
         <button className="cg__back" onClick={() => setShowExit(true)}>&larr;</button>
-        {liveId && <CrowdButton className="cg__back" crowd={crowd} current={players[player]} authors={voices} muted={focusMode} onToggle={toggleFocus} emit={emit} />}
+        {liveId && <CrowdButton className="cg__back" crowd={crowd} current={thrower} authors={voices} muted={focusMode} onToggle={toggleFocus} emit={emit} />}
         <div className="cg__title-wrap">
           <span className="cg__title">{isSC ? 'SUPER CRICKET' : 'CRICKET'}</span>
           {variant === 'cutthroat' && <span className="cg__title-sub">CUT THROAT</span>}
@@ -419,7 +438,8 @@ export default function CricketGame() {
       <CricketBoard
         className="cg__board"
         labels={labels}
-        players={players}
+        players={seats}
+        heads={teams ? sides.map((side, s) => <TeamHead key={s} side={side} at={s} thrower={thrower} onPick={phase === 'playing' ? seat => correct(s, seat) : undefined} />) : undefined}
         marks={game.marks}
         points={game.points}
         current={player}
@@ -430,7 +450,7 @@ export default function CricketGame() {
         {/* Vue boutons : qui lance, puis multiplicateur + numéro */}
         {!isAPK && phase === 'playing' && (
           <div className="cg__input">
-            <p className="cg__turn">{pseudo(players[player])} · fléchette {Math.min(dartsUsed + 1, 3)}/3</p>
+            <p className="cg__turn">{pseudo(thrower)} · fléchette {Math.min(dartsUsed + 1, 3)}/3</p>
             <div className="cg__mult-row">
               {[1, 2, 3].map(m => (
                 <button

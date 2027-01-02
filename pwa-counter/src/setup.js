@@ -25,7 +25,7 @@ export function settingsOf(setup, game) {
   const saved = setup.games[game.id] ?? {};
   const picked = Object.entries(game.options ?? {})
     .map(([key, items]) => [key, items.some(i => i.id === saved[key]) ? saved[key] : items[0].id]);
-  return { lives: saved.lives ?? 3, ...Object.fromEntries(picked) };
+  return { lives: saved.lives ?? 3, ...(saved.teams && { teams: true }), ...Object.fromEntries(picked) };
 }
 
 /** Une partie se lance (préparation, revanche, à distance) : on s'en souvient.

@@ -272,3 +272,43 @@ async def test_elo_only_moves_between_members_of_one_league(client):
     await client.post(f"/leagues/{league['id']}/members", json={"name": "Bob"}, headers=alice)
     casual, third = await play(3, "Alice", "Bob")
     assert not casual and third["Alice"] > first["Alice"]
+
+
+async def test_two_against_two_is_casual_and_shares_the_win(client):
+    """La victoire est à l'équipe : les deux sont premiers, et l'Elo ne bouge pas."""
+    body = {
+        "date": "2026-07-04T20:00:00Z", "mode": "Cricket", "variant": "Normal", "duration": 300,
+        "players": ["Ana", "Bo", "Cy", "Di"], "scores": [40, 20, 40, 20], "winner": "Cy",
+        "extra": {"teams": [["Ana", "Cy"], ["Bo", "Di"]]},
+    }  # fmt: skip
+    game = (await client.post("/games", json=body)).json()
+    assert game["is_casual"] is True
+    assert {p["name"]: p["position"] for p in game["players"]} == {"Ana": 1, "Cy": 1, "Bo": 2, "Di": 2}
+    players = {p["name"]: p for p in (await client.get("/players")).json()}
+    assert players["Ana"]["ferveur_xp"] == players["Cy"]["ferveur_xp"] > players["Bo"]["ferveur_xp"]
+
+    body["extra"] = {"teams": [["Ana", "Cy"], ["Bo", "Zed"]]}
+    assert (await client.post("/games", json=body)).status_code == 422
+
+
+async def test_ghosts_keep_the_best_finished_game_of_each_player(client):
+    base = {**BASE_GAME, "mode": "301", "variant": "Double Out"}
+
+    def solo(day, turns, darts):
+        extra = {"turns": [[0, n] for n in turns], "darts": {"Alice": darts}}
+        return {**base, "date": f"2026-01-0{day}T10:00:00Z", "players": ["Alice"], "scores": [turns[-1]], "winner": None, "extra": extra}
+
+    duel = {"turns": [[0, 180, 0], [1, 180, 60], [0, 301, 60]], "darts": {"Alice": 6, "Bob": 3}}
+    for game in (
+        solo(1, [100, 200, 301], 9),
+        solo(2, [180, 181], 6),  # pas finie
+        {**base, "date": "2026-01-03T10:00:00Z", "scores": [301, 60], "extra": duel},
+        solo(4, [100, 200, 300, 301], 12),
+        {**base, "date": "2026-01-05T10:00:00Z", "scores": [301, 60]},  # d'avant le tour par tour
+    ):
+        assert (await client.post("/games", json=game)).status_code == 201
+
+    ghosts = (await client.get("/games/ghosts", params={"mode": "301"})).json()
+    assert [(g["name"], g["darts"], g["left"]) for g in ghosts] == [("Alice", 6, [121, 0])]
+    assert (await client.get("/games/ghosts", params={"mode": "301", "variant": "Straight Out"})).json() == []
+    assert (await client.get("/games/ghosts", params={"mode": "Cricket"})).status_code == 422

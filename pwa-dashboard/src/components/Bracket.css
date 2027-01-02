@@ -40,13 +40,15 @@
 /* Le match en direct, en grand */
 .cupduel { display: grid; gap: 10px; }
 .cupduel header { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 600; color: color-mix(in srgb, var(--neon) 66%, var(--text)); }
-.cupduel > div { display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; border-radius: 24px; }
-.cupduel span:not(.fit) { position: relative; overflow: hidden; isolation: isolate; height: 226px; padding: 14px 16px; background: radial-gradient(110% 110% at 0% 0%, color-mix(in srgb, var(--seat) 94%, var(--bg)), color-mix(in srgb, var(--seat) 32%, var(--bg)) 82%); }
-.cupduel span:not(.fit) + span { text-align: right; background: radial-gradient(110% 110% at 100% 0%, color-mix(in srgb, var(--seat) 94%, var(--bg)), color-mix(in srgb, var(--seat) 32%, var(--bg)) 82%); }
-.cupduel img { position: absolute; z-index: -1; right: 0; bottom: -4px; width: 178px; max-width: none; }
-.cupduel span:not(.fit) + span img { right: auto; left: 0; transform: scaleX(-1); }
-.cupduel strong { display: block; font-size: 64px; line-height: 1; }
-.cupduel span:not(.fit) > b { position: absolute; inset: auto 16px 12px; font-size: 36px; line-height: 1.1; }
+.cupduel > div { container-type: size; position: relative; height: 240px; overflow: hidden; border-radius: 24px; }
+.cupduel span:not(.fit) { --at: 27; --ground: color-mix(in srgb, var(--seat) 34%, var(--bg)); position: absolute; inset: 0; isolation: isolate; clip-path: polygon(0 0, calc(59% - 2px) 0, calc(41% - 2px) 100%, 0 100%); background: linear-gradient(to top, var(--ground) 6%, transparent 50%), radial-gradient(110% 90% at 0% 0%, color-mix(in srgb, var(--seat) 90%, var(--bg)), transparent 80%), var(--ground); }
+.cupduel span:not(.fit) + span { --at: 74; text-align: right; clip-path: polygon(calc(59% + 2px) 0, 100% 0, 100% 100%, calc(41% + 2px) 100%); background: radial-gradient(110% 90% at 100% 0%, color-mix(in srgb, var(--seat) 90%, var(--bg)), transparent 80%), var(--ground); }
+.cupduel span:not(.fit)::after { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(to top, var(--ground) 8%, transparent 54%); }
+.cupduel img { scale: var(--flip) 1; position: absolute; z-index: -2; width: 158cqh; max-width: none; left: calc(var(--at) * 1cqw - var(--hx) * 158cqh); top: calc(42cqh - var(--hy) * 158cqh); }
+.cupduel strong { position: absolute; inset: auto auto 50px 16px; font-size: 64px; line-height: 1; }
+.cupduel span:not(.fit) + span strong { inset: auto 16px 50px auto; }
+.cupduel span:not(.fit) > b { position: absolute; inset: auto 64% 12px 16px; font-size: 32px; line-height: 1.1; }
+.cupduel span:not(.fit) + span > b { inset: auto 16px 12px 54%; }
 .cupduel .go { background: var(--neon); color: var(--bg); font-style: normal; }
 
 @media (min-width: 1240px) {

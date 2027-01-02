@@ -57,6 +57,8 @@ def _rows(c: Canvas, rows: list, y: float, step: float, height: float) -> None:
         if len(middle) > 2:
             c += text(middle[2], 262, mid + 7, 19, fill=CK_TEXT, anchor="end", fit=58)
         c += text(middle[1], 306, mid + 5.5, 15, kind="inter", fill=CK_SOFT, anchor="end")
+        if delta is None:  # aucune partie classée : pas d'Elo à montrer
+            continue
         c += text(signed(delta), 374, mid + 9.5, 25, fill=color, anchor="end", fit=64)
 
 
@@ -288,6 +290,41 @@ def day(weekday: str, who: Who, delta: int, rank: str | None, rows: list[tuple[W
         c += text(f"Passe {rank}", 66, 272, 24, fit=180)
     c += c.rect(12, 304, 376, len(shown) * 50 + 16, CK_INK, 20)
     _rows(c, [(w, None, f"{v} sur {n}", d) for w, v, n, d in shown], 312, 50, 46)
+    return c.svg()
+
+
+def evening(data: dict) -> str:
+    """data : title, star, delta, wins, games, comeback, slap, rows = (joueur, victoires, parties, Elo).
+    comeback et slap : (joueur, grand texte, petit texte), ou None."""
+    star: Who = data["star"]
+    rows = data["rows"][:20]
+    cells = [(t, *data[k]) for k, t in (("comeback", "La remontada"), ("slap", "La claque")) if data.get(k)]
+    y_rows = 338 + (180 if cells else 0)
+    c = Canvas(y_rows + len(rows) * 50 + 16)
+    c += c.rect(0, 0, 400, c.h, BG) + c.clip(0, -20, 400, 350, 18)
+    c.ground(0, 0, 400, 330, star.ground, star.light, 0.9, 0.9)
+    c += fighter(star, 112, 26, 320)
+    c.fade(0, 0, 400, 330, star.ground, 0.12, 0.44)
+    c += text(data["title"], 20, 36, 18, kind="inter", fit=360) + text(star.name, 20, 136, 80, fit=210)
+    wins, games = data["wins"], data["games"]
+    if data["delta"]:
+        c += text(signed(data["delta"]), 20, 284, 98, fit=300)
+        c += text(f"{wins} victoire{'s' * (wins > 1)} en {games} partie{'s' * (games > 1)}", 20, 312, 17, kind="inter")
+    else:  # que des parties amicales : pas d'Elo à montrer
+        c += text(wins, 20, 276, 98) + text(f"victoire{'s' * (wins > 1)}", 32 + _w(wins, 98), 276, 40)
+        c += text(f"en {games} partie{'s' * (games > 1)}", 20, 312, 17, kind="inter")
+    c += "</g>"
+    w = 196 if len(cells) == 2 else 400
+    for i, (title, who, big, small) in enumerate(cells):
+        x = i * 204
+        c += c.clip(x, 338, w, 172, 18)
+        c.ground(x, 338, w, 172, who.ground, who.light, 1.0, 1.0)
+        c += fighter(who, x + w - 126, 322, 160)
+        c.fade(x, 338, w, 172, who.ground, 0.4, 0.7)
+        c += text(big, x + 14, 450, 48, fit=w - 28) + text(title, x + 14, 476, 22)
+        c += text(small, x + 14, 496, 14, kind="inter", fit=w - 28) + "</g>"
+    c += c.rect(0, y_rows, 400, c.h - y_rows, CK_INK, 18)
+    _rows(c, [(p, None, f"{v} sur {n}", d) for p, v, n, d in rows], y_rows + 8, 50, 46)
     return c.svg()
 
 

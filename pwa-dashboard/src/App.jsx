@@ -33,6 +33,7 @@ const Welcome = page(() => import('./routes/Welcome.jsx'));
 const Login = page(() => import('./routes/Login.jsx'));
 const MyProfile = page(() => import('./routes/MyProfile.jsx'));
 const Admin = page(() => import('./routes/Admin.jsx'));
+const Evening = page(() => import('./routes/Evening.jsx'));
 const Tele = page(() => import('./routes/Tele.jsx'));
 const Styleguide = page(() => import('./routes/Styleguide.jsx'));
 
@@ -86,6 +87,8 @@ function Pages() {
           <Route path="/tournoi" element={<CupHome />} />
           <Route path="/tournoi/nouveau" element={<NewCup />} />
           <Route path="/tournoi/:id" element={<Cup />} />
+          <Route path="/soiree/:league" element={<Evening />} />
+          <Route path="/soiree/:league/:day" element={<Evening />} />
           <Route path="/palmares" element={<Seasons />} />
           <Route path="/rangs" element={<RankGuide />} />
           <Route path="/xp" element={<XpGuide />} />

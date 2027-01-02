@@ -84,7 +84,8 @@ def _and(names: list[str]) -> str:
     return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} et {names[-1]}"
 
 
-def _who(room: Room, name: str) -> Who:
+def who_in(room: Room, name: str) -> Who:
+    """Un joueur de la ligue, prêt à dessiner."""
     return Who.of(room.members[name])
 
 
@@ -112,7 +113,7 @@ async def dispatch_game_started(match, delay: float | None = None) -> None:
             for room in await rooms.rooms_of(session, match.players):
                 if not await claim(room.key(f"play:{now.date()}")):
                     continue
-                players = [_who(room, n) for n in match.players]
+                players = [who_in(room, n) for n in match.players]
                 await room.send(
                     f"{_and([w.name for w in players])} lancent la journée. Les gradins sont ouverts.",
                     await publish(draw.playing, players),
@@ -148,7 +149,7 @@ async def dispatch_remote_invite(match) -> str | None:
                 told = "sent"  # à l'instant, et ce lien-là mène aussi à cette partie
                 continue
             await claim(room.key(f"play:{now.date()}"))  # elle vaut aussi « la première du jour »
-            players = [_who(room, n) for n in match.players]
+            players = [who_in(room, n) for n in match.players]
             url, call = get_settings().counter_url, room.call_url
             buttons = [("Rejoindre la partie", f"{url}/lobby/{match.id}")]
             if call:
@@ -228,19 +229,19 @@ async def _send_result(session: AsyncSession, room: Room, game: GameRead, all_ga
     others = sorted((n for n in played.names if n != played.winner), key=lambda n: -played.delta(n))
     if played.winner is None:
         await room.send(
-            f"Égalité entre {_and([_who(room, n).name for n in others])}.",
-            await publish(draw.tie, game.mode, [(_who(room, n), delta(n)) for n in others]),
+            f"Égalité entre {_and([who_in(room, n).name for n in others])}.",
+            await publish(draw.tie, game.mode, [(who_in(room, n), delta(n)) for n in others]),
             day=now.date(),
         )
         return
     fact = await _highlight(session, room, played, history, achievements_service.newly_unlocked_per_player(all_games, played.id))
-    winner = _who(room, played.winner)
-    text = f"{winner.name} bat {_and([_who(room, n).name for n in others])}."
+    winner = who_in(room, played.winner)
+    text = f"{winner.name} bat {_and([who_in(room, n).name for n in others])}."
     if fact and fact["kind"] in ("rank", "first"):
         text = f"{winner.name} gagne et {'passe ' + fact['value'] if fact['kind'] == 'rank' else 'devient numéro 1'}."
     await room.send(
         text,
-        await publish(draw.result, game.mode, winner, delta(played.winner), [(_who(room, n), delta(n)) for n in others], fact),
+        await publish(draw.result, game.mode, winner, delta(played.winner), [(who_in(room, n), delta(n)) for n in others], fact),
         day=now.date(),
     )
 
@@ -256,7 +257,7 @@ async def _highlight(
         if len(board) > 1 and board[0].name == game.winner:
             before = max(board, key=lambda r: r.elo - game.delta(r.name))
             if before.name != game.winner and len(board) > 2:
-                return {"kind": "first", "value": 1, "title": "Nouveau numéro 1", "sub": f"Devant {_who(room, before.name).name}"}
+                return {"kind": "first", "value": 1, "title": "Nouveau numéro 1", "sub": f"Devant {who_in(room, before.name).name}"}
         was, now, _ = game.elo[game.winner]
         config = await get_engine_config(session)
         if (rank := rank_for_rating(now, config)) != rank_for_rating(was, config) and now > was:
@@ -265,7 +266,7 @@ async def _highlight(
         return {"kind": "streak", "value": n, "title": f"{n} victoires d’affilée"}
     for name in [game.winner, *(n for n in game.names if n != game.winner)]:
         if won := trophies.get(name):
-            sub = won[0]["desc"] if name == game.winner else f"Pour {_who(room, name).name}"
+            sub = won[0]["desc"] if name == game.winner else f"Pour {who_in(room, name).name}"
             return {"kind": "trophy", "value": won[0]["id"], "title": won[0]["name"], "sub": sub}
     return None
 
@@ -309,14 +310,14 @@ async def send_day_summaries(session: AsyncSession) -> int:
 async def _send_day(session: AsyncSession, room: Room, games: list[recap.Played], now: datetime) -> None:
     table = recap.totals(games)
     name, best = table[0]
-    who = _who(room, name)
+    who = who_in(room, name)
     config = await get_engine_config(session)
     seen = [g.elo[name] for g in games if name in g.elo]
     rank = None
     if seen and seen[-1][1] > seen[0][0]:
         after = rank_for_rating(seen[-1][1], config)
         rank = rank_name(after) if after != rank_for_rating(seen[0][0], config) else None
-    rows = [(_who(room, n), t.wins, t.games, t.delta) for n, t in table]
+    rows = [(who_in(room, n), t.wins, t.games, t.delta) for n, t in table]
     count = "1 partie" if len(games) == 1 else f"{len(games)} parties"
     await room.send(
         f"{count}, et la journée {of(who.name)}.",
@@ -336,7 +337,7 @@ async def send_week_recaps(session: AsyncSession) -> int:
         data = recap.summarize_week([g for g in history if g.start >= start], history, start)
         if data is None or not await claim(room.key(f"week:{end.date()}"), days=8):
             continue
-        star = _who(room, data["star"])
+        star = who_in(room, data["star"])
         await room.send(
             f"La semaine {of(star.name)} : {signed(data['delta'])}.",
             await publish(draw.week, _drawable(room, data)),
@@ -348,17 +349,17 @@ async def send_week_recaps(session: AsyncSession) -> int:
 
 def _drawable(room: Room, data: dict) -> dict:
     """Les noms de comptes deviennent des persos et des pseudos."""
-    out = {**data, "star": _who(room, data["star"])}
-    out["rows"] = [(_who(room, n), t.seconds, t.wins, t.games, t.delta) for n, t in data["table"]]
+    out = {**data, "star": who_in(room, data["star"])}
+    out["rows"] = [(who_in(room, n), t.seconds, t.wins, t.games, t.delta) for n, t in data["table"]]
     if duel := data.get("duel"):
-        out["duel"] = (_who(room, duel[0]), _who(room, duel[1]), duel[2], duel[3])
+        out["duel"] = (who_in(room, duel[0]), who_in(room, duel[1]), duel[2], duel[3])
     if coup := data.get("coup"):
         name, delta, losers = coup
-        who = _who(room, name)
-        out["coup"] = (who, delta, f"{who.name} contre {_and([_who(room, n).name for n in losers])}")
+        who = who_in(room, name)
+        out["coup"] = (who, delta, f"{who.name} contre {_and([who_in(room, n).name for n in losers])}")
     if longest := data.get("longest"):
         seconds, winner, names = longest
-        by = f"gagnée par {_who(room, winner).name}" if winner else _and([_who(room, n).name for n in names])
+        by = f"gagnée par {who_in(room, winner).name}" if winner else _and([who_in(room, n).name for n in names])
         out["longest"] = (seconds, by)
     return out
 
@@ -396,7 +397,7 @@ async def _year_news(session: AsyncSession, room: Room, now: datetime) -> None:
         return
     await room.send(
         f"Vos rétros {year} sont là. Chacun la sienne, à regarder et à partager.",
-        await publish(draw.years, year, [_who(room, n) for n in played]),
+        await publish(draw.years, year, [who_in(room, n) for n in played]),
         ("Voir ma rétro", _site()),
     )
 
@@ -417,18 +418,18 @@ async def _challenge_news(session: AsyncSession, room: Room, now: datetime) -> N
         ranked = [e for e in _leaderboard(t) if e in entries]
         if t.ends_at <= now:
             if ranked and await claim(f"challenge:{t.id}:podium", days=60):
-                first = _who(room, ranked[0].player.name)
+                first = who_in(room, ranked[0].player.name)
                 await room.send(
                     f"{t.title} est fini. {first.name} gagne avec {worth(t, ranked[0].best_value)}.",
-                    await publish(draw.podium, f"{first.name} gagne", [(_who(room, e.player.name), e.best_value) for e in ranked[:3]]),
+                    await publish(draw.podium, f"{first.name} gagne", [(who_in(room, e.player.name), e.best_value) for e in ranked[:3]]),
                     ("Voir le classement", _site("/tournois")), day=now.date(),
                 )  # fmt: skip
             continue
         closing = datetime.combine(now.date() + timedelta(days=1), rooms.OPENS, PARIS)
         if t.ends_at <= closing and t.starts_at.astimezone(PARIS).date() < now.date():
             if await claim(f"challenge:{t.id}:last", days=60):
-                lead = f"{_who(room, ranked[0].player.name).name} mène avec {worth(t, ranked[0].best_value)}." if ranked else None
-                waiting = [_who(room, e.player.name) for e in entries if e.tickets_used < t.max_tickets]
+                lead = f"{who_in(room, ranked[0].player.name).name} mène avec {worth(t, ranked[0].best_value)}." if ranked else None
+                waiting = [who_in(room, e.player.name) for e in entries if e.tickets_used < t.max_tickets]
                 await room.send(
                     f"Dernier jour pour {t.title}.", await publish(draw.challenge_last_day, t.title, lead, waiting),
                     ("Voir le challenge", _site("/tournois")), day=now.date(),
@@ -464,8 +465,8 @@ async def _champion_news(session: AsyncSession, room: Room, now: datetime) -> No
         return
     month = MONTHS[rows[0][1].end_date.month - 1]
     of_month = of(month)
-    who = _who(room, champion.player.name)
-    others = [(_who(room, s.player.name), s.rating) for s, _ in rows if s is not champion][:2]
+    who = who_in(room, champion.player.name)
+    others = [(who_in(room, s.player.name), s.rating) for s, _ in rows if s is not champion][:2]
     await room.send(
         f"{who.name} remporte le titre {of_month}.",
         await publish(draw.champion, of_month, who, champion.rating, rank_name(champion.rank_label), others),

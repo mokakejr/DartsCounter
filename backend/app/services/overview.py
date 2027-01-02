@@ -45,6 +45,7 @@ class _Played:
     is_casual: bool
     winner: uuid.UUID | None
     players: list[uuid.UUID] = field(default_factory=list)
+    winners: list[uuid.UUID] = field(default_factory=list)
 
     @property
     def counts(self) -> bool:
@@ -59,10 +60,12 @@ async def _games(session: AsyncSession) -> list[_Played]:
     )
     games = {r[0]: _Played(*r) for r in rows}
     links = await session.execute(
-        select(GamePlayer.game_id, GamePlayer.player_id).order_by(GamePlayer.position)
+        select(GamePlayer.game_id, GamePlayer.player_id, GamePlayer.position).order_by(GamePlayer.position)
     )
-    for game_id, player_id in links:
+    for game_id, player_id, position in links:
         games[game_id].players.append(player_id)
+        if position == 1 and games[game_id].winner:
+            games[game_id].winners.append(player_id)
     return list(games.values())
 
 
@@ -159,7 +162,7 @@ async def _elo_rows(session: AsyncSession, scope: str, since=None) -> list:
 def _recent(g: _Played, names: dict, gains: dict) -> RecentGame:
     return RecentGame(
         id=g.id, date=g.date, mode=g.mode, variant=g.variant, is_casual=g.is_casual,
-        players=[names[p] for p in g.players], winner=names.get(g.winner),
+        players=[names[p] for p in g.players], winner=names.get(g.winner), winners=[names[p] for p in g.winners],
         gain=gains.get((g.id, g.winner)),
     )
 

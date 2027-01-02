@@ -25,7 +25,7 @@ export function lastGame(maxAgeHours = 24) {
 
 export function replayTarget(g) {
   if (!g || !Array.isArray(g.players) || g.players.length < 2) return null;
-  const base = { players: g.players, isCasual: !!g.isCasual };
+  const base = { players: g.players, isCasual: !!g.isCasual, ...(g.teams && { teams: true }) };
   if (g.mode in SHANGHAI_VARIANT) {
     return {
       route: '/shanghai',

@@ -10,8 +10,8 @@
   overflow-x: hidden;
 }
 .ckb__table {
-  /* 44 px : les noms et le filet du Super Cricket. +1 ligne : les points. */
-  --row: max(var(--row-min, 28px), calc((100cqh - 44px - var(--gap) * (var(--rows) + 4)) / (var(--rows) + 1)));
+  /* --head : 44 px : les noms et le filet du Super Cricket. +1 ligne : les points. */
+  --row: max(var(--row-min, 28px), calc((100cqh - var(--head, 44px) - var(--gap) * (var(--rows) + 4)) / (var(--rows) + 1)));
   --mark: min(calc(var(--row) * 0.66), calc(48cqw / var(--players)), 60px);
   width: 100%;
   height: 100%;
@@ -35,7 +35,7 @@
   letter-spacing: 0.03em;
   color: var(--ck-soft);
 }
-.ckb__name span {
+.ckb__name > span:not(.thead) {
   display: block;
   padding: 6px 0 2px;
 }

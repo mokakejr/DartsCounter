@@ -72,6 +72,7 @@ class RecentGame(BaseModel):
     is_casual: bool = False
     players: list[str]
     winner: str | None = None
+    winners: list[str] = []  # à 2 contre 2, ils sont deux
     gain: int | None = None  # points gagnés par le vainqueur
 
 

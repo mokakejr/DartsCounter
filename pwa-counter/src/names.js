@@ -16,6 +16,9 @@ export function rememberPseudos(players) {
 /** Le nom à afficher pour un joueur. */
 export const pseudo = name => censorName(pseudos.get(name) ?? name);
 
+/** « Théo et Nina » : une équipe. */
+export const teamName = side => side.map(pseudo).join(' et ');
+
 /** Pour les écrans ouverts par un lien, sans passer par l'accueil. */
 export function usePseudos() {
   const [, refresh] = useState(0);

@@ -36,14 +36,15 @@ export function FighterBrick({ player, position, big, live }) {
 /** Une partie : le jeu en fond, le vainqueur et ce qu'il a gagné. */
 export function GameBrick({ game }) {
   const { of } = usePlayers();
-  const { mode, variant, players, winner, gain, date } = game;
+  const { mode, variant, players, winner, winners = [], gain, date } = game;
+  const teams = winners.length > 1;
   const challenge = mode === 'Challenge'; // un essai : son titre est dans variant
   return (
     <article className="gbrick" data-game={artOf(mode)}>
       {challenge ? <ChallengeArt /> : <ModeArt game={artOf(mode)} />}
       <div className="gbrick__text">
-        <b><Fit>{winner ? of(winner).label : players.length > 1 ? 'Égalité' : of(players[0]).label}{gain > 0 && <em> +{gain}</em>}</Fit></b>
-        <span>{challenge ? variant : `${modeLabel(mode)}${players.length > 1 ? ` à ${players.length}` : ' en solo'}`}, {dayOf(date)}</span>
+        <b><Fit>{teams ? winners.map(n => of(n).label).join(' et ') : winner ? of(winner).label : players.length > 1 ? 'Égalité' : of(players[0]).label}{gain > 0 && <em> +{gain}</em>}</Fit></b>
+        <span>{challenge ? variant : `${modeLabel(mode)}${teams ? ', 2 contre 2' : players.length > 1 ? ` à ${players.length}` : ' en solo'}`}, {dayOf(date)}</span>
       </div>
     </article>
   );

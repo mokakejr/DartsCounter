@@ -30,7 +30,16 @@ class GameCreate(BaseModel):
             raise ValueError("players must not be empty")
         if self.winner and self.winner not in self.players:
             raise ValueError("winner must be one of players")
+        teams = self.teams
+        if teams and sorted(n for team in teams for n in team) != sorted(self.players):
+            raise ValueError("teams must hold every player once")
         return self
+
+    @property
+    def teams(self) -> list[list[str]]:
+        """2 contre 2 : les deux équipes. Toujours amical."""
+        found = (self.extra or {}).get("teams") or []
+        return found if all(isinstance(t, list) and all(isinstance(n, str) for n in t) for t in found) else []
 
 
 class FanBets(BaseModel):

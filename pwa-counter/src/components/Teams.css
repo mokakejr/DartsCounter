@@ -1,0 +1,39 @@
+/* 2 contre 2. --hx, --hy : la tête dans l'image du perso (shared/ui/fighters.js). */
+.teams { container-type: size; position: relative; height: 226px; overflow: hidden; border-radius: 22px; }
+.teams__side { --shade: color-mix(in srgb, var(--u-ground) 50%, var(--bg)); position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, color-mix(in srgb, var(--one) 72%, var(--bg)), color-mix(in srgb, var(--two) 72%, var(--bg))); clip-path: polygon(0 0, calc(57% - 1.5px) 0, calc(43% - 1.5px) 100%, 0 100%); }
+.teams__side + .teams__side { clip-path: polygon(calc(57% + 1.5px) 0, 100% 0, 100% 100%, calc(43% + 1.5px) 100%); }
+.teams__side::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, var(--shade) 12%, transparent 56%); }
+.prep .teams button { --at: 13; --zoom: 95; --top: 43; position: absolute; z-index: 0; inset: 0 auto 0 0; width: 26%; pointer-events: auto; }
+.prep .teams button + button { --at: 36; --zoom: 87; --top: 37; z-index: -1; left: 26%; width: 24%; }
+.prep .teams__side + .teams__side button { --at: 64; left: 50%; width: 24%; }
+.prep .teams__side + .teams__side button + button { --at: 87; left: 74%; width: 26%; }
+.teams__side { isolation: isolate; }
+.teams img { pointer-events: none; position: absolute; width: calc(var(--zoom) * 1cqh); max-width: none; left: calc(var(--at) * 1cqw - var(--hx) * var(--zoom) * 1cqh); top: calc(var(--top) * 1cqh - var(--hy) * var(--zoom) * 1cqh); }
+/* Chaque zone à toucher est étroite, son image non : on la recale sur la brique entière. */
+.prep .teams button + button img { margin-left: -26cqw; }
+.prep .teams__side + .teams__side button img { margin-left: -50cqw; }
+.prep .teams__side + .teams__side button + button img { margin-left: -74cqw; }
+.teams p { position: absolute; z-index: 1; bottom: 12px; left: 16px; width: 38%; display: grid; font: 400 25px/1.15 var(--font-display); text-transform: uppercase; }
+.teams__side + .teams__side p { left: auto; right: 16px; text-align: right; }
+.prep__draw { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); margin-top: var(--sp-2); }
+.prep .prep__draw button { min-height: 52px; border-radius: 16px; background: color-mix(in srgb, var(--u-text) 14%, transparent); font: 400 19px/1.1 var(--font-display); text-transform: uppercase; }
+
+/* En jeu : les deux têtes au-dessus du score. */
+.thead { display: flex; justify-content: center; gap: 4%; padding: 0; }
+.thead > * { flex: 0 1 84px; min-width: 0; min-height: var(--tap-min); display: grid; justify-items: center; gap: 2px; padding: 0; border: 0; background: none; font: inherit; color: inherit; opacity: 0.6; cursor: inherit; }
+button.thead__on, .thead > button { cursor: pointer; }
+.thead > .thead__on { opacity: 1; }
+.thead i { position: relative; width: var(--face, 40px); aspect-ratio: 1; overflow: hidden; border-radius: 32%; background: var(--seat); }
+.thead__on i { box-shadow: 0 0 0 3px currentColor; }
+.thead img { position: absolute; width: 175%; max-width: none; left: calc(50% - var(--hx) * 175%); top: calc(50% - var(--hy) * 175%); }
+.thead .fit { width: 100%; padding: 0; text-align: center; }
+
+@media (min-width: 768px) and (min-height: 600px) {
+  .teams { height: clamp(240px, 38svh, 380px); border-radius: 24px; }
+  .teams p { bottom: 20px; left: 24px; font-size: 40px; }
+  .teams__side + .teams__side p { right: 24px; }
+  .prep .prep__draw button { min-height: 64px; font-size: 24px; }
+  .prep__draw { gap: var(--sp-3); margin-top: var(--sp-3); }
+  .thead { --face: 52px; }
+  .thead > * { flex-basis: 120px; }
+}

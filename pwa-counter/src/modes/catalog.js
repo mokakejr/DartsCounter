@@ -9,7 +9,7 @@ export const GAMES = [
   {
     id: 'cricket', label: 'Cricket', pitch: 'Du 20 au 15 et la bull',
     rule: 'Touche trois fois chaque numéro du 20 au 15, et la bull, avant les autres.',
-    options: { variant: CRICKET_VARIANTS },
+    options: { variant: CRICKET_VARIANTS }, teams: true,
   },
   {
     id: 'superCricket', label: 'Super Cricket', pitch: 'Le même, en plus dur',
@@ -21,7 +21,7 @@ export const GAMES = [
     rule: 'Un chiffre tiré au sort, trois fléchettes chacun. Le plus petit score perd une vie.',
   },
   {
-    id: 'x501', label: '301 / 501', pitch: 'Pile à zéro, même seul', alone: true,
+    id: 'x501', label: '301 / 501', pitch: 'Pile à zéro, même seul', alone: true, teams: true,
     rule: 'Descends jusqu’à zéro, pile, avant les autres.',
     ruleAlone: 'Descends jusqu’à zéro, pile, avec le moins de fléchettes possible.',
     options: {

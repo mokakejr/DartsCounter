@@ -81,6 +81,7 @@ export function createStory(match) {
     finished: false,
     aborted: false,
     winner: null,
+    winners: [], // à 2 contre 2, ils sont deux
   };
   const log = match.log ?? [];
   const opener = log.find(e => e.player_id)?.player_id ?? match.turn_player ?? match.players[0];
@@ -168,7 +169,7 @@ export function applyEvent(story, e) {
     }
 
     case 'MATCH_FINISHED':
-      return { ...story, finished: true, aborted: !!e.aborted, winner: e.winner ?? null };
+      return { ...story, finished: true, aborted: !!e.aborted, winner: e.winner ?? null, winners: e.winners ?? [e.winner].filter(Boolean) };
 
     case 'BET': {
       const choice = Number(e.choice);
@@ -289,7 +290,7 @@ export function ranking(story, at = story) {
   // Golf : l'écart au par, sinon celui qui n'a pas encore joué le trou passe devant.
   const card = story.kind === 'golf' && at.detail?.card;
   const value = ({ name, score }) => (card ? toPar({ card }, story.players.indexOf(name)) : score ?? 0);
-  const won = name => story.finished && at === story && name === story.winner;
+  const won = name => story.finished && at === story && story.winners.includes(name);
   const order = story.players
     .map(name => ({ name, score: at.scores[name] }))
     .sort((a, b) =>
@@ -350,7 +351,7 @@ export function crowdTable(story, names = []) {
   }
   if (story.finished && story.winner) {
     for (const [name, { side, turn }] of Object.entries(story.sides)) {
-      if (side !== story.winner) continue;
+      if (!story.winners.includes(side)) continue;
       // Rejoindre le gagnant au dernier moment ne rapporte presque rien.
       const fan = seat(name);
       fan.bonus = Math.max(5, SIDE_BONUS - 5 * turn);

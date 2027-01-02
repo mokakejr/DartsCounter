@@ -4,11 +4,13 @@ import Face from '../components/Face.jsx';
 import Fit from '../../../shared/ui/Fit.jsx';
 import ModeArt from '../../../shared/ui/ModeArt.jsx';
 import Pick from '../components/Pick.jsx';
+import TeamPick from '../components/TeamPick.jsx';
 import PlayerPicker from '../components/PlayerPicker.jsx';
 import { createLiveMatch } from '../live.js';
 import { gameOf } from '../modes/catalog.js';
 import { startsFor } from '../modes/handicap.js';
 import { MODE_LABEL, MODE_ROUTE } from '../modes/registry.js';
+import { balanced, swapped } from '../modes/teams.js';
 import { shuffle } from '../modes/shanghaiVariants.js';
 import morph from '../morph.js';
 import { MAX_REMOTE, openRemote } from '../remoteTable.js';
@@ -20,6 +22,7 @@ import './PlaySetup.css';
 const MAX_LIVES = 9;
 const OPTION_NAME = { start: 'Départ', variant: 'Variante' };
 const RANKED = [{ id: false, label: 'Classé' }, { id: true, label: 'Amical' }];
+const SIDES = [{ id: false, label: 'Chacun pour soi' }, { id: true, label: '2 contre 2' }];
 const WHERE = [
   { id: false, label: 'Même écran' },
   { id: true, label: 'À distance', hint: 'Chacun chez soi, ou à plusieurs sur le même écran. Tu envoies un lien juste après.' },
@@ -42,7 +45,9 @@ export default function PlaySetup() {
   const players = game.solo ? setup.players.slice(0, 1) : setup.players;
   const alone = !!game.alone && !again && players.length === 1; // un 501 en solo
   const solo = game.solo || alone;
-  const isCasual = !!game.casual || alone || setup.isCasual;
+  const canTeam = !!game.teams && players.length === 4 && !again;
+  const teams = canTeam && !!settings.teams;
+  const isCasual = !!game.casual || alone || teams || setup.isCasual;
   const starts = game.id === 'handicap' && players.length > 1 ? startsFor(players, ratings, settings.variant) : undefined;
   const set = patch => update({ games: { ...setup.games, [game.id]: { ...settings, ...patch } } });
   const seat = list => update({ players: list });
@@ -58,7 +63,7 @@ export default function PlaySetup() {
     setOffline(false);
     const mode = settings.start ?? game.id;
     const { variant, lives } = settings;
-    if (remote && !alone) {
+    if (remote && !alone && !teams) {
       const live = await openRemote({ mode, variant, lives, isCasual, players, follows: again?.follows });
       if (window.location.pathname === `/lobby/${live?.id}`) return; // déjà suivi (useFollow)
       if (live) navigate(`/lobby/${live.id}`, { state: again ? { mine: again.mine } : { host: true } });
@@ -67,8 +72,8 @@ export default function PlaySetup() {
     }
     // Diffusion en direct, au mieux : hors-ligne, la partie démarre sans elle.
     // Une partie amicale ne déclenche pas d'annonce de début côté webhook.
-    const live = solo ? null : await createLiveMatch({ mode: MODE_LABEL[mode], players, variant, options: { isCasual, lives, starts } });
-    navigate(MODE_ROUTE[mode], { state: { players, variant, mode, isCasual, lives, starts, liveId: live?.id ?? null } });
+    const live = solo ? null : await createLiveMatch({ mode: MODE_LABEL[mode], players, variant, options: { isCasual, lives, starts, ...(teams && { teams }) } });
+    navigate(MODE_ROUTE[mode], { state: { players, variant, mode, isCasual, lives, starts, teams, liveId: live?.id ?? null } });
   }
 
   return (
@@ -94,7 +99,19 @@ export default function PlaySetup() {
           </div>
         )}
 
-        <section className="prep__table">
+        {canTeam && <Pick name="Équipes" items={SIDES} value={teams} onChange={v => set({ teams: v })} />}
+
+        {teams && (
+          <section>
+            <TeamPick players={players} label={label} fighter={fighter} onSwap={name => seat(swapped(players, name))} />
+            <div className="prep__draw">
+              <button onClick={() => seat(shuffle(players))}>Tirer au sort</button>
+              <button onClick={() => seat(balanced(players, ratings))}>Équilibrer</button>
+            </div>
+          </section>
+        )}
+
+        {!teams && <section className="prep__table">
           <header>
             <h2>{solo ? 'Qui joue ?' : 'Dans l’ordre de jeu'}</h2>
             {players.length > 1 && <button onClick={() => seat(shuffle(players))}>Mélanger</button>}
@@ -113,10 +130,11 @@ export default function PlaySetup() {
               </button>
             </li>
           </ol>
-        </section>
+        </section>}
 
         <div className="prep__last">
-          {!solo && (
+          {teams && <p className="prep__note">Le score est commun. À 2 contre 2, la partie ne compte pas pour le classement.</p>}
+          {!solo && !teams && (
             <div className="prep__pair">
               {!game.casual && <Pick name="Type de partie" items={RANKED} value={isCasual} onChange={v => update({ isCasual: v })} />}
               <Pick name="Où" items={again ? SAME_ROOM : WHERE} value={remote} onChange={setRemote} />

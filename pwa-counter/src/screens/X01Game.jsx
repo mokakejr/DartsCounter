@@ -5,6 +5,7 @@ import {
   pointsScored, threeDartAverage, suggestCheckout,
 } from '../modes/x01.js';
 import { HANDICAP_START, knownRatings, startsFor } from '../modes/handicap.js';
+import { passTo, perPlayer, sidesOf, throwerOf, withTeams } from '../modes/teams.js';
 import { BULL, hitLabel } from '../../../shared/ui/board.js';
 import { postGame } from '../postGame.js';
 import { turnsOf } from '../turnLog.js';
@@ -13,6 +14,7 @@ import ExitConfirmModal from './ExitConfirmModal.jsx';
 import Fit from '../../../shared/ui/Fit.jsx';
 import ElapsedTimer from '../components/ElapsedTimer.jsx';
 import SvgBoard from '../components/SvgBoard.jsx';
+import TeamHead from '../components/TeamHead.jsx';
 import VictoryOverlay from '../components/VictoryOverlay.jsx';
 import EmoteSplash from '../components/EmoteSplash.jsx';
 import RemoteBar from '../components/RemoteBar.jsx';
@@ -20,7 +22,7 @@ import CrowdButton from '../components/CrowdButton.jsx';
 import CrowdOverlay from '../components/CrowdOverlay.jsx';
 import Tribunes from '../components/Tribunes.jsx';
 import { clearResume, loadResume, saveResume } from '../resume.js';
-import { pseudo } from '../names.js';
+import { pseudo, teamName } from '../names.js';
 import { useAutoPass, useTable } from '../useTable.js';
 import './FiftyOneGame.css';
 import './X01Game.css';
@@ -48,15 +50,18 @@ export default function X01Game() {
   const outRule = handicap || state?.variant === 'single' ? 'single' : 'double';
   const players = state?.players ?? ['J1', 'J2'];
   const solo = players.length === 1;
+  const teams = !!state?.teams && players.length === 4; // le jeu ne voit que deux camps
+  const sides = teams ? sidesOf(players) : players.map(p => [p]);
+  const seats = teams ? sides.map(teamName) : players;
   const isCasual = solo || handicap || (state?.isCasual ?? false);
   const liveId = state?.liveId ?? null;
   const remote = state?.remote ?? false;
 
   const resume = remote ? null : loadResume(route, players);
-  const [game, setGame] = useState(() => resume?.game ?? initialX01State(
+  const [game, setGame] = useState(() => resume?.game ?? (teams ? withTeams(initialX01State(seats, start, outRule)) : initialX01State(
     players, start, outRule,
     handicap ? state?.starts ?? startsFor(players, knownRatings(), state?.variant) : undefined,
-  ));
+  )));
   const [input, setInput] = useState('');
   const [boardDarts, setBoardDarts] = useState(resume?.boardDarts ?? []); // [{value, ring}] du tour
   const [ownInput, setOwnInput] = useState(() => localStorage.getItem(INPUT_MODE_KEY) || 'board');
@@ -69,7 +74,7 @@ export default function X01Game() {
   const table = { game, boardDarts, phase };
   const { emit, emote, chatMessage, crowd, myTurn, leave, regroup, again, voices, bar } = useTable(state, {
     players,
-    current: players[game.currentPlayer],
+    current: throwerOf(players, game),
     table,
     history,
     finished: phase === 'finished',
@@ -99,6 +104,7 @@ export default function X01Game() {
   }, [game, boardDarts]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const player = game.currentPlayer;
+  const thrower = throwerOf(players, game);
   const average = i => String(threeDartAverage(game, i)).replace('.', ',');
   const remaining = game.remaining[player];
 
@@ -129,7 +135,7 @@ export default function X01Game() {
     if (phase !== 'playing' || turnOver || !myTurn) return;
     emit({
       event: 'DART_THROWN',
-      player: players[player],
+      player: thrower,
       dart_index: boardDarts.length,
       score_hit: { multiplier: RING_MULT[hit.ring] ?? 0, zone: hit.value },
     });
@@ -158,28 +164,31 @@ export default function X01Game() {
     const scored = applyTurn(game, player, result);
     emit({
       event: 'SCORE_UPDATED',
-      scores: Object.fromEntries(players.map((n, i) => [n, scored.remaining[i]])),
+      scores: Object.fromEntries(players.map((n, i) => [n, perPlayer(players, scored.remaining, teams)[i]])),
       detail: {
         kind: 'x01',
         start,
-        starts: game.starts,
-        darts: Object.fromEntries(players.map((n, i) => [n, scored.darts[i]])),
+        starts: perPlayer(players, game.starts, teams),
+        darts: Object.fromEntries(players.map((n, i) => [n, perPlayer(players, scored.darts, teams)[i]])),
       },
     });
     if (scored.winner !== null) {
-      const winnerName = players[scored.winner];
-      emit({ event: 'MATCH_FINISHED', winner: winnerName });
+      emit({ event: 'MATCH_FINISHED', winner: thrower, ...(teams && { winners: sides[scored.winner] }) });
       postGame({
         mode: title,
         variant: handicap ? HANDICAP_LABEL[state?.variant] ?? 'Normal' : VARIANT_LABEL[outRule],
         players,
-        scores: pointsScored(scored),
-        winner: winnerName,
+        scores: perPlayer(players, pointsScored(scored), teams),
+        winner: thrower,
         startedAt: startedAt.current,
         isCasual,
         liveId,
         id: state?.gameId,
-        extra: {
+        extra: teams ? {
+          teams: sides,
+          darts: Object.fromEntries(players.map((n, i) => [n, Math.round(scored.darts[i % 2] / 2)])),
+          checkout: result.scored,
+        } : {
           darts: Object.fromEntries(players.map((n, i) => [n, scored.darts[i]])),
           averages: Object.fromEntries(players.map((n, i) => [n, threeDartAverage(scored, i)])),
           checkout: result.scored,
@@ -191,8 +200,8 @@ export default function X01Game() {
       setPhase('finished');
       setEndedAt(Date.now());
     } else {
-      const nxt = nextPlayer(scored);
-      emit({ event: 'TURN_CHANGED', player: players[nxt.currentPlayer] });
+      const nxt = teams ? passTo(scored, 1 - player) : nextPlayer(scored);
+      emit({ event: 'TURN_CHANGED', player: throwerOf(players, nxt) });
       setGame(nxt);
     }
     setInput('');
@@ -202,7 +211,7 @@ export default function X01Game() {
   function undo() {
     if (inputMode === 'board' && boardDarts.length > 0) {
       setBoardDarts(prev => prev.slice(0, -1));
-      emit({ event: 'MOMENT', kind: 'undo', player: players[player] });
+      emit({ event: 'MOMENT', kind: 'undo', player: thrower });
       return;
     }
     if (inputMode === 'pad' && input) {
@@ -211,16 +220,16 @@ export default function X01Game() {
     }
     if (!history.length) return;
     const prev = history[history.length - 1];
-    const back = players[prev.game.currentPlayer];
+    const back = throwerOf(players, prev.game);
     emit({ event: 'MOMENT', kind: 'undo', player: back });
     emit({
       event: 'SCORE_UPDATED',
-      scores: Object.fromEntries(players.map((n, i) => [n, prev.game.remaining[i]])),
+      scores: Object.fromEntries(players.map((n, i) => [n, perPlayer(players, prev.game.remaining, teams)[i]])),
       detail: {
         kind: 'x01',
         start,
-        starts: game.starts,
-        darts: Object.fromEntries(players.map((n, i) => [n, prev.game.darts[i]])),
+        starts: perPlayer(players, game.starts, teams),
+        darts: Object.fromEntries(players.map((n, i) => [n, perPlayer(players, prev.game.darts, teams)[i]])),
       },
     });
     emit({ event: 'TURN_CHANGED', player: back });
@@ -252,15 +261,15 @@ export default function X01Game() {
     );
   }
   if (phase === 'finished') {
-    const ranked = players
+    const ranked = seats
       .map((name, i) => ({ name, i, left: game.remaining[i] }))
       .sort((a, b) => (a.i === game.winner ? -1 : b.i === game.winner ? 1 : a.left - b.left));
     return (
       <div className="f51 f51--finished">
         {game.winner !== null && (
           <VictoryOverlay
-            winner={players[game.winner]}
-            losers={players.filter((_, i) => i !== game.winner)}
+            winner={seats[game.winner]}
+            losers={seats.filter((_, i) => i !== game.winner)}
             dartsThrown={game.darts[game.winner] ?? 0}
           />
         )}
@@ -296,7 +305,7 @@ export default function X01Game() {
     : preview.status === 'checkout' ? ' f51__display--ok' : '';
 
   return (
-    <div className="f51 x01" style={{ '--players': players.length, '--list-rows': Math.ceil(players.length / 3) }}>
+    <div className="f51 x01" style={{ '--players': seats.length, '--list-rows': Math.ceil(seats.length / 3) }}>
       <ExitConfirmModal
         open={showExit}
         remote={remote}
@@ -310,21 +319,23 @@ export default function X01Game() {
           {title}
           <span className="x01__rule">{outRule === 'double' ? 'DOUBLE OUT' : 'SIMPLE OUT'}</span>
         </span>
-        {liveId && <CrowdButton className="f51__back" crowd={crowd} current={players[player]} authors={voices} muted={focusMode} onToggle={toggleFocus} emit={emit} />}
+        {liveId && <CrowdButton className="f51__back" crowd={crowd} current={thrower} authors={voices} muted={focusMode} onToggle={toggleFocus} emit={emit} />}
         <ElapsedTimer startedAt={startedAt.current} />
         <RemoteBar {...bar} />
       </div>
 
       <EmoteSplash emote={focusMode ? null : emote} />
-      <CrowdOverlay crowd={crowd} message={chatMessage} current={players[player]} muted={focusMode} />
+      <CrowdOverlay crowd={crowd} message={chatMessage} current={thrower} muted={focusMode} />
 
       {/* Tableau des restes */}
       <div className="x01__scores">
-        {players.map((name, i) => {
+        {seats.map((name, i) => {
           const last = game.lastTurn[i];
           return (
-            <div key={name} className={`x01__row${i === player ? ' x01__row--active' : ''}`}>
-              <Fit className="x01__row-name">{pseudo(name)}</Fit>
+            <div key={name} className={`x01__row${teams ? ' x01__row--team' : ''}${i === player ? ' x01__row--active' : ''}`}>
+              {teams
+                ? <span className="x01__row-name"><TeamHead side={sides[i]} at={i} thrower={thrower} /></span>
+                : <Fit className="x01__row-name">{pseudo(name)}</Fit>}
               <span className="x01__row-meta">
                 moy. {average(i)}
                 {last != null && (
@@ -350,8 +361,8 @@ export default function X01Game() {
             : preview.status === 'checkout'
               ? `🎯 CHECKOUT ${remaining} !`
               : turnStarted
-                ? `${pseudo(players[player])} · −${preview.scored}`
-                : `${pseudo(players[player])}${myTurn ? ' · à toi' : ''}`}
+                ? `${pseudo(thrower)} · −${preview.scored}`
+                : `${pseudo(thrower)}${myTurn ? ' · à toi' : ''}`}
         </span>
         {checkout && <span className="x01__checkout">{checkout.join(' · ')}</span>}
       </div>

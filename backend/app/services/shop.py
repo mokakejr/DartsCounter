@@ -22,7 +22,7 @@ DEAL = 0.8  # le fond du jour, à -20 %
 ITEMS = [
     ShopItem(kind="decor", id=id_, name=name, rarity=rarity, price=PRICES[rarity])
     for rarity, id_, name in (
-        ("legendaire", "finale", "La finale"),
+        ("legendaire", "finale", "Finale PDC"),
         ("legendaire", "trounoir", "Trou noir"),
         ("legendaire", "dragon", "L’œil du dragon"),
         ("legendaire", "titan", "Titan"),

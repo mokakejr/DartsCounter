@@ -6,7 +6,7 @@ import { SHOP_SCENES } from './shopDecors.js';
 //   T : le temps en secondes · S : la couleur du joueur · B : le fond du site
 export const COMMON = `
 precision highp float;
-uniform vec2 R, O; uniform float T; uniform vec3 S, B;
+uniform vec2 R, O; uniform float T; uniform vec3 S, B; uniform sampler2D A;
 const float PI = 3.14159265, TAU = 6.2831853;
 float hash(float n) { return fract(sin(n * 127.1) * 43758.5453); }
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }

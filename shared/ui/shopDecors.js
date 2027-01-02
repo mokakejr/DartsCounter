@@ -1,33 +1,60 @@
 // Les fonds de la boutique (backend/app/services/shop.py), dans la même langue que decors.js.
+import finale from './finale.webp';
+
+/** Les images qu'un fond utilise, en plus de ses calculs (1024 × 1024). */
+export const PICTURES = { finale };
+
 export const SHOP_SCENES = {
   // Il avale la lumière ; son disque passe devant et derrière.
   trounoir: `
     vec3 c=vec3(.01,.005,.02); float r=length(p); vec2 l=p*(1.-.11/(r*r+.06)); c+=vec3(.9,.9,1.)*(twinkle(l,13.,.13)+twinkle(l+3.,19.,.12)+step(.985,hash(floor(l*70.)))*.5); vec2 q=rot(.22)*p; vec2 d=vec2(q.x,q.y*4.2); float R0=length(d),a=atan(d.y,d.x); float n=fbm(vec2(R0*9.,1.)+vec2(cos(a+T*1.1/R0*.4),sin(a+T*1.1/R0*.4))*2.5); float disc=smoothstep(.36,.5,R0)*smoothstep(1.25,.55,R0)*(.4+1.3*n); vec3 hot=mix(vec3(1.,.95,.8),vec3(1.,.35,.06),smoothstep(.4,1.05,R0))*(1.2-.5*q.x); float ring=.018/(abs(r-.34)+.006)*(.7+.5*fbm(vec2(a*2.,T))); float sh=smoothstep(.34,.325,r); c=c*(1.-sh)+vec3(1.,.72,.4)*ring*(1.-sh)*.8; float front=step(q.y,0.); c=mix(c,c+hot*disc*1.3,max(front,1.-smoothstep(.345,.33,r))); return c;`,
 
-  // La finale, vu de la scène : la salle debout, les pancartes 180, les projecteurs.
+  // La finale, vue de la scène : tout le public est fait des persos du site (finale.webp :
+  // deux images de chacun, les pancartes, puis les textes lumineux).
   finale: `
-    vec3 c = mix(vec3(.05, .02, .12), vec3(.015, .01, .04), smoothstep(-.1, .7, p.y)) + vec3(.55, .08, .3) * .55 * exp(-abs(p.y - .18) * 4.);
-    for (float i = 0.; i < 4.; i++) { float y = .58 - .08 * i - p.x * p.x * (.16 + .05 * i), l = abs(p.y - y); c += mix(vec3(1., .25, .4), vec3(.3, .5, 1.), i / 3.) * (.0016 / (l + .004)) * .5 * (.5 + .5 * step(.25, fract(p.x * 14. + i * .5 + T * .6))); }
-    for (float i = 0.; i < 8.; i++) {
-      vec2 o = vec2((i - 3.5) * .24, .7 - .05 * abs(i - 3.5)), q = rot(.55 * sin(T * .55 + i * 1.7) - (i - 3.5) * .06) * (p - o); float dn = max(-q.y, 0.);
-      vec3 k = mix(vec3(1., .2, .3), mix(vec3(.25, .5, 1.), vec3(1., .9, .75), step(1.5, mod(i, 3.))), step(.5, mod(i, 3.)));
-      c += k * smoothstep(.03 + dn * .17, 0., abs(q.x)) * step(q.y, 0.) * exp(-dn * 1.4) * .6 * (.75 + .5 * noise(p * 5. + T * .3)) + vec3(1., .95, .9) * .0011 / (dot(p - o, p - o) + .0006) * .45;
+    float px = 1. / min(R.x, R.y), beat = pow(.5 + .5 * sin(T * 3.4), 4.);
+    vec3 c = mix(vec3(.16, .04, .22), vec3(.02, .01, .06), smoothstep(.1, .75, p.y)) + vec3(.9, .15, .4) * .5 * exp(-abs(p.y - .2) * 7.);
+    // Les gradins du haut : des téléphones allumés.
+    vec2 g = p * vec2(34., 40.) + vec2(0., p.x * p.x * 14.), n = floor(g); float h = hash(n);
+    c += mix(vec3(1., .75, .5), vec3(.6, .8, 1.), step(.5, fract(h * 7.))) * step(.62, h) * smoothstep(.3, .05, length(fract(g) - .5)) * (.25 + .75 * pow(.5 + .5 * sin(T * (1. + 3. * h) + h * 40.), 3.)) * smoothstep(.1, .2, p.y) * smoothstep(.62, .45, p.y) * .8;
+    // L'écran géant : PDC, puis 180.
+    vec2 q = (p - vec2(0., .45)) * vec2(1., 1. + .1 * p.x * p.x); float box = max(abs(q.x) - .2, abs(q.y) - .085), say = step(.5, fract(T / 5.));
+    vec2 uv = vec2(mix(430., 150., say) + q.x * 720., 938. - q.y * 720.) / 1024.; float ink = texture2D(A, uv, -.7).a * step(box, -.004);
+    vec3 led = mix(vec3(.5, .02, .1), vec3(.16, .03, .3), say) * (.7 + .6 * (.5 + q.y * 5.)) + ink * mix(vec3(1., .96, .9), vec3(1., .8, .2), say) * (.9 + .3 * beat);
+    c = mix(c, led, smoothstep(.003, 0., box)) + mix(vec3(1., .2, .35), vec3(.6, .35, 1.), say) * (.0022 / (abs(box) + .004) * .6 + .22 * exp(-max(box, 0.) * 9.) * step(0., box));
+    // Les projecteurs balaient la salle.
+    for (float i = 0.; i < 7.; i++) {
+      vec2 o = vec2((i - 3.) * .27, .72), b = rot(.5 * sin(T * .6 + i * 1.9) - (i - 3.) * .1) * (p - o); float dn = max(-b.y, 0.), m = mod(i, 3.);
+      vec3 k = m < .5 ? vec3(1., .2, .4) : m < 1.5 ? vec3(.3, .5, 1.) : vec3(1., .85, .6);
+      c += k * (smoothstep(.02 + dn * .13, 0., abs(b.x)) * .55 + smoothstep(.006 + dn * .035, 0., abs(b.x)) * .35) * exp(-dn * 1.7);
     }
+    // Le public, du fond vers la scène : il saute, il lève les bras, il brandit ses pancartes.
     for (float r = 0.; r < 6.; r++) {
-      float s = .05 + .021 * r, x = p.x / s + r * 3.7, n = floor(x), h = hash(n + r * 31.), g = hash(n * 2.3 + r * 7.), jump = abs(sin(T * (3.4 + h) + h * 9.)) * (.16 + .3 * g), base = .2 - .088 * r - .012 * r * r;
-      vec2 q = vec2(fract(x) - .5 + .12 * (h - .5), (p.y - base) / s - jump);
-      float body = min(length(q * vec2(1., .9)) - .27, max(abs(q.x) - .43 + .22 * smoothstep(-.75, -.3, q.y), q.y + .3));
-      vec2 a = vec2(abs(q.x), q.y); float up = step(.42, g), w = .1 * sin(T * 5. + h * 20.);
-      float arm = mix(1., length(a - vec2(.4 + w * clamp(a.y, 0., 1.), clamp(a.y, -.4, .75))) - .085, up);
-      vec3 tint = mix(vec3(.5, .12, .32), vec3(.03, .015, .06), r / 5.), shirt = .5 + .5 * cos(vec3(0., 2.1, 4.2) + h * TAU);
-      vec3 m = mix(tint, shirt * .62, .42 * (1. - r / 7.)) + vec3(1., .6, .6) * .75 * smoothstep(-.09, -.0, max(-.2, min(body, arm))) * (1. - r / 8.) * smoothstep(-.5, .4, q.y);
-      c = mix(c, m, smoothstep(.06, -.02, min(body, arm)));
-      float sign_ = step(.78, hash(n * 5.1 + r)) * step(.5, r) * step(r, 4.5); vec2 b = rot(.16 * sin(T * 2.6 + h * 9.)) * (q - vec2(0., .95)) * vec2(1.05, 1.5); float card = max(abs(b.x) - .5, abs(b.y) - .42);
-      vec2 e = b * vec2(1., .8); float eight = min(abs(length((e - vec2(.0, .12)) * vec2(1.1, 1.)) - .09), abs(length((e - vec2(.0, -.1)) * vec2(1., 1.)) - .11)), zero = abs(length((e - vec2(.3, .0)) * vec2(1.7, 1.)) - .19), one = max(abs(e.x + .3) - .0, abs(e.y) - .2);
-      vec3 cd = mix(vec3(1., .97, .9), vec3(.85, .05, .12), smoothstep(.055, .03, min(one, min(eight, zero)))); c = mix(c, cd * (1. - .07 * r), sign_ * smoothstep(.03, 0., card));
-      float fl = step(.93, hash(n + floor(T * 2.2 + h * 5.) * 3. + r)) * (1. - fract(T * 2.2 + h * 5.)); c += vec3(.85, .92, 1.) * fl * flare(q - vec2(0., .25), .46) * 1.3;
+      float s = .13 + .034 * r + .006 * r * r, u = p.x / (s * .56) + r * .5 + 40., near = r / 5., y0 = .15 - .085 * r - .016 * r * r - .06 * step(.5, r);
+      c = mix(c, mix(vec3(.17, .03, .13), vec3(.03, .01, .05), near), smoothstep(y0 + s * .3, y0 - s * .1, p.y));
+      for (float e = 0.; e < 2.; e++) {
+        float k = floor(u) + abs(e - mod(floor(u), 2.));
+        float a = hash(k * 1.7 + r * 13.), w = T * (4.2 + 1.4 * a) + a * 20., who = floor(mod(k * 5. + r * 3., 14.));
+        vec2 v = vec2((u - k) * .56, (p.y - y0) / (s * 1.205) - .07 * abs(sin(w)) * (.4 + a)); float in_ = step(abs(v.x), .5 - 1.5 * px / s);
+        float held = step(mod(k + r * 3., 7.), .5) * step(.5, r) * step(r, 4.5); vec2 d = rot(.13 * sin(w * .5)) * (v * vec2(1., 1.205) - vec2(0., .88));
+        vec4 t = texture2D(A, vec2((mod(who, 7.) + .5 + v.x) * 146., (floor(who / 7.) + 2. * step(0., sin(w)) + 1. - clamp(v.y, .006, .994)) * 176.) / 1024., -.4) * in_ * step(v.y, .99) * smoothstep(-.14, .1, v.y);
+        vec3 lit = t.rgb * mix(1.25, .62, near) * (.85 + .5 * sin(p.x * 5. + T * 1.3 + r) * vec3(.9, .5, 1.)) + vec3(.55, .12, .35) * t.a * .42 * (1. - near);
+        c = c * (1. - t.a) + lit;
+        float card = max(abs(d.x) - .31, abs(d.y) - .2);
+        if (held > .5) { vec4 z = texture2D(A, vec2((mod(floor(k / 7.) * 3. + r * 2., 7.) + .5) * 146. + d.x * 214., 754. - d.y * 214.) / 1024., -.5); c = mix(c, z.rgb * (.85 - .2 * near) + vec3(.1, .0, .05) * (1. - near), smoothstep(.01, -.01, card) * z.a * in_); }
+        float f = step(.965, hash(k + floor(T * 2. + a * 5.) * 3. + r)) * (1. - fract(T * 2. + a * 5.)); c += vec3(.9, .95, 1.) * f * flare(vec2(v.x - .2, v.y - .3), .26);
+      }
+      // Le bandeau lumineux devant le premier rang du fond.
+      if (r < .5) { float y = (p.y - .125 + .05 * p.x * p.x) / .045; float bar = smoothstep(1.02, .98, abs(y)); vec2 m = vec2(fract(p.x * 1.15 + T * .09), (838. - clamp(y, -.95, .95) * 30.) / 1024.); float l = texture2D(A, m, -1.5).a * step(.004, m.x) * step(m.x, .996);
+        c = mix(c, vec3(.3, .01, .07) + l * vec3(1., .86, .5) * 1.15, bar) + vec3(1., .2, .3) * .1 * exp(-abs(abs(y) - 1.) * 5.); }
     }
-    for (float i = 0.; i < 2.; i++) { vec2 b = p * (5. + i * 3.); b += vec2(sin(T + b.y * .6) * .3, T * (.9 + .3 * i)); vec2 n = floor(b), h = hash2(n + i * 11.), f = rot(h.x * 6. + T * (1. + h.y * 2.)) * (fract(b) - .5); c = mix(c, mix(vec3(1., .82, .35), vec3(1., .25, .35), step(.5, h.x)), step(.72, h.y) * step(abs(f.x), .1) * step(abs(f.y), .02 + .05 * abs(sin(T * 3. + h.x * 9.)))); }
+    // Les gerbes d'étincelles, de chaque côté de la scène.
+    for (float i = -1.; i < 2.; i += 2.) {
+      vec2 b = p - vec2(.43 * i, -.5); float up = b.y / (.75 * (.75 + .25 * sin(T * 1.1 + i))), x = b.x / (.014 + .13 * max(up, 0.));
+      float on = step(0., up) * smoothstep(1., .2, up) * smoothstep(1., .1, abs(x)), sp = pow(noise(vec2(x * 7. + i * 9., b.y * 16. - T * 11.)), 4.) * 2.6 + .35 * smoothstep(.5, 0., abs(x)) * smoothstep(.6, 0., up);
+      c += mix(vec3(1., .95, .75), vec3(1., .5, .12), clamp(up * 1.3, 0., 1.)) * on * sp * 1.9 + vec3(1., .6, .25) * .02 / (dot(b, b) * 9. + .06) ;
+    }
+    for (float i = 0.; i < 2.; i++) { vec2 b = p * (5. + i * 3.); b += vec2(sin(T + b.y * .6) * .3, T * (.9 + .3 * i)); vec2 o = floor(b), e = hash2(o + i * 11.), f = rot(e.x * 6. + T * (1. + e.y * 2.)) * (fract(b) - .5); c = mix(c, mix(vec3(1., .82, .35), vec3(1., .25, .35), step(.5, e.x)), step(.78, e.y) * step(abs(f.x), .09) * step(abs(f.y), .02 + .045 * abs(sin(T * 3. + e.x * 9.)))); }
     return c;`,
 
   // Un œil énorme qui te suit, et qui cligne.
